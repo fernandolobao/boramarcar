@@ -469,6 +469,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
     en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
+    en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */

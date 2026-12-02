@@ -158,12 +158,13 @@ export function NotificationList({ items }: { items: InboxEntry[] }) {
   if (!items.length) return <p className="muted">{t('empty')}</p>;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Mesma margem lateral dos blocos (p-3): o "Marcar todas" alinha com os "Marcar como lida". */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3">
         <p role="status" className="muted text-sm">
           {t('unreadCount', { count: unread.length })}
         </p>
         {unread.length > 0 && (
-          <button type="button" className="btn-secondary" onClick={markAll}>
+          <button type="button" className="btn-secondary min-h-9 px-3 text-sm" onClick={markAll}>
             <Icon name="done" />
             {t('markAll')}
           </button>
@@ -201,22 +202,27 @@ export function NotificationList({ items }: { items: InboxEntry[] }) {
             </>
           );
           return (
-            <li key={item.id} className="flex items-start gap-2 py-1">
+            // O bloco inteiro (texto, "Nova" e "Marcar como lida") tem o mesmo padding e o mesmo
+            // fundo ao passar o mouse; o botão fica dentro dele, alinhado ao centro.
+            <li
+              key={item.id}
+              className="flex items-center gap-3 rounded-lg p-3 has-[a:hover]:bg-surface-muted"
+            >
               {href ? (
                 <Link
                   href={href}
                   onClick={() => markOne(item)}
-                  className="flex min-w-0 flex-1 items-start gap-3 rounded-lg px-2 py-2 hover:bg-surface-muted"
+                  className="flex min-w-0 flex-1 items-start gap-3 rounded-md"
                 >
                   {body}
                 </Link>
               ) : (
-                <div className="flex min-w-0 flex-1 items-start gap-3 px-2 py-2">{body}</div>
+                <div className="flex min-w-0 flex-1 items-start gap-3">{body}</div>
               )}
               {fresh && (
                 <button
                   type="button"
-                  className="btn-secondary mt-1 shrink-0 px-3"
+                  className="btn-secondary min-h-9 shrink-0 px-3 text-sm"
                   onClick={() => markOne(item)}
                   aria-label={t('markOneLabel', { text: text(item) })}
                   title={t('markOne')}
