@@ -429,6 +429,8 @@ export interface CardPrint {
   collectorNumber: string;
   imageUri: string | null;
   priceUsd: string | null;
+  /** Preço da versão foil (US$), quando o Scryfall tem. */
+  priceUsdFoil?: string | null;
   /** Ilustrador: cartas antigas não trazem código nem número, então é por ele que se acha. */
   artist: string | null;
 }
@@ -485,6 +487,7 @@ export async function fetchScryfallPrints(
         collectorNumber: c.collectorNumber ?? '',
         imageUri: c.imageUri ?? null,
         priceUsd: c.priceUsd ?? null,
+        priceUsdFoil: c.priceUsdFoil ?? null,
         artist: c.artist ?? null,
       });
     }

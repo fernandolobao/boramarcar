@@ -370,6 +370,7 @@ describe('API v1 — decks', () => {
           collectorNumber: '270',
           imageUri: null,
           priceUsd: null,
+          priceUsdFoil: null,
           artist: null,
         },
       ],

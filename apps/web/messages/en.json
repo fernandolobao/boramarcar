@@ -672,7 +672,8 @@
         "proxy": "{name}: proxy {from} → {to}"
       },
       "firstVersion": "{count, plural, =1 {Starting list with 1 card.} other {Starting list with # cards.}}"
-    }
+    },
+    "printFoilPrice": "foil"
   },
   "analysis": {
     "title": "Analysis",

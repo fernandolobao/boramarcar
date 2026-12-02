@@ -201,7 +201,8 @@ test.describe('leitura de cartas pela câmera', () => {
               setName: 'Commander Legends',
               collectorNumber: '472',
               imageUri: null,
-              priceUsd: null,
+              priceUsd: '1.00',
+              priceUsdFoil: '5.00',
               artist: null,
             },
           ],
@@ -232,6 +233,8 @@ test.describe('leitura de cartas pela câmera', () => {
     // Trocar edição: escolhe outra e confirma; o scanner continua aberto, com a lista.
     await dialog.getByRole('button', { name: /Trocar edição/ }).click();
     const picker = page.getByRole('dialog').filter({ hasText: 'Commander Legends' });
+    // Marcada como foil: o seletor mostra o preço da versão foil.
+    await expect(picker).toContainText(/US\$\s?5,00 \(foil\)/);
     await picker.getByText('Commander Legends').click();
     await picker.getByRole('button', { name: 'Usar esta edição' }).click();
     await expect(picker).toBeHidden();

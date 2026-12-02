@@ -37,8 +37,12 @@ test.describe('página do grupo', () => {
     test.skip(test.info().project.name !== 'chromium', 'cria dados: só no desktop');
     // Locais ficam na aba própria da página do grupo.
     await page.goto('/grupo');
-    await page.getByRole('tab', { name: 'Locais' }).click();
-    await expect(page).toHaveURL(/aba=locais/);
+    // Um clique antes de a página terminar de carregar o JavaScript (CI lento) não troca a aba:
+    // repete até trocar, em vez de falhar ao acaso.
+    await expect(async () => {
+      await page.getByRole('tab', { name: 'Locais' }).click();
+      await expect(page).toHaveURL(/aba=locais/, { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
     const section = page.getByRole('region', { name: 'Locais' });
     await section.getByRole('button', { name: 'Adicionar local' }).click();
     const dialog = page.getByRole('dialog', { name: 'Cadastrar local' });

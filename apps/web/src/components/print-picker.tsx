@@ -27,7 +27,7 @@ import { isOwnEvent } from '@/lib/own-close';
 export { printLabel };
 
 /** Versão do formato das impressões (ver o pedido abaixo). */
-const PRINTS_VERSION = 2;
+const PRINTS_VERSION = 3;
 
 /** Edições em papel de uma carta (mais novas primeiro). */
 export function fetchPrints(name: string) {
@@ -318,8 +318,17 @@ export function PrintPicker({
                                 <span className="block font-medium">{p.setName}</span>
                                 <span className="muted block">
                                   {p.setCode.toUpperCase()} #{p.collectorNumber}
-                                  {p.priceUsd &&
-                                    ` · ${format.number(Number(p.priceUsd), { style: 'currency', currency: 'USD' })}`}
+                                  {/* Carta foil: o preço da versão foil (ou o comum, se não houver). */}
+                                  {(() => {
+                                    const price = (line.foil && p.priceUsdFoil) || p.priceUsd;
+                                    return price
+                                      ? ` · ${format.number(Number(price), { style: 'currency', currency: 'USD' })}${
+                                          line.foil && p.priceUsdFoil
+                                            ? ` (${t('printFoilPrice')})`
+                                            : ''
+                                        }`
+                                      : '';
+                                  })()}
                                 </span>
                                 {p.artist && <span className="muted block">{p.artist}</span>}
                                 {!onSelect && p.scryfallId === line.scryfallId && (
