@@ -93,6 +93,17 @@ describe('CSS do site', () => {
     expect(css).toMatch(/:root \{\n {2}--ak-canvas: #f4ebdb;/);
     expect(css).toContain('--ak-canvas: #0b0716;');
   });
+
+  it('área sempre escura (data-scheme="dark"): as cores por função do tema escuro', () => {
+    expect(renderCss()).toMatch(
+      /\[data-scheme='dark'\] \{\n {2}color-scheme: dark;\n {2}--ak-canvas: #0b0716;/,
+    );
+    // As cores por função são declaradas de novo na área (senão ficam com o valor do :root).
+    const css = renderCss();
+    expect(css.slice(css.indexOf("[data-scheme='dark']"))).toContain(
+      '--color-canvas: var(--ak-canvas);',
+    );
+  });
 });
 
 describe('pódio', () => {

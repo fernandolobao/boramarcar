@@ -918,3 +918,11 @@ sem rolagem horizontal em 320px.
 
 - `isOwnEvent` (`lib/own-close.ts`) no `onClose` dos `<dialog>`: cada diálogo só reage ao próprio `close`. O React repassa o `close` de um diálogo aninhado (mesmo em portal) aos de fora; fechar "Trocar edição" fechava a leitura pela câmera.
 - `Checkbox` do design system repassa `aria-label`: as várias caixas "Foil" da lista da câmera têm nome com contexto ("Sol Ring é foil", WCAG 2.5.3, contém o rótulo visível). A caixa é `relative`, para o campo escondido do React Aria ficar dentro do rótulo (foco não rola a página).
+
+## Telão do torneio (02/12/2026)
+
+- `/torneio/<id>/telao`: um `<h1>` (nome do torneio), regiões com título ("Caminho do torneio", "Classificação", a mesa em destaque). A tabela de classificação tem `<th scope>`.
+- A mesa em destaque troca a cada 8 s: botão "Pausar a troca de mesas" (`aria-pressed`), WCAG 2.2.2. A barra de progresso e os pontos são decorativos (`aria-hidden`); a posição aparece em texto ("1 de 2"). Sem `aria-live`: o telão é visual e não deve encher o leitor de tela a cada troca.
+- Vencedor da mesa: dourado + ícone + "Venceu" (só para leitor de tela no caminho, visível no destaque); quem perdeu, riscado. Cor não é a única pista.
+- Caminho das rodadas rola para o lado: região com foco pelo teclado. "Tela cheia" é opcional (falha em silêncio onde o navegador não deixa).
+- Sempre no tema escuro (`data-scheme="dark"`, novo nos tokens: área que usa as cores escuras qualquer que seja o tema); axe nos dois temas.

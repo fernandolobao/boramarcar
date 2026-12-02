@@ -7,6 +7,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { TournamentEntrants } from '@/components/tournaments/tournament-actions';
 import { CopyField, ShareButtons } from '@/components/share-buttons';
 import { TournamentLive } from '@/components/tournaments/tournament-live';
+import { ScreenLink } from '@/components/tournaments/screen-link';
 import { requireUser } from '@/server/current-user';
 import { getDb } from '@/server/db';
 import { tournamentPublicUrl } from '@/server/email';
@@ -106,6 +107,7 @@ export default async function TournamentPage({ params }: Props) {
               {t('public.link')}
             </h2>
             <p className="muted text-sm">{t('public.linkHint')}</p>
+            <ScreenLink tournamentId={tour.id} />
             <CopyField label={t('public.link')} value={tournamentPublicUrl(tour.id)} />
             <ShareButtons
               text={t('public.shareText', { name: tour.name, url: tournamentPublicUrl(tour.id) })}

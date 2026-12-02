@@ -2694,7 +2694,29 @@
       "losers": "Chave dos perdedores",
       "final": "Grande final"
     },
-    "roundSimple": "Rodada {number}"
+    "roundSimple": "Rodada {number}",
+    "screen": {
+      "title": "Telão",
+      "open": "Abrir telão",
+      "openHint": "Para projetar no evento: o caminho do torneio, a classificação e uma mesa por vez, em tamanho grande.",
+      "path": "Caminho do torneio",
+      "featured": "Mesa em destaque",
+      "inPlay": "Em jogo",
+      "finished": "Terminou",
+      "won": "Venceu",
+      "tableOf": "{index} de {total}",
+      "pause": "Pausar a troca de mesas",
+      "resume": "Retomar a troca de mesas",
+      "fullscreen": "Tela cheia",
+      "exitFullscreen": "Sair da tela cheia",
+      "clock": "Tempo da rodada",
+      "champion": "{name} venceu o torneio",
+      "notStarted": "Ainda não começou",
+      "noTables": "Nenhuma mesa na rodada.",
+      "player": "Jogador",
+      "record": "V-E-D",
+      "points": "Pts"
+    }
   },
   "stores": {
     "metaDescription": "{name} em {city}: endereço, horários, contatos e formatos de Magic que a loja joga.",

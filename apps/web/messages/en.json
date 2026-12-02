@@ -2694,7 +2694,29 @@
       "losers": "Losers bracket",
       "final": "Grand final"
     },
-    "roundSimple": "Round {number}"
+    "roundSimple": "Round {number}",
+    "screen": {
+      "title": "Big screen",
+      "open": "Open big screen",
+      "openHint": "To project at the event: the tournament path, the standings and one table at a time, large.",
+      "path": "Tournament path",
+      "featured": "Featured table",
+      "inPlay": "In play",
+      "finished": "Finished",
+      "won": "Won",
+      "tableOf": "{index} of {total}",
+      "pause": "Pause table rotation",
+      "resume": "Resume table rotation",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Exit full screen",
+      "clock": "Round time",
+      "champion": "{name} won the tournament",
+      "notStarted": "Not started yet",
+      "noTables": "No tables in this round.",
+      "player": "Player",
+      "record": "W-D-L",
+      "points": "Pts"
+    }
   },
   "stores": {
     "metaDescription": "{name} in {city}: address, hours, contacts and the Magic formats the store plays.",

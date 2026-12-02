@@ -55,6 +55,7 @@ const PUBLIC_PAGES = [
   '/convite/NAOEXISTE',
   `/resumo/${E2E_IDS.pastEvent}`,
   `/torneio/${E2E_IDS.tournament}`,
+  `/torneio/${E2E_IDS.tournament}/telao`,
   '/lojas',
   '/lojas/em/rs/porto-alegre',
   `/lojas/${E2E_IDS.store}`,

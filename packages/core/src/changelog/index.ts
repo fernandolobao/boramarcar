@@ -479,6 +479,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'Câmera: trocar a edição de uma carta lida não fecha mais a leitura nem perde a lista, e marcar foil no celular não escurece a tela.',
     en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Telão do torneio: em "Abrir telão", uma tela para projetar no evento, com o caminho do torneio, a classificação e uma mesa por vez em destaque.',
+    en: 'Tournament big screen: "Open big screen" gives a page to project at the event, with the tournament path, the standings and one featured table at a time.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
