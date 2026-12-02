@@ -94,7 +94,8 @@ export interface ColorSourceRow {
 
 /**
  * Fontes de mana por cor × símbolos (4.8). A recomendação é proporcional à fatia de símbolos
- * da cor sobre os terrenos do deck, com um mínimo para cores de "splash" (10 em decks de
+ * da cor sobre os terrenos do deck (ou sobre a quantidade típica, se o deck ainda não tem base de
+ * mana), com um mínimo para cores de "splash" (10 em decks de
  * Commander, 7 em decks de 60): uma heurística simples, explicada na tela.
  */
 export function manaBase(input: {
@@ -106,6 +107,7 @@ export function manaBase(input: {
   const totalPips = used.reduce((s, c) => s + input.pips[c]!, 0);
   const lands = input.cards.filter((c) => c.isLand).reduce((s, c) => s + c.quantity, 0);
   const minimum = input.deckSize >= 90 ? 10 : 7;
+  const typicalLands = input.deckSize >= 90 ? 37 : 24;
   const unknownLands = input.cards.some((c) => c.isLand && c.producedMana == null);
   return used.map((color) => {
     const produces = (c: ManaBaseCard) => (c.producedMana ?? []).includes(color);
@@ -116,7 +118,13 @@ export function manaBase(input: {
       .filter((c) => !c.isLand && produces(c))
       .reduce((s, c) => s + c.quantity, 0);
     const share = totalPips ? input.pips[color]! / totalPips : 0;
-    const recommended = Math.min(lands, Math.max(minimum, Math.round(lands * share)));
+    // Deck sem base de mana (menos terrenos que o mínimo de uma cor): a meta parte da quantidade
+    // típica (37 em Commander, 24 em 60) e não do que há, senão "0 terrenos" daria "meta 0,
+    // suficiente". Com terrenos, a meta não passa do total (todas as fontes = suficiente).
+    const recommended =
+      lands < minimum
+        ? Math.max(minimum, Math.round(typicalLands * share))
+        : Math.min(lands, Math.max(minimum, Math.round(lands * share)));
     return {
       color,
       pips: input.pips[color]!,

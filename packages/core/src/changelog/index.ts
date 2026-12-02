@@ -454,6 +454,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'O site não "treme" mais ao trocar de seção pelo menu: os itens e o conteúdo ficam no lugar.',
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
+    en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
