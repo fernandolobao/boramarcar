@@ -466,6 +466,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
+    en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Mesa de testes: a "Carta em destaque" é sempre a carta sob o mouse (também depois de um mulligan), e só há um "Voltar".',
     en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
   },
