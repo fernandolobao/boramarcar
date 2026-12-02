@@ -1,5 +1,5 @@
 import { createTestDb } from '@boramarcar/db/testing';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { dbMock, testState } from '@/test/api';
 
 vi.mock('@/server/db', () => dbMock);
@@ -60,6 +60,14 @@ describe('login (Better Auth): o que quem usa pode gravar na própria conta', ()
   });
 
   it('tentativas de login contam no banco (valem entre as instâncias), sem guardar o IP', async () => {
+    // O limite conta por janela fixa de 1 minuto: se as 11 tentativas atravessassem a virada do
+    // minuto (máquina lenta, CI com cobertura), a contagem se dividiria e o teste falharia ao
+    // acaso. O relógio (só `Date`) fica parado no começo de um minuto.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-01-05T12:00:05Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const tries: number[] = [];
     for (let i = 0; i < 11; i += 1) {
       const res = await post(
