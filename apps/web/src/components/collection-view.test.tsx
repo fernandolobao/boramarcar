@@ -160,7 +160,7 @@ describe('CollectionView', () => {
     expect(await audit(container)).toEqual([]);
   });
 
-  it('diálogo: decks com a carta, mudar quantidade e remover em dois cliques', async () => {
+  it('diálogo: carta em deck pede confirmação (janela) para mudar quantidade e remover', async () => {
     const fetchMock = vi.fn(async () => Response.json({ removed: false }));
     vi.stubGlobal('fetch', fetchMock);
     wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
@@ -170,19 +170,30 @@ describe('CollectionView', () => {
     });
     expect(link.getAttribute('href')).toBe('/decks/d1');
     const dialog = document.querySelector('dialog')!;
+    const confirm = () => document.querySelector('dialog[role="alertdialog"][open]') as HTMLElement;
     const qty = within(dialog).getByLabelText('Cópias');
     fireEvent.change(qty, { target: { value: '5' } });
     await act(async () => {
       fireEvent.keyDown(qty, { key: 'Enter' });
     });
+    // Em deck: não salva a cada mudança; "Salvar quantidade" abre a confirmação, com o deck.
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar quantidade' }));
+    expect(confirm()).toHaveTextContent('Omnath Ramp (1)');
+    expect(confirm()).toHaveTextContent('não muda os decks');
+    await act(async () => {
+      fireEvent.click(within(confirm()).getByRole('button', { name: 'Confirmar' }));
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/collection/e1',
       expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ quantity: 5 }) }),
     );
+    // Remover: a janela (com os decks) no lugar do segundo clique.
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remover da coleção' }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(confirm()).toHaveTextContent('continua nos decks');
     await act(async () => {
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar remoção' }));
+      fireEvent.click(within(confirm()).getByRole('button', { name: 'Confirmar' }));
     });
     expect(fetchMock).toHaveBeenLastCalledWith(
       '/api/v1/collection/e1',
@@ -317,6 +328,13 @@ describe('CollectionView', () => {
     fireEvent.click(within(split).getByLabelText(/Foil/));
     await act(async () => {
       fireEvent.click(within(split).getByRole('button', { name: 'Mover 2 cópias' }));
+    });
+    // A carta está num deck: a troca vale também lá, então confirma antes.
+    expect(fetchMock).not.toHaveBeenCalled();
+    const confirm = document.querySelector('dialog[role="alertdialog"][open]') as HTMLElement;
+    expect(confirm).toHaveTextContent('vale também para as cópias nos decks');
+    await act(async () => {
+      fireEvent.click(within(confirm).getByRole('button', { name: 'Confirmar' }));
     });
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/v1/collection/e1',

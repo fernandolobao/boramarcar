@@ -163,7 +163,8 @@ export default async function StoreEventPage({ params }: Props) {
           <TournamentLive
             view={tournament}
             viewerId={session?.id ?? null}
-            tableMode={false}
+            // Quem está na mesa (ou na equipe da loja) abre o modo mesa no próprio celular.
+            tableMode
             deletable={false}
           />
         </div>

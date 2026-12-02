@@ -31,6 +31,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../client';
 import { logAdminAccess } from './admin-access';
 import { syncCollectionFromDecks, takeFromCollection } from './collection';
+import { ensureDeckBaseline, recordDeckVersion } from './deck-versions';
 import { cards, collectionCards, deckCards, decks, groupMembers, user } from '../schema';
 
 /** Insere ou atualiza o cache de cartas do Scryfall. */
@@ -285,7 +286,7 @@ export async function saveBracketSignals(
 }
 
 /** Salva um deck importado junto com o cache das cartas encontradas no Scryfall. */
-export async function saveImportedDeck(
+async function saveImportedDeckUntracked(
   db: Database,
   input: {
     ownerId: string;
@@ -351,7 +352,7 @@ export async function saveImportedDeck(
  * Deck do zero (11.1): nome, formato e, se quiser, o comandante; as outras cartas entram pelo
  * editor. `draft` (padrão no site): rascunho, fora da coleção até publicar (11.2).
  */
-export async function createDeck(
+async function createDeckUntracked(
   db: Database,
   input: {
     ownerId: string;
@@ -845,6 +846,57 @@ export async function getDeckRatings(db: Database, deckIds: readonly string[]) {
   return ratings;
 }
 
+/**
+ * Foto do deck para o histórico: as linhas como estão (carta, edição, proxy, foil, categoria) e
+ * os números do momento, com a mesma conta da página do deck (nota, bracket, curva, funções).
+ */
+export async function deckSnapshot(db: Database, deckId: string) {
+  const [deck] = await db
+    .select({
+      id: decks.id,
+      format: decks.format,
+      bracketSignals: decks.bracketSignals,
+      bracketHash: decks.bracketHash,
+    })
+    .from(decks)
+    .where(eq(decks.id, deckId))
+    .limit(1);
+  if (!deck) throw new DomainError('not_found', 'Deck não encontrado');
+  const rows = await db
+    .select({ entry: deckCards, card: cards })
+    .from(deckCards)
+    .leftJoin(cards, eq(cards.scryfallId, deckCards.scryfallId))
+    .where(eq(deckCards.deckId, deckId));
+  const entries = rows.map(({ entry, card }) => ({
+    name: entry.cardName,
+    quantity: entry.quantity,
+    board: boardOf(entry.board, card?.typeLine),
+    isProxy: entry.isProxy,
+    card: card ? toCardData(card) : null,
+  }));
+  const analysis = analyzeDeck(entries, deck.format);
+  const { bracket } = deckBracket(deck, entries, analysis);
+  return {
+    lines: rows.map(({ entry }) => ({
+      name: entry.cardName,
+      board: entry.board,
+      scryfallId: entry.scryfallId,
+      quantity: entry.quantity,
+      proxy: entry.isProxy,
+      foil: entry.isFoil,
+    })),
+    metrics: {
+      score: analysis.score,
+      bracket: bracket?.minimum ?? null,
+      totalCards: analysis.totalCards,
+      lands: analysis.lands,
+      averageCmc: Math.round(analysis.averageCmc * 100) / 100,
+      manaCurve: { ...analysis.manaCurve },
+      roles: { ...analysis.roles },
+    },
+  };
+}
+
 export async function getDeck(
   db: Database,
   input: {
@@ -945,7 +997,7 @@ export async function getDeck(
  * Marca/desmarca uma linha do deck como proxy. Se já existir a mesma carta com o
  * status de destino, as quantidades são unidas.
  */
-export async function setDeckCardProxy(
+async function setDeckCardProxyUntracked(
   db: Database,
   input: { deckId: string; deckCardId: string; userId: string; isProxy: boolean },
 ) {
@@ -1126,7 +1178,7 @@ export async function updateDeck(
 const samePrint = (scryfallId: string | null | undefined) =>
   scryfallId ? eq(deckCards.scryfallId, scryfallId) : isNull(deckCards.scryfallId);
 
-async function requireOwnedDeck(db: Database, deckId: string, userId: string) {
+export async function requireOwnedDeck(db: Database, deckId: string, userId: string) {
   const [deck] = await db.select().from(decks).where(eq(decks.id, deckId)).limit(1);
   if (!deck) throw new DomainError('not_found', 'Deck não encontrado');
   if (deck.ownerId !== userId) throw new DomainError('forbidden', 'Apenas o dono edita o deck');
@@ -1137,7 +1189,7 @@ async function requireOwnedDeck(db: Database, deckId: string, userId: string) {
  * Editor de deck (3.6/3.7): define quantas cópias de uma carta há num board e quantas são
  * proxy. Quantidade 0 remove a carta. `card` vem do Scryfall/cache (pode faltar: fica sem dados).
  */
-export async function setDeckLine(
+async function setDeckLineUntracked(
   db: Database,
   input: {
     deckId: string;
@@ -1250,7 +1302,7 @@ export async function setDeckLine(
  * "talvez", 11.5), juntando com as linhas iguais (edição, proxy e foil) que já estiverem lá.
  * `to: null` remove a carta do board. Só o dono.
  */
-export async function moveDeckCard(
+async function moveDeckCardUntracked(
   db: Database,
   input: { deckId: string; userId: string; name: string; from: DeckBoard; to: DeckBoard | null },
 ) {
@@ -1356,7 +1408,7 @@ export async function addDeckCopies(
  * Troca a edição (impressão) de `quantity` cópias de uma linha. Cópias reais vão primeiro; se
  * faltar, entram as proxy (que continuam proxy). Junta com a linha da nova edição se já existir.
  */
-export async function moveLinePrint(
+async function moveLinePrintUntracked(
   db: Database,
   input: {
     deckId: string;
@@ -1464,7 +1516,7 @@ export async function moveLinePrint(
  * Sincroniza o deck com a lista nova da origem (3.8): quantidades da origem, proxies mantidos.
  * Retorna o que entrou, saiu e mudou.
  */
-export async function syncDeckCards(
+async function syncDeckCardsUntracked(
   db: Database,
   input: { deckId: string; userId: string; entries: DeckEntry[]; cards: readonly CardData[] },
 ) {
@@ -1717,4 +1769,49 @@ export async function getPublicDeckPreview(db: Database, deckId: string) {
     commanders: cover?.cards.map((c) => c.name) ?? [],
     artUri: cover?.artUri ?? null,
   };
+}
+
+/* ---------- Histórico (as mudanças de cartas viram versões) ---------- */
+
+/**
+ * Envolve uma mudança nas cartas do deck: confere o dono, guarda o "antes" se o deck ainda não
+ * tem histórico, faz a mudança e registra a versão (edições seguidas viram uma versão só).
+ */
+function tracked<I extends { deckId: string; userId: string }, R>(
+  change: (db: Database, input: I) => Promise<R>,
+  kind: 'edit' | 'sync',
+) {
+  return async (db: Database, input: I): Promise<R> => {
+    await requireOwnedDeck(db, input.deckId, input.userId);
+    await ensureDeckBaseline(db, input.deckId);
+    const result = await change(db, input);
+    await recordDeckVersion(db, input.deckId, kind);
+    return result;
+  };
+}
+
+export const setDeckCardProxy = tracked(setDeckCardProxyUntracked, 'edit');
+export const setDeckLine = tracked(setDeckLineUntracked, 'edit');
+export const moveDeckCard = tracked(moveDeckCardUntracked, 'edit');
+export const moveLinePrint = tracked(moveLinePrintUntracked, 'edit');
+export const syncDeckCards = tracked(syncDeckCardsUntracked, 'sync');
+
+/** Deck novo (à mão): a primeira versão do histórico. */
+export async function createDeck(
+  db: Database,
+  input: Parameters<typeof createDeckUntracked>[1],
+): ReturnType<typeof createDeckUntracked> {
+  const deck = await createDeckUntracked(db, input);
+  await recordDeckVersion(db, deck.id, 'create');
+  return deck;
+}
+
+/** Deck importado (URL ou texto): a primeira versão do histórico. */
+export async function saveImportedDeck(
+  db: Database,
+  input: Parameters<typeof saveImportedDeckUntracked>[1],
+): ReturnType<typeof saveImportedDeckUntracked> {
+  const deck = await saveImportedDeckUntracked(db, input);
+  await recordDeckVersion(db, deck.id, 'import');
+  return deck;
 }

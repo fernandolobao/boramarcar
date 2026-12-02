@@ -1257,6 +1257,15 @@ const pt = {
   collectionSaved: '{name} atualizada.',
   collectionRemove: 'Remover da coleção',
   collectionConfirmRemove: 'Confirmar remoção',
+  collectionInDecksTitle: 'Esta carta está em decks',
+  collectionInDecksConfirm: 'Confirmar',
+  collectionInDecksCancel: 'Cancelar',
+  collectionInDecksFoil: 'A troca de foil de {name} vale também para as cópias nos decks: {decks}.',
+  collectionInDecksQuantity:
+    '{name} está nos decks: {decks}. Mudar a quantidade na coleção não muda os decks.',
+  collectionInDecksRemove:
+    'Remover {name} da coleção? Ela continua nos decks ({decks}) e volta para a coleção quando esses decks mudarem.',
+  collectionSaveQuantity: 'Salvar quantidade',
   collectionRemoved: '{name} removida da coleção.',
   deckEditCards: 'Editar cartas',
   deckEditDone: 'Concluir edição',
@@ -2541,6 +2550,16 @@ const en: Messages = {
   collectionSaved: '{name} updated.',
   collectionRemove: 'Remove from collection',
   collectionConfirmRemove: 'Confirm removal',
+  collectionInDecksTitle: 'This card is in decks',
+  collectionInDecksConfirm: 'Confirm',
+  collectionInDecksCancel: 'Cancel',
+  collectionInDecksFoil:
+    'Changing foil on {name} also applies to the copies in the decks: {decks}.',
+  collectionInDecksQuantity:
+    '{name} is in the decks: {decks}. Changing the quantity in your collection doesn’t change the decks.',
+  collectionInDecksRemove:
+    'Remove {name} from your collection? It stays in the decks ({decks}) and comes back to your collection when those decks change.',
+  collectionSaveQuantity: 'Save quantity',
   collectionRemoved: '{name} removed from the collection.',
   deckEditCards: 'Edit cards',
   deckEditDone: 'Done editing',

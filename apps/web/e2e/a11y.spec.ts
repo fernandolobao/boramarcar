@@ -86,6 +86,7 @@ const AUTH_PAGES = [
   '/ranking',
   '/decks',
   `/decks/${E2E_IDS.deck}`,
+  `/decks/${E2E_IDS.historyDeck}?aba=historico`,
   `/decks/${E2E_IDS.deck}/imprimir?which=all`,
   `/decks/${E2E_IDS.deck}/testar`,
   '/decks/importar',

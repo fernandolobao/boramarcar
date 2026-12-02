@@ -629,6 +629,49 @@
       "summary": "{cards, plural, =1 {1 carta} other {# cartas}} na mão, {lands, plural, =0 {nenhum terreno} =1 {1 terreno} other {# terrenos}}{mulligans, plural, =0 {} =1 { (depois de 1 mulligan)} other { (depois de # mulligans)}}.",
       "tooSmall": "O deck precisa de pelo menos 7 cartas no deck principal para testar a mão.",
       "zoom": "Ampliar {name}"
+    },
+    "history": {
+      "tab": "Histórico",
+      "hint": "Cada mudança nas cartas vira uma versão (edições seguidas, em até 15 minutos, entram na mesma). Só você vê o histórico.",
+      "loading": "Carregando o histórico…",
+      "loadError": "Não foi possível carregar o histórico.",
+      "retry": "Tentar de novo",
+      "empty": "Ainda não há versões. O histórico começa na próxima mudança nas cartas.",
+      "current": "Atual",
+      "noChanges": "Sem mudança nas cartas.",
+      "more": "{count, plural, =1 {Ver mais 1 mudança} other {Ver mais # mudanças}}",
+      "restore": "Voltar para esta versão",
+      "restoreLabel": "Voltar para esta versão ({date})",
+      "confirm": "Confirmar: voltar",
+      "cancel": "Cancelar",
+      "confirmHint": "As cartas do deck ficam como nesta versão; a atual continua no histórico.",
+      "restored": "O deck voltou para a versão de {date}.",
+      "restoreError": "Não foi possível voltar para essa versão.",
+      "curve": "Curva de mana: {list}.",
+      "kind": {
+        "start": "Como estava antes do histórico",
+        "create": "Deck criado",
+        "edit": "Edição",
+        "import": "Importado",
+        "sync": "Atualizado pela origem",
+        "restore": "Versão restaurada"
+      },
+      "metrics": {
+        "score": "Nota",
+        "bracket": "Bracket",
+        "cards": "Cartas",
+        "lands": "Terrenos",
+        "averageCmc": "CMC médio"
+      },
+      "change": {
+        "added": "+{count} {name}",
+        "removed": "−{count} {name}",
+        "quantity": "{name}: {from} → {to}",
+        "print": "{name}: outra edição",
+        "foil": "{name}: foil {from} → {to}",
+        "proxy": "{name}: proxy {from} → {to}"
+      },
+      "firstVersion": "{count, plural, =1 {Lista inicial com 1 carta.} other {Lista inicial com # cartas.}}"
     }
   },
   "analysis": {
@@ -1854,7 +1897,16 @@
     "splitDone": "{count, plural, =1 {1 cópia separada} other {# cópias separadas}}.",
     "addPrintDefault": "edição padrão (troque depois em Separar ou mudar cópias)",
     "addPrintSkip": "Seguir com a edição padrão",
-    "colorMode": "Como combinar as cores"
+    "colorMode": "Como combinar as cores",
+    "saveQuantity": "Salvar quantidade",
+    "inDecksConfirm": {
+      "title": "Esta carta está em decks",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "print": "A troca de edição ou foil de {name} vale também para as cópias nos decks: {decks}.",
+      "quantity": "{name} está nos decks: {decks}. Mudar a quantidade na coleção não muda os decks.",
+      "remove": "Remover {name} da coleção? Ela continua nos decks ({decks}) e volta para a coleção quando esses decks mudarem."
+    }
   },
   "push": {
     "created": {

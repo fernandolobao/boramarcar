@@ -202,6 +202,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Keyword glossary in "Learn to play", searchable in English or Portuguese. In table mode it opens from the centre button, without leaving the game.',
   },
   {
+    date: '2026-12-03',
+    pt: 'Histórico do deck: na aba "Histórico", cada versão mostra o que mudou nas cartas e a nota, o bracket e a curva daquele momento, e dá para voltar a uma versão anterior.',
+    en: 'Deck history: in the "History" tab, each version shows what changed in the cards plus the score, bracket and curve at that moment, and you can go back to an earlier version.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Imprimir proxies agora está liberado para todo mundo: na página do deck, abra a folha para imprimir (cartas em tamanho real) ou baixe o PDF.',
     en: 'Printing proxies is now open to everyone: on the deck page, open the print sheet (real-size cards) or download the PDF.',
@@ -255,6 +260,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-25',
     pt: 'Na busca de lojas e eventos, "Usar minha localização" agora funciona no site: os eventos aparecem pela distância de onde você está (a posição não é guardada).',
     en: 'In the store and event search, "Use my location" now works on the website: events are sorted by distance from where you are (your position is not stored).',
+  },
+  {
+    date: '2026-12-03',
+    pt: 'Na coleção, alterar uma carta que está em decks (edição, foil, quantidade ou remover) pede confirmação, dizendo quais decks e o que acontece com eles.',
+    en: 'In your collection, changing a card that is in decks (printing, foil, quantity or removing) asks for confirmation, saying which decks and what happens to them.',
   },
   {
     date: '2026-11-26',
@@ -480,6 +490,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-25',
     pt: 'Tokens e emblemas ganharam categoria própria na lista do deck: não ficam mais em "Talvez" e não contam no total de cartas nem na sua coleção.',
     en: 'Tokens and emblems now have their own section in the deck list: they no longer sit in "Maybe" and don’t count in the card total or your collection.',
+  },
+  {
+    date: '2026-12-03',
+    pt: 'Torneio de loja: quem está na mesa abre o modo mesa no próprio celular, pela página do evento, e a vida aparece no telão (convidados sem conta já entram na mesa).',
+    en: 'Store tournaments: anyone at the table can open table mode on their own phone from the event page, and life shows on the big screen (guests without an account are already at the table).',
   },
   {
     date: '2026-11-19',

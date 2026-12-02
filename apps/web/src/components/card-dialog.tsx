@@ -121,6 +121,9 @@ export function CardDialog({
         if (isOwnEvent(e)) onClose();
       }}
       onCancel={(e) => {
+        // Esc numa janela aberta por cima (ex.: confirmação): o React repassa o `cancel` para cá;
+        // só esta janela trata o próprio.
+        if (!isOwnEvent(e)) return;
         e.preventDefault();
         dismiss();
       }}

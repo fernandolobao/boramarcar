@@ -1,8 +1,11 @@
-import type { GameFormat } from '@boramarcar/core';
+import { isGameFormat, type GameFormat } from '@boramarcar/core';
+import { tableModeEligible } from '@boramarcar/core/tournaments';
 import {
   deckCommanderNames,
   getEventDetail,
   getGroupSettings,
+  getStoreEventPublic,
+  getTournament,
   listDecksForUsers,
   listMembers,
   type Database,
@@ -61,5 +64,62 @@ export async function getTableSetup(
     status: event.status,
     defaultFormat: settings.defaultFormat,
     players,
+  };
+}
+
+/**
+ * Modo mesa a partir da mesa do torneio, sem encontro de grupo (torneio de loja, 9.6): qualquer
+ * pessoa sentada na mesa (ou quem organiza) abre no próprio aparelho. Convidados sem conta entram
+ * pelo id da inscrição. `null` quando a mesa não pode ir para o modo mesa ou a pessoa não está nela.
+ */
+export async function getTournamentTableSetup(
+  db: Database,
+  input: { tournamentId: string; tableId: string; userId: string },
+) {
+  const view = await getTournament(db, {
+    tournamentId: input.tournamentId,
+    userId: input.userId,
+  }).catch(() => null);
+  const table = view?.rounds.at(-1)?.tables.find((x) => x.id === input.tableId);
+  if (!view || !table || !tableModeEligible(view.tournament, table)) return null;
+  const seated = table.entrants.map((id) => view.entrants.find((e) => e.id === id)!);
+  const atTable = seated.some((e) => e.memberIds.includes(input.userId));
+  if (!view.canManage && !atTable) return null;
+  // Quem joga: a conta da inscrição; convidado sem conta, a própria inscrição.
+  const seatOf = (e: (typeof seated)[number]) => e.memberIds[0] ?? e.id;
+  const accounts = seated.flatMap((e) => (e.memberIds[0] ? [e.memberIds[0]] : []));
+  const decks = await listDecksForUsers(db, accounts, input.userId);
+  const commanders = await deckCommanderNames(
+    db,
+    decks.map((d) => d.id),
+  );
+  const format = view.tournament.format;
+  const storeEvent = view.tournament.storeEventId
+    ? await getStoreEventPublic(db, { eventId: view.tournament.storeEventId })
+    : null;
+  return {
+    /** Chave da partida salva no aparelho (não há encontro). */
+    storageId: `torneio-${view.tournament.id}`,
+    defaultFormat: (isGameFormat(format) ? format : 'other') as GameFormat,
+    players: seated.map((e) => ({
+      userId: seatOf(e),
+      name: e.name,
+      confirmed: true,
+      decks: decks
+        .filter((d) => d.ownerId === e.memberIds[0])
+        .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
+    })),
+    tournament: {
+      id: view.tournament.id,
+      name: view.tournament.name,
+      tableId: table.id,
+      tableNumber: table.number,
+      format: (isGameFormat(format) ? format : 'other') as GameFormat,
+      seats: seated.map(seatOf),
+      entrantOf: Object.fromEntries(seated.map((e) => [seatOf(e), e.id])),
+      backHref: storeEvent
+        ? `/lojas/${storeEvent.store.slug}/eventos/${storeEvent.id}#torneio`
+        : `/torneios/${view.tournament.id}`,
+    },
   };
 }
