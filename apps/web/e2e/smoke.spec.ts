@@ -1,6 +1,24 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('smoke', () => {
+  test('rodapé igual na página inicial e na ajuda, com todos os links', async ({ page }) => {
+    const names = [
+      'Lojas e eventos',
+      'Aprender a jogar',
+      'Metodologia',
+      'Ajuda',
+      'Política de Privacidade',
+    ];
+    for (const path of ['/', '/ajuda']) {
+      await page.goto(path);
+      const footer = page.getByRole('contentinfo');
+      for (const name of names) await expect(footer.getByRole('link', { name })).toBeVisible();
+    }
+    await expect(
+      page.getByRole('contentinfo').getByRole('link', { name: /contato@/ }),
+    ).toBeVisible();
+  });
+
   test('página inicial apresenta o app e o login com Google', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle(/ArcanaKin/);

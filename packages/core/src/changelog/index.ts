@@ -461,6 +461,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'O rodapé agora é o mesmo em todo o site, com todos os links (inclusive na Ajuda, que também mostra o contato).',
+    en: 'The footer is now the same across the site, with every link (including on Help, which also shows the contact).',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
     en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
   },
