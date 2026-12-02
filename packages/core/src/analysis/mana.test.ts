@@ -70,6 +70,21 @@ describe('base de mana', () => {
       status: 'low',
     });
   });
+
+  it('sem terrenos (ou quase): a meta usa a quantidade típica de terrenos e acusa falta', () => {
+    const rows = manaBase({
+      deckSize: 100,
+      pips: { W: 24, U: 25, B: 28 },
+      cards: [{ quantity: 2, isLand: false, producedMana: ['W', 'U', 'B'] }],
+    });
+    // Commander: 37 terrenos típicos. Nada de "meta 0, suficiente".
+    for (const r of rows) {
+      expect(r.recommended).toBeGreaterThanOrEqual(10);
+      expect(r.status).toBe('low');
+    }
+    const sixty = manaBase({ deckSize: 60, pips: { R: 10 }, cards: [] });
+    expect(sixty[0]).toMatchObject({ recommended: 24, status: 'low' });
+  });
 });
 
 describe('estimativa de bracket', () => {
