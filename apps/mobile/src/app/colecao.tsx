@@ -23,7 +23,11 @@ type FoilFilter = 'all' | 'foil' | 'nonfoil';
 
 const usd = (value: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
-const price = (e: CollectionEntry) => (e.card?.priceUsd ? Number(e.card.priceUsd) : null);
+/** Preço de uma cópia: foil usa o preço foil (ou o comum, se não houver), como no site. */
+const price = (e: CollectionEntry) => {
+  const value = (e.foil && e.card?.priceUsdFoil) || e.card?.priceUsd;
+  return value ? Number(value) : null;
+};
 
 /** Adicionar cartas: nome com sugestões do Scryfall, cópias e foil. */
 function AddCard({ onAdded }: { onAdded: (message: string) => void }) {

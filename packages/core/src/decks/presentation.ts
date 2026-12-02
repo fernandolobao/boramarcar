@@ -34,7 +34,23 @@ export function cardTypeGroup(typeLine: string | null | undefined): CardTypeGrou
 export interface PresentableEntry {
   quantity: number;
   isProxy: boolean;
-  card: { typeLine: string; cmc: number; priceUsd?: string | null } | null;
+  /** Linha foil: o preço é o foil (`priceUsdFoil`), se houver. */
+  isFoil?: boolean;
+  card: {
+    typeLine: string;
+    cmc: number;
+    priceUsd?: string | null;
+    priceUsdFoil?: string | null;
+  } | null;
+}
+
+/** Preço de uma cópia em USD: foil usa o preço foil (ou o comum, se não houver). */
+export function linePriceUsd(entry: Pick<PresentableEntry, 'isFoil' | 'card'>): number | null {
+  const parse = (v: string | null | undefined) => (v == null || v === '' ? NaN : Number(v));
+  const regular = parse(entry.card?.priceUsd);
+  const foil = entry.isFoil ? parse(entry.card?.priceUsdFoil) : NaN;
+  const price = Number.isFinite(foil) ? foil : regular;
+  return Number.isFinite(price) ? price : null;
 }
 
 /** Agrupa por tipo (ordem fixa, grupos vazios omitidos); dentro do grupo, por custo e nome. */
@@ -55,7 +71,8 @@ export function groupEntriesByType<T extends PresentableEntry & { name: string }
 }
 
 /**
- * Preço estimado do deck em dólares (Scryfall), separando o que é proxy.
+ * Preço estimado do deck em dólares (Scryfall), separando o que é proxy. Linhas foil usam o
+ * preço foil.
  * Cartas sem preço não entram e são contadas em `missing`.
  */
 export function deckPrice(entries: readonly PresentableEntry[]) {
@@ -63,8 +80,8 @@ export function deckPrice(entries: readonly PresentableEntry[]) {
   let proxies = 0;
   let missing = 0;
   for (const entry of entries) {
-    const price = entry.card?.priceUsd ? Number(entry.card.priceUsd) : Number.NaN;
-    if (Number.isNaN(price)) {
+    const price = linePriceUsd(entry);
+    if (price === null) {
       missing += entry.quantity;
       continue;
     }

@@ -469,6 +469,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
     en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
+    en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
