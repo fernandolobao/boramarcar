@@ -4,6 +4,7 @@ import { createTestDb, createTestUser } from '../testing';
 import { seedGroup } from '../test/helpers';
 import { saveImportedDeck } from './decks';
 import {
+  autoFinishStaleEvents,
   createEvent,
   deleteGame,
   getEventDetail,
@@ -439,5 +440,47 @@ describe('histórico de encontros', () => {
     await expect(
       searchEventHistory(db, { groupId: group.id, userId: outsider.id }),
     ).rejects.toMatchObject({ code: 'forbidden' });
+  });
+});
+
+describe('finalização automática', () => {
+  it('sem término e sem finalizar: 24h depois do início vira finalizado (só esses)', async () => {
+    const { group, owner } = await seedGroup(db, 1);
+    const now = new Date('2026-12-10T12:00:00Z');
+    const make = (title: string, startsAt: string, endsAt?: string) =>
+      createEvent(db, {
+        groupId: group.id,
+        userId: owner.id,
+        title,
+        startsAt: new Date(startsAt),
+        ...(endsAt ? { endsAt: new Date(endsAt) } : {}),
+        participantIds: [],
+      });
+    const stale = await make('Começou há 25h', '2026-12-09T11:00:00Z');
+    const exactly = await make('Começou há 24h', '2026-12-09T12:00:00Z');
+    const recent = await make('Começou há 23h', '2026-12-09T13:00:00Z');
+    const withEnd = await make('Com término', '2026-12-08T19:00:00Z', '2026-12-08T23:00:00Z');
+    const cancelled = await make('Cancelado', '2026-12-08T19:00:00Z');
+    await updateEvent(db, { eventId: cancelled.id, userId: owner.id, status: 'cancelled' });
+
+    const finished = await autoFinishStaleEvents(db, now);
+    // (Os encontros dos outros testes deste arquivo também são antigos; aqui só os daqui.)
+    const mine = [stale, exactly, recent, withEnd, cancelled].map((e) => e.id);
+    expect(finished.filter((id) => mine.includes(id)).sort()).toEqual(
+      [stale.id, exactly.id].sort(),
+    );
+
+    const status = async (id: string) =>
+      (await getEventDetail(db, { eventId: id, userId: owner.id })).status;
+    expect(await status(stale.id)).toBe('finished');
+    expect(await status(recent.id)).toBe('scheduled');
+    expect(await status(withEnd.id)).toBe('scheduled');
+    expect(await status(cancelled.id)).toBe('cancelled');
+    // A sequência sobe (o calendário de quem assina atualiza o evento).
+    expect((await getEventDetail(db, { eventId: stale.id, userId: owner.id })).sequence).toBe(
+      stale.sequence + 1,
+    );
+    // Rodar de novo não refaz nada.
+    expect(await autoFinishStaleEvents(db, now)).toEqual([]);
   });
 });
