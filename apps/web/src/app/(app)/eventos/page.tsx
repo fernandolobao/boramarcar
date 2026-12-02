@@ -27,7 +27,9 @@ export default async function EventsPage() {
   const tc = await getTranslations('common');
   const format = await getFormatter();
 
-  const list = (events: typeof upcoming) =>
+  // `live`: só na lista de próximos. Um encontro nos anteriores já acabou (passou do fim + folga),
+  // mesmo sem ter sido marcado como finalizado, e não pode aparecer como "Acontecendo agora".
+  const list = (events: typeof upcoming, live = false) =>
     events.length === 0 ? (
       <EmptyState>{t('empty')}</EmptyState>
     ) : (
@@ -38,7 +40,7 @@ export default async function EventsPage() {
               <p className="flex items-center gap-2 font-medium">
                 {event.title}{' '}
                 {event.status !== 'scheduled' && <EventStatusBadge status={event.status} />}
-                {event.status === 'scheduled' && event.startsAt <= now && (
+                {live && event.status === 'scheduled' && event.startsAt <= now && (
                   <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">
                     {t('happeningNow')}
                   </span>
@@ -74,7 +76,7 @@ export default async function EventsPage() {
         </section>
         <section className="card">
           <h2 className="section-title">{t('upcoming')}</h2>
-          {list(upcoming)}
+          {list(upcoming, true)}
         </section>
         <section className="card">
           <h2 className="section-title">{t('past')}</h2>

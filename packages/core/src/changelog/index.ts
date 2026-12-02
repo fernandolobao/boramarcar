@@ -456,6 +456,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Encontros que já acabaram não aparecem mais como "Acontecendo agora" na lista de anteriores.',
+    en: 'Game nights that are over no longer show "Happening now" in the past list.',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
     en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
   },
