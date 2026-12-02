@@ -482,6 +482,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tokens and emblems now have their own section in the deck list: they no longer sit in "Maybe" and don’t count in the card total or your collection.',
   },
   {
+    date: '2026-12-03',
+    pt: 'Torneio de loja: quem está na mesa abre o modo mesa no próprio celular, pela página do evento, e a vida aparece no telão (convidados sem conta já entram na mesa).',
+    en: 'Store tournaments: anyone at the table can open table mode on their own phone from the event page, and life shows on the big screen (guests without an account are already at the table).',
+  },
+  {
     date: '2026-11-19',
     pt: 'Torneio do grupo com link público: quem não é do grupo acompanha rodadas, mesas e classificação ao vivo, sem entrar e vendo só o primeiro nome de cada pessoa.',
     en: 'Group tournaments get a public link: people outside the group follow rounds, tables and standings live, without signing in and seeing only first names.',
