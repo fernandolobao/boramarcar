@@ -471,6 +471,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
+    en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
+  },
+  {
+    date: '2026-12-02',
     pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
     en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
   },
