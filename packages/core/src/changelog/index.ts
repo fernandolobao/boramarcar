@@ -456,6 +456,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Encontros que já acabaram não aparecem mais como "Acontecendo agora" na lista de anteriores.',
+    en: 'Game nights that are over no longer show "Happening now" in the past list.',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Mesa de testes: a "Carta em destaque" é sempre a carta sob o mouse (também depois de um mulligan), e só há um "Voltar".',
     en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
   },
