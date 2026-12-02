@@ -22,6 +22,12 @@ export const DEFAULT_EVENT_DURATION_MINUTES = 240;
  */
 export const EVENT_LIVE_GRACE_MINUTES = 120;
 
+/**
+ * Encontro sem horário de término que ninguém finalizou: o cron diário marca como finalizado
+ * depois de tantas horas do início (pedido do dono, 02/12/2026).
+ */
+export const EVENT_AUTO_FINISH_HOURS = 24;
+
 /** Quando o encontro deixa de estar em andamento (e vai para o histórico). */
 export const eventOverAt = (event: { startsAt: Date; endsAt?: Date | null }) =>
   new Date(

@@ -188,6 +188,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Encontro sem horário de término que ninguém finalizou agora é finalizado sozinho 24 horas depois do início, com o resumo da noite para quem jogou.',
+    en: "A meetup with no end time that nobody finished is now finished automatically 24 hours after it starts, with the night's recap for whoever played.",
+  },
+  {
+    date: '2026-12-02',
     pt: 'Encontros que já acabaram não aparecem mais como "Acontecendo agora" na lista de anteriores.',
     en: 'Game nights that are over no longer show "Happening now" in the past list.',
   },
