@@ -36,6 +36,7 @@ import { EmptyState } from './empty-state';
 import { NumberField } from './ds/number-field';
 import { Choices } from './ds/choices';
 import { Select } from '@/components/ds/select';
+import { ConfirmDialog } from './ds/confirm-dialog';
 import { Checkbox } from '@/components/ds/checkbox';
 
 export interface CollectionViewEntry {
@@ -824,7 +825,56 @@ function AddToCollection({ empty, canScan }: { empty: boolean; canScan: boolean 
  * Separar ou mudar cópias de uma pilha: quantas, para qual edição e com qual acabamento. As que
  * mudam formam outra pilha (ou somam numa que já existe); o resto fica onde está.
  */
-function SplitCopies({ entry }: { entry: CollectionViewEntry }) {
+/** O que muda numa carta da coleção que está em decks (a mensagem de cada caso). */
+type InDecksChange = 'print' | 'quantity' | 'remove';
+
+/**
+ * Carta da coleção que está em decks: toda alteração passa por uma confirmação simples (janela),
+ * dizendo quais decks e o que acontece com eles. Fora de decks, a ação vai direto.
+ */
+function useInDecksConfirm(entry: CollectionViewEntry) {
+  const t = useTranslations('collection.inDecksConfirm');
+  const [pending, setPending] = useState<{
+    kind: InDecksChange;
+    action: () => void;
+    cancel?: () => void;
+  } | null>(null);
+  const inDecks = entry.decks.length > 0;
+  const decks = entry.decks.map((d) => `${d.deckName} (${d.quantity})`).join(', ');
+  const ask = (kind: InDecksChange, action: () => void, cancel?: () => void) => {
+    if (inDecks) setPending({ kind, action, cancel });
+    else action();
+  };
+  const dialog = (
+    <ConfirmDialog
+      open={pending !== null}
+      title={t('title')}
+      confirmLabel={t('confirm')}
+      cancelLabel={t('cancel')}
+      onConfirm={() => {
+        const action = pending?.action;
+        setPending(null);
+        action?.();
+      }}
+      onCancel={() => {
+        const cancel = pending?.cancel;
+        setPending(null);
+        cancel?.();
+      }}
+    >
+      <p>{pending ? t(pending.kind, { name: entry.name, decks }) : ''}</p>
+    </ConfirmDialog>
+  );
+  return { ask, dialog, inDecks };
+}
+
+function SplitCopies({
+  entry,
+  ask,
+}: {
+  entry: CollectionViewEntry;
+  ask: ReturnType<typeof useInDecksConfirm>['ask'];
+}) {
   const t = useTranslations('collection');
   const id = useId();
   const { run, error, pending } = useApiAction();
@@ -846,17 +896,22 @@ function SplitCopies({ entry }: { entry: CollectionViewEntry }) {
         e.preventDefault();
         if (!validAmount || !changes) return;
         setMessage(null);
-        void run(
+        // Em decks: a troca de edição/foil vale também nas cópias dos decks; confirma antes.
+        ask(
+          'print',
           () =>
-            api(`/api/v1/collection/${entry.id}`, {
-              method: 'PATCH',
-              body: {
-                ...(print ? { scryfallId: print.scryfallId } : {}),
-                ...(foil !== entry.foil ? { foil } : {}),
-                copies: amount,
-              },
-            }),
-          () => setMessage(t('splitDone', { count: amount })),
+            void run(
+              () =>
+                api(`/api/v1/collection/${entry.id}`, {
+                  method: 'PATCH',
+                  body: {
+                    ...(print ? { scryfallId: print.scryfallId } : {}),
+                    ...(foil !== entry.foil ? { foil } : {}),
+                    copies: amount,
+                  },
+                }),
+              () => setMessage(t('splitDone', { count: amount })),
+            ),
         );
       }}
     >
@@ -946,6 +1001,9 @@ function EntryDialog({
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const price = unitPriceUsd(entry);
+  const confirm = useInDecksConfirm(entry);
+  const remove = () =>
+    void run(() => api(`/api/v1/collection/${entry.id}`, { method: 'DELETE' }), onClose);
 
   const patch = (body: { quantity: number }) =>
     run(
@@ -1007,10 +1065,33 @@ function EntryDialog({
                 disabled={pending}
                 onChange={(v) => {
                   setQuantity(v);
-                  commitQuantity(v);
+                  // Em decks, a quantidade só vai com "Salvar quantidade" (e a confirmação):
+                  // salvar a cada toque abriria uma confirmação por toque.
+                  if (!confirm.inDecks) commitQuantity(v);
                 }}
               />
             </div>
+            {confirm.inDecks &&
+              quantity !== null &&
+              quantity >= 1 &&
+              quantity <= 999 &&
+              quantity !== entry.quantity && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={pending}
+                  onClick={() =>
+                    confirm.ask(
+                      'quantity',
+                      () => commitQuantity(quantity),
+                      () => setQuantity(entry.quantity),
+                    )
+                  }
+                >
+                  <Icon name="save" />
+                  {t('saveQuantity')}
+                </button>
+              )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -1019,12 +1100,11 @@ function EntryDialog({
               disabled={pending}
               onBlur={() => setConfirming(false)}
               onClick={() => {
+                // Em decks: a confirmação vem na janela (com os decks), sem o segundo clique.
+                if (confirm.inDecks) return confirm.ask('remove', remove);
                 if (!confirming) return setConfirming(true);
                 setConfirming(false);
-                void run(
-                  () => api(`/api/v1/collection/${entry.id}`, { method: 'DELETE' }),
-                  onClose,
-                );
+                remove();
               }}
             >
               <Icon name="delete" />
@@ -1032,7 +1112,8 @@ function EntryDialog({
             </button>
           </div>
         </fieldset>
-        <SplitCopies key={entry.id} entry={entry} />
+        <SplitCopies key={entry.id} entry={entry} ask={confirm.ask} />
+        {confirm.dialog}
         <p role="status" className="text-sm text-success">
           {message ?? ''}
         </p>

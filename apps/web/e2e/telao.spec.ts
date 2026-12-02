@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createDb } from '@boramarcar/db';
 import { AUTH_STATE } from './support/global-setup';
 import { E2E_IDS } from './support/seed';
 
@@ -84,5 +85,35 @@ test.describe('telão ao vivo (etapa 2)', () => {
     await expect(featured).toContainText('Vida: 17');
     await expect(featured).toContainText('Veneno: 3');
     await expect(featured).toContainText('Concedeu');
+  });
+});
+
+test.describe('torneio de loja: modo mesa no celular de quem joga', () => {
+  test.use({ storageState: AUTH_STATE });
+
+  test('sem encontro de grupo: abre pela página do evento, com o convidado na mesa, e manda a vida ao telão', async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'chromium', 'muda dados: só no desktop');
+    // O modo mesa vale para pods ou melhor de 1; o torneio do seed é melhor de 3.
+    const { pool } = createDb(process.env.E2E_DATABASE_URL!, { max: 1 });
+    await pool.query(`update tournaments set best_of = 1 where id = 'e2e-store-tournament'`);
+    try {
+      await page.goto(`/lojas/${E2E_IDS.store}/eventos/${E2E_IDS.storeTournamentEvent}`);
+      await page.getByRole('link', { name: /Abrir no modo mesa/ }).click();
+      await expect(page).toHaveURL(/\/torneio\/e2e-store-tournament\/mesa\/e2e-store-table-1$/);
+      // Jogadores da mesa já definidos, inclusive o convidado sem conta.
+      await expect(page.getByText('Zé da Loja').first()).toBeVisible();
+      const live = page.waitForResponse(
+        (r) => r.url().endsWith('/tables/e2e-store-table-1/live') && r.request().method() === 'PUT',
+      );
+      await page.getByRole('button', { name: 'Começar' }).click();
+      const res = await live;
+      expect(res.ok()).toBe(true);
+      expect(await res.json()).toEqual({ saved: true });
+    } finally {
+      await pool.query(`update tournaments set best_of = 3 where id = 'e2e-store-tournament'`);
+      await pool.end();
+    }
   });
 });

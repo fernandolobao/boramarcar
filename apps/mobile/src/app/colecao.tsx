@@ -2,7 +2,7 @@ import type { CollectionEntry } from '@boramarcar/api-client';
 import { ApiError } from '@boramarcar/api-client';
 import { Stack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, Modal, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, FlatList, Image, Modal, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CARD_RATIO, CardTile } from '@/components/card-tile';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -152,6 +152,26 @@ function EntrySheet({
     }
   };
   const card = entry?.card;
+  // Carta em decks: toda alteração passa por uma confirmação simples (com os decks e o efeito).
+  const inDecks = (entry?.decks.length ?? 0) > 0;
+  const decks = entry?.decks.map((d) => `${d.deckName} (${d.quantity})`).join(', ') ?? '';
+  const confirmInDecks = (message: string, action: () => void, cancel?: () => void) => {
+    if (!inDecks) return action();
+    Alert.alert(t('collectionInDecksTitle'), message, [
+      { text: t('collectionInDecksCancel'), style: 'cancel', onPress: cancel },
+      { text: t('collectionInDecksConfirm'), onPress: action },
+    ]);
+  };
+  // Em decks, a quantidade só vai com "Salvar quantidade" (senão, uma confirmação por toque).
+  const [quantity, setQuantity] = useState<number | null>(entry?.quantity ?? null);
+  useEffect(() => setQuantity(entry?.quantity ?? null), [entry?.id, entry?.quantity]);
+  const saveQuantity = (q: number) =>
+    void run(
+      () => api.collection.update(entry!.id, { quantity: q }),
+      q === 0
+        ? t('collectionRemoved', { name: entry!.name })
+        : t('collectionSaved', { name: entry!.name }),
+    );
   return (
     <Modal visible={entry !== null} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -188,29 +208,48 @@ function EntrySheet({
             </AppText>
             <NumberField
               label={t('collectionQuantity')}
-              value={entry.quantity}
+              value={inDecks ? quantity : entry.quantity}
               // 0 tira a carta da coleção.
               min={0}
               max={999}
               disabled={busy}
               onChange={(q) => {
+                if (inDecks) return setQuantity(q);
                 if (q === null || q === entry.quantity) return;
-                void run(
-                  () => api.collection.update(entry.id, { quantity: q }),
-                  q === 0
-                    ? t('collectionRemoved', { name: entry.name })
-                    : t('collectionSaved', { name: entry.name }),
-                );
+                saveQuantity(q);
               }}
             />
+            {inDecks && quantity !== null && quantity !== entry.quantity && (
+              <Button
+                label={t('collectionSaveQuantity')}
+                variant="secondary"
+                icon="save"
+                disabled={busy}
+                style={{ alignSelf: 'flex-start' }}
+                onPress={() =>
+                  confirmInDecks(
+                    t(quantity === 0 ? 'collectionInDecksRemove' : 'collectionInDecksQuantity', {
+                      name: entry.name,
+                      decks,
+                    }),
+                    () => saveQuantity(quantity),
+                    () => setQuantity(entry.quantity),
+                  )
+                }
+              />
+            )}
             <Checkbox
               label={t('collectionFoil')}
               checked={entry.foil}
               disabled={busy}
               onChange={() =>
-                void run(
-                  () => api.collection.update(entry.id, { foil: !entry.foil }),
-                  t('collectionSaved', { name: entry.name }),
+                confirmInDecks(
+                  t('collectionInDecksFoil', { name: entry.name, decks }),
+                  () =>
+                    void run(
+                      () => api.collection.update(entry.id, { foil: !entry.foil }),
+                      t('collectionSaved', { name: entry.name }),
+                    ),
                 )
               }
               style={{ alignSelf: 'flex-start' }}
@@ -229,18 +268,39 @@ function EntrySheet({
               )}
             </View>
             <View style={{ alignSelf: 'flex-start' }}>
-              <ConfirmButton
-                label={t('collectionRemove')}
-                confirmLabel={t('collectionConfirmRemove')}
-                context={entry.name}
-                disabled={busy}
-                onConfirm={() =>
-                  run(
-                    () => api.collection.remove(entry.id),
-                    t('collectionRemoved', { name: entry.name }),
-                  )
-                }
-              />
+              {inDecks ? (
+                // Em decks: a confirmação vem na janela, com os decks.
+                <Button
+                  label={t('collectionRemove')}
+                  accessibilityLabel={`${t('collectionRemove')} (${entry.name})`}
+                  variant="secondary"
+                  icon="delete"
+                  disabled={busy}
+                  onPress={() =>
+                    confirmInDecks(
+                      t('collectionInDecksRemove', { name: entry.name, decks }),
+                      () =>
+                        void run(
+                          () => api.collection.remove(entry.id),
+                          t('collectionRemoved', { name: entry.name }),
+                        ),
+                    )
+                  }
+                />
+              ) : (
+                <ConfirmButton
+                  label={t('collectionRemove')}
+                  confirmLabel={t('collectionConfirmRemove')}
+                  context={entry.name}
+                  disabled={busy}
+                  onConfirm={() =>
+                    run(
+                      () => api.collection.remove(entry.id),
+                      t('collectionRemoved', { name: entry.name }),
+                    )
+                  }
+                />
+              )}
             </View>
             {error && (
               <AppText accessibilityRole="alert" style={{ fontWeight: '600' }}>

@@ -56,7 +56,11 @@ export interface TableTournament {
   seats: string[];
   /** Inscrição de cada pessoa (o resultado vai por inscrição). */
   entrantOf: Record<string, string>;
+  /** Para onde voltar (torneio de loja: a página do evento); padrão, a página do torneio. */
+  backHref?: string;
 }
+
+const tournamentHref = (t: TableTournament) => t.backHref ?? `/torneios/${t.id}`;
 
 /** Chave da partida salva no aparelho: a do encontro, ou a da mesa do torneio. */
 const storageKeyOf = (eventId: string, tournament?: TableTournament) =>
@@ -293,7 +297,7 @@ function Setup({
             {t('start')}
           </button>
           <Link
-            href={tournament ? `/torneios/${tournament.id}` : `/eventos/${eventId}`}
+            href={tournament ? tournamentHref(tournament) : `/eventos/${eventId}`}
             className="btn-secondary"
           >
             <Icon name="previous" />
@@ -365,7 +369,7 @@ function Finish({
                   }),
             () => {
               clearTable(storageKeyOf(eventId, tournament));
-              router.push(tournament ? `/torneios/${tournament.id}` : `/eventos/${eventId}`);
+              router.push(tournament ? tournamentHref(tournament) : `/eventos/${eventId}`);
             },
           );
         }}
@@ -539,9 +543,7 @@ export function TableMode({
         initial={phase.state}
         canChooseColors={canChooseColors}
         onFinish={(state) => setPhase({ kind: 'finish', state })}
-        onExit={() =>
-          router.push(tournament ? `/torneios/${tournament.id}` : `/eventos/${eventId}`)
-        }
+        onExit={() => router.push(tournament ? tournamentHref(tournament) : `/eventos/${eventId}`)}
       />
     );
   }

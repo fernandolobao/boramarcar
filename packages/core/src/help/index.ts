@@ -287,6 +287,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Filtre pelo código e número ("ltr 268"), por parte do nome da edição ou pelo ilustrador ("tedin"), útil em cartas antigas sem número.',
               'Escolha a impressão e quantas cópias mudam. As outras continuam na edição atual.',
               'Ao adicionar à coleção, a edição é escolhida antes; se a carta só tem uma edição, ela já vem escolhida.',
+              'Na coleção, se a carta está em algum deck, toda alteração (edição, foil, quantidade ou remover) pede confirmação numa janela que diz quais decks e o que acontece com eles: trocar edição ou foil vale também nas cópias dos decks.',
             ],
           },
           {
@@ -300,6 +301,18 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Formatos de 60 cartas (Standard, Pioneer, Modern, Pauper…): terrenos (22 a 26), curva, interação (remoção e board wipes) e consistência (mágicas em 3 ou 4 cópias).',
               'Draft e Sealed (40 cartas): terrenos (16 a 18), curva, interação e criaturas (15 a 17).',
               'Toque num item da nota para ver o cálculo e as cartas que contam. A análise tem abas: "Visão geral" (nota e validação), "Mana" (curva, cores e base de mana), "Mão inicial", "Funções" (e sugestões) e "Bracket".',
+            ],
+          },
+          {
+            id: 'historico-deck',
+            question: 'Como vejo o histórico de um deck e volto a uma versão anterior?',
+            steps: [
+              'No site, abra o deck e, na análise, a aba "Histórico" (só aparece para quem é dono do deck).',
+              'Cada versão mostra o que mudou nas cartas (entrou, saiu, quantidade, edição, foil, proxy) e os números daquele momento: nota, bracket, cartas, terrenos, CMC médio e curva, com a diferença para a versão anterior.',
+              'Para voltar, toque em "Voltar para esta versão" e confirme. As cartas do deck ficam como naquela versão.',
+            ],
+            notes: [
+              'Edições seguidas, em até 15 minutos, entram na mesma versão. Voltar cria uma versão nova, então dá para desfazer. A coleção só ganha cartas (nada sai dela ao voltar). Decks de antes do histórico guardam como estavam na primeira mudança.',
             ],
           },
           {
@@ -383,7 +396,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Cada pessoa se inscreve em "Me inscrever" (quem organiza inscreve qualquer pessoa do grupo). Ao começar, a 1ª rodada é sorteada; as seguintes juntam quem tem pontos parecidos e evitam repetir adversários, e com número ímpar alguém fica de bye (vale vitória). Quem está na mesa registra o resultado, que vale na hora; quem organiza corrige quando precisar e libera a próxima rodada quando todas as mesas têm resultado.',
               'A classificação usa os pontos do torneio (3/1/0 por padrão) e desempata pelos critérios oficiais: % de vitórias dos oponentes, % de jogos vencidos e % de jogos vencidos dos oponentes. Se o torneio conta no ranking, cada jogo também vira uma partida do grupo.',
               'Top cut (opcional, na criação do torneio ou, na loja, ao começar): depois do suíço, os melhores seguem em eliminação. No um contra um, top 4 ou 8 em chave (1º contra o último do top), e cada mesa precisa de um vencedor. Nos pods, top 4 (mesa final direta), 10 (os dois primeiros esperam na final) ou 16 (quatro pods misturados); empate na mesa leva quem ficou melhor no suíço. Quem vence a final é o campeão; o suíço fica fechado quando o top começa.',
-              'Para quem não é do grupo acompanhar (num campeonato, ou para mandar no WhatsApp), a página do torneio tem o "Link público": abre sem login, se atualiza sozinha enquanto o torneio roda e mostra só o primeiro nome de cada pessoa. Para projetar no evento (numa loja ou em casa), "Abrir telão" mostra em tela cheia o caminho do torneio, a classificação e uma mesa por vez, em tamanho grande, trocando a cada 8 segundos (dá para pausar). Com o modo mesa aberto pela mesa do torneio (um aparelho por mesa), o telão mostra a vida, o veneno, o dano de comandante e o comandante de cada pessoa, mudando enquanto jogam.',
+              'Para quem não é do grupo acompanhar (num campeonato, ou para mandar no WhatsApp), a página do torneio tem o "Link público": abre sem login, se atualiza sozinha enquanto o torneio roda e mostra só o primeiro nome de cada pessoa. Para projetar no evento (numa loja ou em casa), "Abrir telão" mostra em tela cheia o caminho do torneio, a classificação e uma mesa por vez, em tamanho grande, trocando a cada 8 segundos (dá para pausar). Com o modo mesa aberto pela mesa do torneio, o telão mostra a vida, o veneno, o dano de comandante e o comandante de cada pessoa, mudando enquanto jogam. Não precisa de aparelho da loja: basta uma pessoa da mesa abrir o modo mesa no próprio celular (no torneio de loja, pelo botão "Abrir no modo mesa" na página do evento); convidados sem conta já aparecem na mesa.',
               'No um contra um (e no 2HG), a estrutura pode ser outra além do suíço: eliminação simples (chave sorteada, quem perde sai, e quem sobra no sorteio passa direto na 1ª rodada), eliminação dupla (quem perde a primeira vez cai para a chave dos perdedores e só sai na segunda derrota; a grande final é uma partida só) ou todos contra todos (cada pessoa enfrenta todas as outras uma vez, até 16 inscrições). Nos pods, é sempre o suíço.',
             ],
           },
@@ -730,6 +743,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Filter by set code and number ("ltr 268"), by part of the set name or by artist ("tedin"), handy for old cards without a number.',
               'Pick the printing and how many copies change. The rest keep the current edition.',
               'When adding to your collection, you pick the edition first; if the card has only one edition, it comes already picked.',
+              'In your collection, if the card is in a deck, every change (printing, foil, quantity or removing) asks for confirmation in a window that says which decks and what happens to them: changing printing or foil also applies to the copies in the decks.',
             ],
           },
           {
@@ -743,6 +757,18 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions) and "Bracket".',
+            ],
+          },
+          {
+            id: 'historico-deck',
+            question: 'How do I see a deck’s history and go back to an earlier version?',
+            steps: [
+              'On the website, open the deck and, in the analysis, the "History" tab (only the deck’s owner sees it).',
+              'Each version shows what changed in the cards (added, removed, quantity, printing, foil, proxy) and the numbers at that moment: score, bracket, cards, lands, average CMC and curve, with the difference from the previous version.',
+              'To go back, tap "Go back to this version" and confirm. The deck’s cards become those of that version.',
+            ],
+            notes: [
+              'Edits in a row, within 15 minutes, go into the same version. Going back creates a new version, so you can undo it. Your collection only gains cards (nothing leaves it when you go back). Decks from before history keep how they were at the first change.',
             ],
           },
           {
@@ -826,7 +852,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Everyone enters with "Enter myself" (organizers can enter anyone in the group). When it starts, round 1 is drawn at random; later rounds group players with similar points and avoid repeat opponents, and with an odd number someone gets a bye (counts as a win). Players at a table report the result, which counts right away; organizers correct it when needed and open the next round once every table has a result.',
               'Standings use the tournament points (3/1/0 by default) and break ties with the official criteria: opponents’ match-win %, game-win % and opponents’ game-win %. If the tournament counts in the ranking, each game also becomes a group game.',
               'Top cut (optional, when creating the tournament or, at a store, when starting it): after the Swiss rounds, the best go on to elimination. In one-on-one, a top 4 or 8 bracket (1st against the last of the cut), and each table needs a winner. In pods, a top 4 (straight to the final table), 10 (the first two wait at the final) or 16 (four mixed pods); a drawn table goes to whoever finished higher in the Swiss. The winner of the final is the champion; the Swiss is locked once the top cut starts.',
-              'For people outside the group to follow along (at an event, or to send on WhatsApp), the tournament page has a "Public link": it opens without signing in, refreshes on its own while the tournament runs and shows only each person’s first name. To project at the event (at a store or at home), "Open big screen" shows the tournament path, the standings and one table at a time, large, switching every 8 seconds (you can pause it). With table mode opened from the tournament table (one device per table), the big screen shows each person’s life, poison, commander damage and commander as they play.',
+              'For people outside the group to follow along (at an event, or to send on WhatsApp), the tournament page has a "Public link": it opens without signing in, refreshes on its own while the tournament runs and shows only each person’s first name. To project at the event (at a store or at home), "Open big screen" shows the tournament path, the standings and one table at a time, large, switching every 8 seconds (you can pause it). With table mode opened from the tournament table, the big screen shows each person’s life, poison, commander damage and commander as they play. No store device needed: one person at the table can open table mode on their own phone (in a store tournament, with "Open in table mode" on the event page); guests without an account are already at the table.',
               'In one-on-one (and 2HG), the structure can be something other than Swiss: single elimination (random bracket, lose and you’re out, and the extra spots in the draw skip round 1), double elimination (a first loss drops you to the losers bracket and a second one knocks you out; the grand final is a single match) or round robin (everyone plays everyone else once, up to 16 entries). Pods always play Swiss.',
             ],
           },

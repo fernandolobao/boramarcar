@@ -527,6 +527,51 @@ export const deckCards = pgTable(
   ],
 );
 
+/**
+ * Histórico do deck: cada versão guarda a lista inteira e os números do momento (nota, bracket,
+ * curva…). Edições à mão seguidas (até 15 min) atualizam a mesma versão; importar, sincronizar e
+ * voltar a uma versão abrem uma nova. Só o dono vê e volta (ver `@boramarcar/core` history).
+ */
+export const deckVersions = pgTable(
+  'deck_versions',
+  {
+    id: id(),
+    deckId: text('deck_id')
+      .notNull()
+      .references(() => decks.id, { onDelete: 'cascade' }),
+    /** `create` | `edit` | `import` | `sync` | `restore`. */
+    kind: text('kind').notNull(),
+    /** Versão de onde veio, quando `restore`. */
+    restoredFrom: text('restored_from'),
+    lines: jsonb('lines')
+      .$type<
+        {
+          name: string;
+          board: string;
+          scryfallId: string | null;
+          quantity: number;
+          proxy: boolean;
+          foil: boolean;
+        }[]
+      >()
+      .notNull(),
+    metrics: jsonb('metrics')
+      .$type<{
+        score: number | null;
+        bracket: number | null;
+        totalCards: number;
+        lands: number;
+        averageCmc: number;
+        manaCurve: Record<string, number>;
+        roles: Record<string, number>;
+      }>()
+      .notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('deck_versions_deck_idx').on(t.deckId, t.createdAt)],
+);
+
 /* ---------- Coleção pessoal ---------- */
 
 /**
