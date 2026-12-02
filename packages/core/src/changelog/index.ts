@@ -454,6 +454,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'O site não "treme" mais ao trocar de seção pelo menu: os itens e o conteúdo ficam no lugar.',
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
+    en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
