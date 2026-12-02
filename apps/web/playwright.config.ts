@@ -35,6 +35,8 @@ export default defineConfig({
           // daqui; o grupo do seed está liberado.
           FLAG_CARD_SCANNER_GROUPS: process.env.FLAG_CARD_SCANNER_GROUPS ?? 'Mesa de Quinta',
           FLAG_TABLE_COLORS_GROUPS: process.env.FLAG_TABLE_COLORS_GROUPS ?? 'Mesa de Quinta',
+          // Bracket Arcana: a Ana do seed vê a aba (fase 5).
+          FLAG_ARCANA_EMAILS: process.env.FLAG_ARCANA_EMAILS ?? 'ana@e2e.test',
         } as Record<string, string>,
       },
 });

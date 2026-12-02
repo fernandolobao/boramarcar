@@ -57,20 +57,56 @@ export function buildTagQueries(tag: string, names: readonly string[]): string[]
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Consulta o Tagger para os nomes informados: uma busca por função e lote de nomes
- * (100 cartas ≈ 8 funções × 2–3 lotes). Retorna as funções de cada carta (nome em minúsculas).
+ * Tags do Tagger usadas pelo Bracket Arcana (eixos de Interação, Força, Proteção, Resiliência e
+ * Consistência). O nome é o da tag no Scryfall (`otag:…`); todas conferidas em 03/12/2026.
  */
-export async function fetchCardRoles(
+export const ARCANA_TAGS = [
+  // Interação: os cinco tipos de ameaça.
+  'creature-removal',
+  'artifact-removal',
+  'enchantment-removal',
+  'planeswalker-removal',
+  'sweeper',
+  'counterspell',
+  'hand-disruption',
+  'graveyard-hate',
+  // Força: o tipo e o tamanho do dano.
+  'burn',
+  'evasion',
+  'extra-combat',
+  'overrun',
+  'anthem',
+  'combat-trick',
+  'win-condition',
+  // Resiliência e Consistência.
+  'recursion',
+  'self-mill',
+  'sacrifice-outlet',
+  'tutor-creature',
+  // Proteção: do motor e da vida.
+  'protects-creature',
+  'protects-permanent',
+  'lifegain',
+  'fog',
+  'pillowfort',
+  'tax',
+] as const;
+export type ArcanaTag = (typeof ARCANA_TAGS)[number];
+
+/**
+ * Consulta o Tagger: uma busca por tag e lote de nomes. Retorna as chaves de cada carta (nome em
+ * minúsculas, também a frente de cartas de duas faces). 404 = nenhuma carta do lote tem a tag.
+ */
+async function fetchOtags<K extends string>(
   names: readonly string[],
+  tags: Readonly<Record<K, string>>,
   options: { fetch: FetchLike; delayMs?: number; userAgent?: string },
-): Promise<Map<string, TaggerRole[]>> {
-  const roles = new Map<string, TaggerRole[]>(
-    names.map((n) => [n.toLowerCase(), [] as TaggerRole[]]),
-  );
+): Promise<Map<string, K[]>> {
+  const found = new Map<string, K[]>(names.map((n) => [n.toLowerCase(), [] as K[]]));
   const delayMs = options.delayMs ?? 100;
   let first = true;
-  for (const role of TAGGER_ROLES) {
-    for (const q of buildTagQueries(ROLE_OTAG[role], names)) {
+  for (const key of Object.keys(tags) as K[]) {
+    for (const q of buildTagQueries(tags[key], names)) {
       if (!first && delayMs > 0) await sleep(delayMs);
       first = false;
       const response = await withTimeout(
@@ -83,20 +119,41 @@ export async function fetchCardRoles(
           'User-Agent': options.userAgent ?? 'ArcanaKin/1.0',
         },
       });
-      // 404 = nenhuma carta do lote tem essa função.
       if (response.status === 404) continue;
       if (!response.ok) {
         throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
       }
       const body = (await response.json()) as { data?: { name: string }[] };
       for (const card of body.data ?? []) {
-        const keys = [card.name.toLowerCase(), card.name.split(' // ')[0]!.toLowerCase()];
-        for (const key of keys) {
-          const list = roles.get(key);
-          if (list && !list.includes(role)) list.push(role);
+        for (const name of [card.name.toLowerCase(), card.name.split(' // ')[0]!.toLowerCase()]) {
+          const list = found.get(name);
+          if (list && !list.includes(key)) list.push(key);
         }
       }
     }
   }
-  return roles;
+  return found;
+}
+
+/**
+ * Funções do Tagger para os nomes informados (100 cartas ≈ 8 funções × 2–3 lotes). Retorna as
+ * funções de cada carta (nome em minúsculas).
+ */
+export function fetchCardRoles(
+  names: readonly string[],
+  options: { fetch: FetchLike; delayMs?: number; userAgent?: string },
+): Promise<Map<string, TaggerRole[]>> {
+  return fetchOtags(names, ROLE_OTAG, options);
+}
+
+/** Tags do Bracket Arcana para os nomes informados (só quando alguém com a flag abre a aba). */
+export function fetchArcanaTags(
+  names: readonly string[],
+  options: { fetch: FetchLike; delayMs?: number; userAgent?: string },
+): Promise<Map<string, ArcanaTag[]>> {
+  return fetchOtags(
+    names,
+    Object.fromEntries(ARCANA_TAGS.map((t) => [t, t])) as Record<ArcanaTag, string>,
+    options,
+  );
 }

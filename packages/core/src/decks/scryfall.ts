@@ -13,6 +13,8 @@ const faceSchema = z.object({
   type_line: z.string().optional(),
   oracle_text: z.string().optional(),
   image_uris: z.object({ normal: z.string() }).partial().optional(),
+  power: z.string().optional(),
+  toughness: z.string().optional(),
 });
 
 const scryfallCardSchema = z.object({
@@ -43,6 +45,10 @@ const scryfallCardSchema = z.object({
   set_name: z.string().optional(),
   collector_number: z.string().optional(),
   legalities: z.record(z.string(), z.string()).optional(),
+  /** Bracket Arcana: poder/resistência ("*" e "1+*" existem: texto) e palavras-chave. */
+  power: z.string().optional(),
+  toughness: z.string().optional(),
+  keywords: z.array(z.string()).optional(),
 });
 
 const collectionSchema = z.object({
@@ -96,6 +102,9 @@ export function mapScryfallCard(raw: unknown): CardData {
     releasedAt: card.released_at ?? null,
     rarity: card.rarity ?? null,
     priceUsdFoil: card.prices?.usd_foil ?? null,
+    power: card.power ?? front?.power ?? null,
+    toughness: card.toughness ?? front?.toughness ?? null,
+    keywords: card.keywords ?? [],
   };
 }
 

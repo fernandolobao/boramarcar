@@ -46,3 +46,18 @@ export const canChooseTableColors = (user: { id: string }) =>
   groupFlag(user, 'FLAG_TABLE_COLORS_GROUPS', async () =>
     (await import('@/flags')).tableColorsFlag(),
   );
+
+/**
+ * Bracket Arcana: flag `arcana-bracket`, por e-mail. Fora da Vercel (dev, testes, E2E), a lista
+ * vem de `FLAG_ARCANA_EMAILS` (e-mails separados por vírgula; `*` libera todos).
+ */
+export async function canSeeArcana(user: { email: string }): Promise<boolean> {
+  if (process.env.VERCEL) {
+    return (await import('@/flags')).arcanaBracketFlag().catch(() => false);
+  }
+  const list = (process.env.FLAG_ARCANA_EMAILS ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes('*') || list.includes(user.email.trim().toLowerCase());
+}

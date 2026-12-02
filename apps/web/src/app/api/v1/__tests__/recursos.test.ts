@@ -33,6 +33,15 @@ describe('GET /api/v1/me/features (recursos por flag, para o app)', () => {
     asUser(ana);
     const res = await call(features.GET);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ cardScanner: false, tableColors: true });
+    expect(res.body).toEqual({ cardScanner: false, tableColors: true, arcanaBracket: false });
+  });
+
+  it('Bracket Arcana: por e-mail (sem diferença de maiúsculas)', async () => {
+    const bia = await createTestUser(testState.db!, { name: 'Bia', email: 'bia@arcana.test' });
+    vi.stubEnv('FLAG_ARCANA_EMAILS', 'outra@x.test, BIA@arcana.test');
+    asUser(bia);
+    expect((await call(features.GET)).body).toMatchObject({ arcanaBracket: true });
+    vi.stubEnv('FLAG_ARCANA_EMAILS', 'outra@x.test');
+    expect((await call(features.GET)).body).toMatchObject({ arcanaBracket: false });
   });
 });

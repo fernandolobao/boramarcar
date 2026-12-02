@@ -2,11 +2,15 @@ import { mapScryfallCard, type ImportedDeck } from '@boramarcar/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Database } from '../client';
 import { createTestDb, createTestUser } from '../testing';
+import { cards as cardsTable } from '../schema';
+import { eq } from 'drizzle-orm';
 import { seedGroup } from '../test/helpers';
 import {
   deckCardsForEnrichment,
   saveBracketSignals,
   saveCardRoles,
+  saveArcanaTags,
+  deckCardsMissingArcanaTags,
   deleteDeck,
   getDeck,
   getDeckCovers,
@@ -505,6 +509,42 @@ describe('análise (formato, Tagger e bracket)', () => {
     expect(detail.bracket).toMatchObject({ minimum: 4, source: 'spellbook' });
     expect(detail.analysis.rolesTagged).toEqual({ tagged: 2, total: 2 });
     expect((await deckCardsForEnrichment(db, saved.id)).staleRoles).toEqual([]);
+  });
+});
+
+describe('Bracket Arcana: dados das cartas', () => {
+  it('poder, resistência e palavras-chave no cache; carta antiga é relida; tags guardadas', async () => {
+    const owner = await createTestUser(db, { name: 'Arcana' });
+    const saved = await saveImportedDeck(db, { ownerId: owner.id, deck, cards: cardsData });
+    // Cache antigo (de antes do Arcana): sem palavras-chave → entra para ser relida.
+    await db.update(cardsTable).set({ keywords: null }).where(eq(cardsTable.scryfallId, 'omnath'));
+    expect((await deckCardsForEnrichment(db, saved.id)).missingMana).toEqual(['omnath']);
+
+    // Relida com os dados novos; dados conhecidos não são apagados por uma fonte sem eles.
+    await upsertCards(db, [{ ...cardsData[0]!, power: '1', toughness: '1', keywords: ['Flying'] }]);
+    await upsertCards(db, [{ ...cardsData[0]!, power: undefined, keywords: undefined }]);
+    const [omnath] = await db.select().from(cardsTable).where(eq(cardsTable.scryfallId, 'omnath'));
+    expect(omnath).toMatchObject({ power: '1', toughness: '1', keywords: ['Flying'] });
+    expect((await deckCardsForEnrichment(db, saved.id)).missingMana).toEqual([]);
+
+    // Tags do Arcana: todas pendentes; depois de guardar, nenhuma.
+    const missing = await deckCardsMissingArcanaTags(db, saved.id);
+    expect(missing.map((c) => c.name).sort()).toEqual([
+      'Forest',
+      'Omnath, Locus of Mana',
+      'Sol Ring',
+    ]);
+    await saveArcanaTags(
+      db,
+      missing.map((c) => ({ scryfallId: c.scryfallId, tags: [] })),
+    );
+    await saveArcanaTags(db, [{ scryfallId: 'omnath', tags: ['evasion'] }]);
+    expect(await deckCardsMissingArcanaTags(db, saved.id)).toEqual([]);
+    const detail = await getDeck(db, { deckId: saved.id, viewerId: owner.id });
+    expect(detail.entries.find((e) => e.name === 'Omnath, Locus of Mana')?.card).toMatchObject({
+      arcanaTags: ['evasion'],
+      keywords: ['Flying'],
+    });
   });
 });
 

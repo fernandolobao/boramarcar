@@ -493,6 +493,14 @@ export const cards = pgTable(
     releasedAt: text('released_at'),
     rarity: text('rarity'),
     priceUsdFoil: text('price_usd_foil'),
+    /** Bracket Arcana: poder/resistência (texto, como no Scryfall) e palavras-chave. */
+    power: text('power'),
+    toughness: text('toughness'),
+    /** `null` = cache anterior a 04/12/2026 (relê a carta uma vez). */
+    keywords: text('keywords').array(),
+    /** Tags do Tagger do Bracket Arcana (`ARCANA_TAGS`); `null` = ainda não consultado. */
+    arcanaTags: text('arcana_tags').array(),
+    arcanaTagsCheckedAt: timestamp('arcana_tags_checked_at', { withTimezone: true }),
     updatedAt: updatedAt(),
   },
   (t) => [index('cards_name_idx').on(sql`lower(${t.name})`)],

@@ -65,6 +65,9 @@ export async function upsertCards(db: Database, data: readonly CardData[]) {
         releasedAt: c.releasedAt ?? null,
         rarity: c.rarity ?? null,
         priceUsdFoil: c.priceUsdFoil ?? null,
+        power: c.power ?? null,
+        toughness: c.toughness ?? null,
+        keywords: c.keywords ?? null,
       })),
     )
     .onConflictDoUpdate({
@@ -95,6 +98,9 @@ export async function upsertCards(db: Database, data: readonly CardData[]) {
         rarity: sql`coalesce(excluded.rarity, ${cards.rarity})`,
         // Preço muda: o novo vale mesmo nulo (a versão foil pode ter saído do mercado).
         priceUsdFoil: sql`excluded.price_usd_foil`,
+        power: sql`coalesce(excluded.power, ${cards.power})`,
+        toughness: sql`coalesce(excluded.toughness, ${cards.toughness})`,
+        keywords: sql`coalesce(excluded.keywords, ${cards.keywords})`,
         updatedAt: new Date(),
       },
     });
@@ -163,6 +169,10 @@ export function toCardData(card: typeof cards.$inferSelect): CardData {
     releasedAt: card.releasedAt,
     rarity: card.rarity,
     priceUsdFoil: card.priceUsdFoil,
+    power: card.power,
+    toughness: card.toughness,
+    keywords: card.keywords,
+    arcanaTags: card.arcanaTags,
   };
 }
 
@@ -185,6 +195,7 @@ export async function deckCardsForEnrichment(db: Database, deckId: string) {
       cardUpdatedAt: cards.updatedAt,
       rolesCheckedAt: cards.rolesCheckedAt,
       typeLine: cards.typeLine,
+      keywords: cards.keywords,
     })
     .from(deckCards)
     .innerJoin(cards, eq(cards.scryfallId, deckCards.scryfallId))
@@ -198,6 +209,8 @@ export async function deckCardsForEnrichment(db: Database, deckId: string) {
           r.producedMana === null ||
           r.setCode === null ||
           r.legalities === null ||
+          // Cache anterior ao Bracket Arcana (sem palavras-chave nem poder): relê uma vez.
+          r.keywords === null ||
           // Cache anterior ao verso das cartas de duas faces: relê uma vez.
           (r.name.includes(' // ') &&
             r.backImageUri === null &&
@@ -222,6 +235,37 @@ export async function saveCardRoles(
       .set({ roles: [...item.roles], rolesCheckedAt: now })
       .where(eq(cards.scryfallId, item.scryfallId));
   }
+}
+
+/** Guarda as tags do Bracket Arcana de cada carta (consultadas no Tagger). */
+export async function saveArcanaTags(
+  db: Database,
+  items: readonly { scryfallId: string; tags: readonly string[] }[],
+) {
+  const now = new Date();
+  for (const item of items) {
+    await db
+      .update(cards)
+      .set({ arcanaTags: [...item.tags], arcanaTagsCheckedAt: now })
+      .where(eq(cards.scryfallId, item.scryfallId));
+  }
+}
+
+/** Cartas do deck sem as tags do Bracket Arcana (ou com mais de 30 dias). */
+export async function deckCardsMissingArcanaTags(db: Database, deckId: string) {
+  const rows = await db
+    .selectDistinct({
+      scryfallId: cards.scryfallId,
+      name: cards.name,
+      checkedAt: cards.arcanaTagsCheckedAt,
+    })
+    .from(deckCards)
+    .innerJoin(cards, eq(cards.scryfallId, deckCards.scryfallId))
+    .where(eq(deckCards.deckId, deckId));
+  const cutoff = Date.now() - ROLES_TTL_MS;
+  return rows
+    .filter((r) => !r.checkedAt || r.checkedAt.getTime() < cutoff)
+    .map((r) => ({ scryfallId: r.scryfallId, name: r.name }));
 }
 
 /** Guarda os sinais do Commander Spellbook para a lista atual do deck. */
