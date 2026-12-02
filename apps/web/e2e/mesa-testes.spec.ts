@@ -75,11 +75,21 @@ test.describe('mesa de testes solo (11.4)', () => {
     }
 
     // "?" do cemitério: a definição do glossário, com o link.
+    // Abre num bloco flutuante: a mesa não se mexe (antes empurrava as zonas para baixo).
+    const below = page.getByRole('region', { name: /^Mão/ });
+    const top = () => below.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const before = await top();
     await page.getByRole('button', { name: 'O que é Cemitério?' }).click();
+    await expect(page.getByRole('dialog', { name: 'Cemitério' })).toBeVisible();
+    expect(await top()).toBe(before);
     await expect(page.getByRole('link', { name: 'Ver no glossário' }).first()).toHaveAttribute(
       'href',
       '/aprender/glossario#cemiterio',
     );
+    // Esc fecha e o foco volta ao "?".
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Cemitério' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'O que é Cemitério?' })).toBeFocused();
 
     // "Ver carta": a carta aberta numa janela.
     await hand

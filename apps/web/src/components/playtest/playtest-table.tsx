@@ -19,7 +19,16 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { createContext, useContext, useId, useMemo, useRef, useState } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
+import {
+  Button,
+  Dialog,
+  DialogTrigger,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+} from 'react-aria-components';
+import { HelpPopover } from '../ds/help-popover';
 import { Icon } from '@/components/icons';
 import { ManaCost, ManaSymbol, ManaText } from '@/components/mana';
 import { Modal } from '@/components/modal-button';
@@ -83,57 +92,50 @@ function useDismissedHints() {
 }
 
 /**
- * "?" ao lado de um termo do jogo: abre a definição do glossário logo abaixo, com o link para o
- * glossário (e a lição, se houver).
+ * "?" ao lado de um termo do jogo: a definição do glossário num bloco flutuante preso ao botão
+ * (não empurra a mesa), com o link para o glossário (e a lição, se houver). Esc ou clique fora
+ * fecha, e o foco volta ao "?".
  */
 function TermHelp({ id }: { id: string }) {
   const t = useTranslations('playtest');
   const locale = learnLocale(useLocale());
   const lessonTitle = useLessonTitle();
-  const panel = useId();
-  const [open, setOpen] = useState(false);
   const entry = GLOSSARY.find((e) => e.id === id);
   if (!entry) return null;
   const text = entry[locale];
   return (
-    <span className="inline-flex flex-col">
-      <button
-        type="button"
-        className="inline-flex size-8 items-center justify-center rounded-full border border-line-strong text-sm font-bold text-link hover:bg-surface-muted"
-        aria-expanded={open}
-        aria-controls={open ? panel : undefined}
+    <DialogTrigger>
+      <Button
+        className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line-strong text-sm font-bold text-link outline-none hover:bg-surface-muted data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus"
         aria-label={t('whatIs', { term: text.term })}
-        title={t('whatIs', { term: text.term })}
-        onClick={() => setOpen((o) => !o)}
       >
         ?
-      </button>
-      {open && (
-        <span
-          id={panel}
-          className="mt-2 block max-w-sm rounded-xl border border-line-strong bg-surface p-3 text-sm font-normal"
-        >
-          <strong>{text.term}:</strong> {text.text}{' '}
-          <Link
-            href={`/aprender/glossario#${entry.id}`}
-            className="text-link underline underline-offset-2"
-          >
-            {t('inGlossary')}
-          </Link>
-          {entry.lesson && (
-            <>
-              {' · '}
-              <Link
-                href={`/aprender/${entry.lesson}`}
-                className="text-link underline underline-offset-2"
-              >
-                {t('lesson', { title: lessonTitle(entry.lesson) })}
-              </Link>
-            </>
-          )}
-        </span>
-      )}
-    </span>
+      </Button>
+      <HelpPopover>
+        <Dialog aria-label={text.term} className="outline-none">
+          <p>
+            <strong>{text.term}:</strong> {text.text}{' '}
+            <Link
+              href={`/aprender/glossario#${entry.id}`}
+              className="text-link underline underline-offset-2"
+            >
+              {t('inGlossary')}
+            </Link>
+            {entry.lesson && (
+              <>
+                {' · '}
+                <Link
+                  href={`/aprender/${entry.lesson}`}
+                  className="text-link underline underline-offset-2"
+                >
+                  {t('lesson', { title: lessonTitle(entry.lesson) })}
+                </Link>
+              </>
+            )}
+          </p>
+        </Dialog>
+      </HelpPopover>
+    </DialogTrigger>
   );
 }
 
