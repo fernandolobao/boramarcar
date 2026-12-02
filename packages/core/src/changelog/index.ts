@@ -471,6 +471,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
+    en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Mesa de testes: a "Carta em destaque" é sempre a carta sob o mouse (também depois de um mulligan), e só há um "Voltar".',
     en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
   },
