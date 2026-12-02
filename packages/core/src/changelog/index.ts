@@ -456,6 +456,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Encontros que já acabaram não aparecem mais como "Acontecendo agora" na lista de anteriores.',
+    en: 'Game nights that are over no longer show "Happening now" in the past list.',
+  },
+  {
+    date: '2026-12-02',
     pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
     en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
   },
