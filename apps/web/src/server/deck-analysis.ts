@@ -5,6 +5,7 @@ import {
   isDomainError,
   deckFormatProfile,
   deckListHash,
+  fetchArcanaTags,
   fetchCardRoles,
   fetchScryfallCollection,
   fetchScryfallSearch,
@@ -16,12 +17,33 @@ import {
 import {
   cachedExternal,
   deckCardsForEnrichment,
+  deckCardsMissingArcanaTags,
   getDeck,
+  saveArcanaTags,
   saveBracketSignals,
   saveCardRoles,
   upsertCards,
   type Database,
 } from '@boramarcar/db';
+
+/**
+ * Bracket Arcana: garante as tags do Tagger de cada carta do deck (só as que faltam ou têm mais
+ * de 30 dias; ficam no cache e servem a qualquer deck). Chamada quando alguém com a flag abre a
+ * aba, nunca na análise de todo mundo. Retorna quantas cartas foram consultadas.
+ */
+export async function ensureArcanaTags(db: Database, deckId: string, fetchFn: FetchLike = fetch) {
+  const missing = await deckCardsMissingArcanaTags(db, deckId);
+  if (!missing.length) return 0;
+  const tags = await fetchArcanaTags(
+    missing.map((c) => c.name),
+    { fetch: fetchFn },
+  );
+  await saveArcanaTags(
+    db,
+    missing.map((c) => ({ scryfallId: c.scryfallId, tags: tags.get(c.name.toLowerCase()) ?? [] })),
+  );
+  return missing.length;
+}
 
 /** Decks sendo atualizados nesta instância (evita consultas repetidas em paralelo). */
 const running = new Set<string>();

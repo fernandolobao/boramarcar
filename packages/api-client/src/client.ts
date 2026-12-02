@@ -239,8 +239,10 @@ export function createApiClient(options: ApiClientOptions) {
           z.object({
             cardScanner: z.boolean().catch(false),
             tableColors: z.boolean().catch(false),
+            /** Bracket Arcana (aba de seis eixos no deck); servidor antigo: desligado. */
+            arcanaBracket: z.boolean().catch(false),
           }),
-        ).catch(() => ({ cardScanner: false, tableColors: false })),
+        ).catch(() => ({ cardScanner: false, tableColors: false, arcanaBracket: false })),
       /** Dicas das telas (análise de deck, modo mesa, coleção) que a pessoa já dispensou. */
       dismissedTips: async () =>
         (

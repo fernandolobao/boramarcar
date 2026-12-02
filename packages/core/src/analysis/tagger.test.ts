@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildTagQueries, fetchCardRoles } from './tagger';
+import { ARCANA_TAGS, buildTagQueries, fetchArcanaTags, fetchCardRoles } from './tagger';
 
 describe('Scryfall Tagger', () => {
   it('divide os nomes em buscas de até 1000 caracteres', () => {
@@ -33,5 +33,27 @@ describe('Scryfall Tagger', () => {
     await expect(
       fetchCardRoles(['X'], { fetch: async () => new Response('x', { status: 429 }), delayMs: 0 }),
     ).rejects.toMatchObject({ code: 'upstream_error' });
+  });
+
+  it('Bracket Arcana: as tags de cada carta, uma busca por tag e lote, guardadas pelo nome da tag', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const q = decodeURIComponent(new URL(url).searchParams.get('q')!);
+      if (q.startsWith('otag:creature-removal '))
+        return Response.json({ data: [{ name: 'Swords to Plowshares' }] });
+      if (q.startsWith('otag:evasion ')) return Response.json({ data: [{ name: 'Serra Angel' }] });
+      return new Response('{"object":"error"}', { status: 404 });
+    });
+    const tags = await fetchArcanaTags(['Swords to Plowshares', 'Serra Angel', 'Forest'], {
+      fetch: fetchMock,
+      delayMs: 0,
+    });
+    expect(tags.get('swords to plowshares')).toEqual(['creature-removal']);
+    expect(tags.get('serra angel')).toEqual(['evasion']);
+    expect(tags.get('forest')).toEqual([]);
+    // Uma busca por tag (os três nomes cabem num lote).
+    expect(fetchMock).toHaveBeenCalledTimes(ARCANA_TAGS.length);
+    // Tags conferidas no Scryfall em 03/12/2026 (todas existem e têm cartas).
+    expect(ARCANA_TAGS).toContain('pillowfort');
+    expect(new Set(ARCANA_TAGS).size).toBe(ARCANA_TAGS.length);
   });
 });

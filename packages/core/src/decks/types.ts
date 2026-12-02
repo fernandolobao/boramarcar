@@ -78,6 +78,13 @@ export interface CardData {
   legalities?: Record<string, string> | null;
   /** Ilustrador(es) desta impressão. */
   artist?: string | null;
+  /** Bracket Arcana: poder e resistência como no Scryfall (texto: "*", "1+*"). */
+  power?: string | null;
+  toughness?: string | null;
+  /** Palavras-chave do Scryfall (Flying, Trample, Haste…). */
+  keywords?: string[] | null;
+  /** Tags do Tagger para o Bracket Arcana (`ARCANA_TAGS`); `null` = ainda não consultado. */
+  arcanaTags?: string[] | null;
   /** Data de lançamento desta impressão (AAAA-MM-DD). */
   releasedAt?: string | null;
   /** `common` | `uncommon` | `rare` | `mythic` | `special` | `bonus`. */

@@ -7,11 +7,12 @@ import { getSessionUser } from '@/server/session';
 
 /**
  * Quem está vendo, para as regras das flags no painel da Vercel (Flags → Entities): a pessoa
- * (só o id) e o grupo ativo (id e nome). Nada de e-mail: o nome do grupo basta para as regras.
- * Uma vez por requisição.
+ * (id e e-mail) e o grupo ativo (id e nome). O e-mail entrou para o Bracket Arcana, liberado por
+ * lista de e-mails (pedido do dono, 03/12/2026); as outras flags seguem pelo grupo. Uma vez por
+ * requisição.
  */
 export type FlagEntities = {
-  user?: { id: string };
+  user?: { id: string; email: string };
   group?: { id: string; name: string };
 };
 
@@ -20,7 +21,7 @@ const identify = dedupe(async (): Promise<FlagEntities> => {
   if (!user) return {};
   const { active } = await getActiveGroup(user.id).catch(() => ({ active: null }));
   return {
-    user: { id: user.id },
+    user: { id: user.id, email: user.email },
     ...(active ? { group: { id: active.id, name: active.name } } : {}),
   };
 });
@@ -50,6 +51,23 @@ export const cardScannerFlag = flag<boolean, FlagEntities>({
 export const tableColorsFlag = flag<boolean, FlagEntities>({
   key: 'table-colors',
   description: 'Modo mesa: escolher a cor da área de cada jogador (futuro pacote pago)',
+  adapter: vercelAdapter,
+  identify,
+  defaultValue: false,
+  options: [
+    { value: false, label: 'Desligada' },
+    { value: true, label: 'Ligada' },
+  ],
+});
+
+/**
+ * `arcana-bracket` (Vercel Flags): aba "Bracket Arcana" (seis eixos de 1 a 10) na análise do
+ * deck. Desligada por padrão; no painel, a regra libera uma lista de e-mails ("user.email é um
+ * destes: …"). Se o serviço não responder, ninguém vê.
+ */
+export const arcanaBracketFlag = flag<boolean, FlagEntities>({
+  key: 'arcana-bracket',
+  description: 'Bracket Arcana: seis eixos de 1 a 10 na análise do deck, por e-mail',
   adapter: vercelAdapter,
   identify,
   defaultValue: false,

@@ -11,6 +11,50 @@ const scryCard = (name: string, extra: Record<string, unknown> = {}) => ({
 });
 
 describe('mapScryfallCard', () => {
+  it('Bracket Arcana: poder, resistência e palavras-chave (de duas faces, os da frente)', () => {
+    const angel = mapScryfallCard({
+      id: 'serra',
+      name: 'Serra Angel',
+      cmc: 5,
+      type_line: 'Creature — Angel',
+      color_identity: ['W'],
+      power: '4',
+      toughness: '4',
+      keywords: ['Flying', 'Vigilance'],
+    });
+    expect(angel).toMatchObject({ power: '4', toughness: '4', keywords: ['Flying', 'Vigilance'] });
+    const flip = mapScryfallCard({
+      id: 'delver',
+      name: 'Delver of Secrets // Insectile Aberration',
+      cmc: 1,
+      color_identity: ['U'],
+      keywords: ['Transform', 'Flying'],
+      card_faces: [
+        {
+          name: 'Delver of Secrets',
+          type_line: 'Creature — Human Wizard',
+          power: '1',
+          toughness: '1',
+        },
+        {
+          name: 'Insectile Aberration',
+          type_line: 'Creature — Human Insect',
+          power: '3',
+          toughness: '2',
+        },
+      ],
+    });
+    expect(flip).toMatchObject({ power: '1', toughness: '1' });
+    // Sem criatura: sem poder; palavras-chave vazias.
+    expect(
+      mapScryfallCard({ id: 'x', name: 'Sol Ring', cmc: 1, color_identity: [] }),
+    ).toMatchObject({
+      power: null,
+      toughness: null,
+      keywords: [],
+    });
+  });
+
   it('usa a face da frente em cartas dupla face', () => {
     const card = mapScryfallCard({
       id: 'x',

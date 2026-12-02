@@ -61,13 +61,21 @@ describe('cliente da API', () => {
         baseUrl: 'https://x.test',
         fetch: (async () => response) as unknown as typeof fetch,
       });
-    expect(await make(json({ cardScanner: false, tableColors: true })).me.features()).toEqual({
-      cardScanner: false,
-      tableColors: true,
+    expect(
+      await make(
+        json({ cardScanner: false, tableColors: true, arcanaBracket: true }),
+      ).me.features(),
+    ).toEqual({ cardScanner: false, tableColors: true, arcanaBracket: true });
+    // Servidor de antes do Arcana: o campo falta e fica desligado.
+    expect(await make(json({ cardScanner: true, tableColors: false })).me.features()).toEqual({
+      cardScanner: true,
+      tableColors: false,
+      arcanaBracket: false,
     });
     expect(await make(json({ error: { code: 'not_found' } }, 404)).me.features()).toEqual({
       cardScanner: false,
       tableColors: false,
+      arcanaBracket: false,
     });
   });
 
