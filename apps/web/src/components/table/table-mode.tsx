@@ -22,6 +22,9 @@ import { FormError, useApiAction } from '../use-api-action';
 import { TableBoard } from './table-board';
 import {
   clearTable,
+  loadLiveId,
+  saveLiveId,
+  saveTable,
   enterFullscreen,
   exitFullscreen,
   useFullscreen,
@@ -61,6 +64,16 @@ export interface TableTournament {
 }
 
 const tournamentHref = (t: TableTournament) => t.backHref ?? `/torneios/${t.id}`;
+
+/** Partida em andamento no encontro (no servidor): sai ao registrar ou descartar. */
+const endLiveTable = (eventId: string) => {
+  const liveId = loadLiveId(eventId);
+  if (!liveId) return Promise.resolve();
+  return api(`/api/v1/events/${eventId}/live-tables/${liveId}`, { method: 'DELETE' }).then(
+    () => undefined,
+    () => undefined,
+  );
+};
 
 /** Chave da partida salva no aparelho: a do encontro, ou a da mesa do torneio. */
 const storageKeyOf = (eventId: string, tournament?: TableTournament) =>
@@ -159,7 +172,14 @@ function Setup({
               <Icon name="play" />
               {t('resume')}
             </button>
-            <button type="button" className="btn-secondary" onClick={() => clearTable(storageKey)}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                if (!tournament) void endLiveTable(eventId);
+                clearTable(storageKey);
+              }}
+            >
               <Icon name="delete" />
               {t('discard')}
             </button>
@@ -359,13 +379,17 @@ function Finish({
                       details,
                     },
                   })
-                : api(`/api/v1/events/${eventId}/games`, {
+                : // Registrada a partida, ela sai das "em andamento" do encontro.
+                  api(`/api/v1/events/${eventId}/games`, {
                     method: 'POST',
                     body: {
                       format: state.format,
                       ...details,
                       players: tableGamePlayers(state, winner === 'draw' ? null : winner),
                     },
+                  }).then(async (r) => {
+                    await endLiveTable(eventId);
+                    return r;
                   }),
             () => {
               clearTable(storageKeyOf(eventId, tournament));
@@ -461,8 +485,53 @@ function useLiveSync(state: TableState, tournament?: TableTournament) {
   }, [state, tournament]);
 }
 
+/**
+ * Partida do encontro: cria a partida no servidor (aparece no encontro, com quem está jogando) e
+ * manda o contador 1,5 s depois da última mudança, para quem joga poder retomar em outro
+ * aparelho. Falhas são ignoradas: a partida continua neste aparelho.
+ */
+function useEventLiveSync(state: TableState, eventId: string | null) {
+  const sent = useRef('');
+  const creating = useRef(false);
+  useEffect(() => {
+    if (!eventId) return;
+    const { undo: _undo, ...snapshot } = state;
+    const body = JSON.stringify(snapshot);
+    if (body === sent.current) return;
+    const timer = setTimeout(() => {
+      const liveId = loadLiveId(eventId);
+      if (!liveId) {
+        if (creating.current) return;
+        creating.current = true;
+        sent.current = body;
+        void api<{ table: { id: string } }>(`/api/v1/events/${eventId}/live-tables`, {
+          method: 'POST',
+          body: { state: snapshot },
+        })
+          .then((r) => saveLiveId(eventId, r.table.id))
+          .catch(() => {
+            sent.current = '';
+          })
+          .finally(() => {
+            creating.current = false;
+          });
+        return;
+      }
+      sent.current = body;
+      void api(`/api/v1/events/${eventId}/live-tables/${liveId}`, {
+        method: 'PUT',
+        body: { state: snapshot },
+      }).catch(() => {
+        sent.current = '';
+      });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [state, eventId]);
+}
+
 function Playing({
   eventId,
+  liveEventId,
   tournament,
   initial,
   canChooseColors,
@@ -470,6 +539,8 @@ function Playing({
   onExit,
 }: {
   eventId: string;
+  /** Encontro da partida (fora de torneio): a partida aparece nele, em andamento. */
+  liveEventId: string | null;
   tournament?: TableTournament;
   initial: TableState;
   canChooseColors: boolean;
@@ -478,6 +549,7 @@ function Playing({
 }) {
   const [state, dispatch] = useTable(eventId, initial);
   useLiveSync(state, tournament);
+  useEventLiveSync(state, liveEventId);
   const { status: awake, videoRef } = useKeepAwake(true);
   const fullscreen = useFullscreen();
   // Ao sair do tabuleiro (registrar ou voltar), a página volta ao normal.
@@ -517,10 +589,13 @@ export function TableMode({
   showTip = false,
   tournament,
   canChooseColors = false,
+  resume,
 }: {
   eventId: string;
   players: readonly TablePlayerOption[];
   defaultFormat: GameFormat;
+  /** Partida em andamento trazida de outro aparelho (`/mesa/<encontro>?partida=<id>`). */
+  resume?: { id: string; state: TableState };
   /** Escolher a cor da área (flag `table-colors`, futuro pacote pago). */
   canChooseColors?: boolean;
   /** Dica do modo mesa (7.4), enquanto a pessoa não a dispensar. */
@@ -535,10 +610,21 @@ export function TableMode({
     | { kind: 'finish'; state: TableState }
   >({ kind: 'setup' });
 
+  // Retomar de outro aparelho: guarda a partida aqui; o "Retomar" da tela inicial a abre (o
+  // toque é o gesto que a tela cheia exige).
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resume || resumed.current) return;
+    resumed.current = true;
+    saveTable(eventId, resume.state);
+    saveLiveId(eventId, resume.id);
+  }, [eventId, resume]);
+
   if (phase.kind === 'playing') {
     return (
       <Playing
         eventId={storageKeyOf(eventId, tournament)}
+        liveEventId={tournament ? null : eventId}
         tournament={tournament}
         initial={phase.state}
         canChooseColors={canChooseColors}

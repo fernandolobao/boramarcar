@@ -62,7 +62,8 @@ test.describe('modo mesa', () => {
   test('contador em tela cheia e registro da partida no encontro', async ({ page }) => {
     test.skip(test.info().project.name !== 'chromium', 'muda dados compartilhados: só no desktop');
     await page.goto(`/eventos/${E2E_IDS.upcomingEvent}`);
-    await page.getByRole('link', { name: 'Abrir modo mesa' }).click();
+    // Com partidas em andamento, o modo mesa abre pelo destaque no topo do encontro.
+    await page.getByRole('link', { name: 'Começar uma partida' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Modo mesa' })).toBeVisible();
     // Confirmados (Ana, Bia, Caio) já marcados; Duda respondeu "talvez".
     await expect(page.getByRole('checkbox', { name: /Duda/ })).not.toBeChecked();
@@ -96,5 +97,34 @@ test.describe('modo mesa', () => {
     await page.getByRole('button', { name: 'Salvar partida' }).click();
     await expect(page).toHaveURL(new RegExp(`/eventos/${E2E_IDS.upcomingEvent}$`));
     await expect(page.getByText(/Vencedor: Ana Teste/).first()).toBeVisible();
+  });
+});
+
+test.describe('destaque do modo mesa no encontro', () => {
+  test.skip(!process.env.E2E_DATABASE_URL, 'requer banco (E2E_DATABASE_URL)');
+  test.use({ storageState: AUTH_STATE });
+
+  test('partidas em andamento: só quem joga retoma, em qualquer aparelho', async ({ page }) => {
+    await page.goto(`/eventos/${E2E_IDS.upcomingEvent}`);
+    const cta = page.getByRole('region', { name: /partidas acontecendo/ });
+    await expect(cta).toBeVisible();
+    await expect(cta.getByRole('link', { name: 'Começar uma partida' })).toBeVisible();
+    await expect(cta.getByText('Caio, Duda')).toBeVisible();
+    // A Ana não está na partida de Caio e Duda: não retoma (só a dela).
+    await expect(cta.getByRole('link', { name: /Retomar/ })).toHaveCount(1);
+    await expect(cta.getByText('Só quem está na partida pode retomá-la.')).toBeVisible();
+
+    await cta.getByRole('link', { name: 'Retomar a partida de Ana Teste, Bia' }).click();
+    await expect(page).toHaveURL(new RegExp(`partida=${E2E_IDS.liveTableMine}`));
+    await expect(
+      page.getByRole('heading', { name: 'Partida em andamento neste aparelho' }),
+    ).toBeVisible();
+    await expect(page.getByText(/Ana Teste, Bia/)).toBeVisible();
+
+    // A partida de outros não abre nem pelo endereço.
+    const res = await page.goto(
+      `/mesa/${E2E_IDS.upcomingEvent}?partida=${E2E_IDS.liveTableOthers}`,
+    );
+    expect(res?.status()).toBe(404);
   });
 });

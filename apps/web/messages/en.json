@@ -1750,6 +1750,17 @@
       "9": "Graphite",
       "10": "Wine",
       "11": "Sea green"
+    },
+    "cta": {
+      "eyebrow": "Table mode",
+      "title": "Playing now?",
+      "titlePlaying": "{count, plural, one {# game in progress} other {# games in progress}}",
+      "hint": "Full-screen life counter, with commander damage and poison. At the end, the game is recorded on the meetup.",
+      "start": "Start a game",
+      "started": "started {when}",
+      "resume": "Resume",
+      "resumeLabel": "Resume the game of {players}",
+      "onlyPlayers": "Only players in the game can resume it."
     }
   },
   "consent": {

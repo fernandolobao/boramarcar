@@ -348,6 +348,31 @@ export const eventNudges = pgTable(
   (t) => [primaryKey({ columns: [t.eventId, t.userId] })],
 );
 
+/**
+ * Partida em andamento no modo mesa de um encontro: os jogadores e o estado do contador (vida,
+ * marcadores…), atualizado pelo aparelho da mesa. Mostra no encontro quem está jogando e deixa
+ * quem está na partida retomá-la em qualquer aparelho. Sai ao registrar a partida ou descartar.
+ */
+export const liveTables = pgTable(
+  'live_tables',
+  {
+    id: id(),
+    eventId: text('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    startedBy: text('started_by')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    playerIds: text('player_ids').array().notNull(),
+    format: text('format').notNull(),
+    /** `TableState` do core, sem o histórico de desfazer. */
+    state: jsonb('state').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('live_tables_event_idx').on(t.eventId)],
+);
+
 export const games = pgTable(
   'games',
   {

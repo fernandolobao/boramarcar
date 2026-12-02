@@ -3,7 +3,7 @@
  * encontros, partidas e um deck) e gera a sessão de um usuário logado.
  * Usado pelos testes E2E autenticados (acessibilidade e fluxos).
  */
-import { ACHIEVEMENT_IDS } from '@boramarcar/core';
+import { ACHIEVEMENT_IDS, createTable } from '@boramarcar/core';
 import { createHmac } from 'node:crypto';
 import { createDb, schema, syncCollectionFromDecks } from '@boramarcar/db';
 
@@ -12,6 +12,9 @@ export const E2E_SESSION_TOKEN = 'e2e-session-ana';
 export const E2E_IDS = {
   group: 'e2e-group',
   upcomingEvent: 'e2e-event-upcoming',
+  /** Partidas em andamento no modo mesa do encontro: a da Ana (com Bia) e a de Caio e Duda. */
+  liveTableMine: 'e2e-live-ana-bia',
+  liveTableOthers: 'e2e-live-caio-duda',
   pastEvent: 'e2e-event-past',
   deck: 'e2e-deck',
   /** Deck só do teste de histórico (os outros testes rodam em paralelo e mexem no e2e-deck). */
@@ -154,6 +157,40 @@ export async function seedE2E(databaseUrl: string) {
         { eventId: E2E_IDS.pastEvent, userId: u.id, rsvp: 'yes' as const },
       ]),
     );
+
+    // Partidas em andamento no modo mesa (destaque no topo do encontro; só quem joga retoma).
+    const liveState = (players: { userId: string; name: string }[]) => {
+      const { undo: _undo, ...state } = createTable({
+        format: 'commander',
+        startingLife: 40,
+        players: players.map((p) => ({ ...p, deckId: null, commanders: [] })),
+      });
+      return state;
+    };
+    await db.insert(s.liveTables).values([
+      {
+        id: E2E_IDS.liveTableMine,
+        eventId: E2E_IDS.upcomingEvent,
+        startedBy: 'e2e-ana',
+        playerIds: ['e2e-ana', 'e2e-bia'],
+        format: 'commander',
+        state: liveState([
+          { userId: 'e2e-ana', name: 'Ana Teste' },
+          { userId: 'e2e-bia', name: 'Bia' },
+        ]),
+      },
+      {
+        id: E2E_IDS.liveTableOthers,
+        eventId: E2E_IDS.upcomingEvent,
+        startedBy: 'e2e-caio',
+        playerIds: ['e2e-caio', 'e2e-duda'],
+        format: 'commander',
+        state: liveState([
+          { userId: 'e2e-caio', name: 'Caio' },
+          { userId: 'e2e-duda', name: 'Duda' },
+        ]),
+      },
+    ]);
 
     // Deck com cache de cartas
     await db.insert(s.cards).values([

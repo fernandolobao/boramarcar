@@ -4,6 +4,7 @@ import {
   getEventPairings,
   getGroupSettings,
   listDecksForUsers,
+  listLiveTables,
   listLocations,
   listMembers,
   listTournaments,
@@ -33,10 +34,14 @@ import { TableSuggestions } from '@/components/table-suggestions';
 import { EmptyState } from '@/components/empty-state';
 import { pageMetadata } from '@/server/seo';
 import { HeroArt } from '@/components/hero-art';
+import { TableCta } from '@/components/table-cta';
 
 type Props = { params: Promise<{ id: string }> };
 
 /** Título da aba com o nome do encontro (WCAG 2.4.2). */
+
+/** O destaque do modo mesa aparece a partir de 2 horas antes do início do encontro. */
+const TABLE_CTA_LEAD_MS = 2 * 3_600_000;
 
 /** Quem vai primeiro, depois talvez, depois quem não vai. */
 const RSVP_ORDER: Record<string, number> = { yes: 0, maybe: 1, no: 2 };
@@ -63,14 +68,23 @@ export default async function EventPage({ params }: Props) {
       throw error;
     },
   );
-  const [members, locations, shareText, settings, groupTournaments, tt9] = await Promise.all([
-    listMembers(db, event.groupId),
-    listLocations(db, event.groupId),
-    buildEventShareText(event),
-    getGroupSettings(db, { groupId: event.groupId, userId: user.id }),
-    listTournaments(db, { groupId: event.groupId, userId: user.id }),
-    getTranslations('tournaments'),
-  ]);
+  const [members, locations, shareText, settings, groupTournaments, tt9, liveTables] =
+    await Promise.all([
+      listMembers(db, event.groupId),
+      listLocations(db, event.groupId),
+      buildEventShareText(event),
+      getGroupSettings(db, { groupId: event.groupId, userId: user.id }),
+      listTournaments(db, { groupId: event.groupId, userId: user.id }),
+      getTranslations('tournaments'),
+      listLiveTables(db, { eventId: id, userId: user.id }),
+    ]);
+  // Destaque do modo mesa: a partir de 2h antes do início, ou com partida em andamento.
+  const now = new Date();
+  const showTableCta =
+    event.status !== 'cancelled' &&
+    (liveTables.length > 0 ||
+      (event.status === 'scheduled' &&
+        now.getTime() >= event.startsAt.getTime() - TABLE_CTA_LEAD_MS));
   const eventTournaments = groupTournaments.filter((x) => x.eventId === event.id);
   // Sugestão de mesas: encontro marcado, formato todos contra todos e 6+ confirmados.
   const tableRules = isGameFormat(settings.defaultFormat)
@@ -151,6 +165,8 @@ export default async function EventPage({ params }: Props) {
           </p>
         </div>
       )}
+
+      {showTableCta && <TableCta eventId={event.id} tables={liveTables} now={now} />}
 
       {event.status === 'cancelled' && (
         <p
@@ -324,13 +340,16 @@ export default async function EventPage({ params }: Props) {
             {event.status !== 'cancelled' && (
               <section className="card">
                 <h2 className="section-title">{t('recordGame')}</h2>
-                <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-4 dark:bg-brand-700/20">
-                  <Link href={`/mesa/${event.id}`} className="btn-primary">
-                    <Icon name="table" />
-                    {tt('open')}
-                  </Link>
-                  <p className="text-sm">{tt('openHint')}</p>
-                </div>
+                {/* Com o destaque do modo mesa no topo, o atalho aqui sobraria. */}
+                {!showTableCta && (
+                  <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-4 dark:bg-brand-700/20">
+                    <Link href={`/mesa/${event.id}`} className="btn-primary">
+                      <Icon name="table" />
+                      {tt('open')}
+                    </Link>
+                    <p className="text-sm">{tt('openHint')}</p>
+                  </div>
+                )}
                 <GameForm
                   eventId={event.id}
                   players={players}
