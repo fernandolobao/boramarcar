@@ -461,6 +461,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'O rodapé agora é o mesmo em todo o site, com todos os links (inclusive na Ajuda, que também mostra o contato).',
+    en: 'The footer is now the same across the site, with every link (including on Help, which also shows the contact).',
+  },
+  {
+    date: '2026-12-02',
     pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
     en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
   },
