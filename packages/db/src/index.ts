@@ -6,6 +6,7 @@ export * from './services/groups';
 export * from './services/availability';
 export * from './services/recurring';
 export * from './services/events';
+export * from './services/live-tables';
 export * from './services/ranking';
 export * from './services/decks';
 export * from './services/deck-versions';

@@ -20,6 +20,7 @@ import {
   listCollection,
   recordGame,
   saveImportedDeck,
+  startLiveTable,
   updateDeck,
   addEntrant,
   createTournament,
@@ -65,6 +66,8 @@ const r = {
   event: await import('../events/[eventId]/route'),
   rsvp: await import('../events/[eventId]/rsvp/route'),
   table: await import('../events/[eventId]/table/route'),
+  liveTables: await import('../events/[eventId]/live-tables/route'),
+  liveTable: await import('../events/[eventId]/live-tables/[tableId]/route'),
   game: await import('../games/[gameId]/route'),
   groupRules: await import('../groups/[groupId]/availability-rules/route'),
   range: await import('../groups/[groupId]/availability/range/route'),
@@ -224,6 +227,21 @@ beforeAll(async () => {
     ],
   });
   ids.game = game.id;
+  // Partida em andamento no modo mesa da Ana com o Caio (Bia é do grupo, mas não joga nela).
+  const caio = await createTestUser(db, { name: 'Caio' });
+  await joinGroup(db, { inviteCode: group.inviteCode, userId: caio.id });
+  const live = await startLiveTable(db, {
+    eventId: event.id,
+    userId: ana.id,
+    state: {
+      format: 'commander',
+      players: [
+        { userId: ana.id, name: 'Ana Secreta' },
+        { userId: caio.id, name: 'Caio' },
+      ],
+    },
+  });
+  ids.liveTable = live.id;
   const season = await createSeason(db, {
     groupId: group.id,
     userId: ana.id,
@@ -754,6 +772,44 @@ const outsiderCases: Case[] = [
   ],
   ['GET encontro: .ics', r.ics.GET as Handler, 'GET', () => ({ eventId: ids.event! })],
   ['GET encontro: mesa', r.table.GET as Handler, 'GET', () => ({ eventId: ids.event! })],
+  [
+    'GET encontro: partidas em andamento',
+    r.liveTables.GET as Handler,
+    'GET',
+    () => ({ eventId: ids.event! }),
+  ],
+  [
+    'POST encontro: começar partida no modo mesa',
+    r.liveTables.POST as Handler,
+    'POST',
+    () => ({ eventId: ids.event! }),
+    () => ({
+      state: {
+        format: 'commander',
+        players: [
+          { userId: otto.id, name: 'Otto' },
+          { userId: ana.id, name: 'Ana' },
+        ],
+      },
+    }),
+  ],
+  ...(['GET', 'PUT', 'DELETE'] as const).map((method): Case => [
+    `${method} encontro: partida em andamento`,
+    r.liveTable[method] as Handler,
+    method,
+    () => ({ eventId: ids.event!, tableId: ids.liveTable! }),
+    method === 'PUT'
+      ? () => ({
+          state: {
+            format: 'commander',
+            players: [
+              { userId: otto.id, name: 'Otto' },
+              { userId: ana.id, name: 'Ana' },
+            ],
+          },
+        })
+      : undefined,
+  ]),
   ['GET encontro: pares', r.pairings.GET as Handler, 'GET', () => ({ eventId: ids.event! })],
   [
     'PUT encontro: presença',
@@ -891,6 +947,24 @@ const outsiderCases: Case[] = [
 
 /** O que só a dona (ou admin) pode fazer, visto por um membro comum do mesmo grupo (Bia). */
 const memberCases: Case[] = [
+  // Quem é do grupo, mas não está na partida: não retoma, não mexe no contador, não encerra.
+  ...(['GET', 'PUT', 'DELETE'] as const).map((method): Case => [
+    `${method} partida em andamento de outros`,
+    r.liveTable[method] as Handler,
+    method,
+    () => ({ eventId: ids.event!, tableId: ids.liveTable! }),
+    method === 'PUT'
+      ? () => ({
+          state: {
+            format: 'commander',
+            players: [
+              { userId: bia.id, name: 'Bia' },
+              { userId: ana.id, name: 'Ana' },
+            ],
+          },
+        })
+      : undefined,
+  ]),
   // Histórico do deck: só o dono, mesmo para quem é do grupo e vê o deck.
   [
     'GET histórico do deck do grupo',

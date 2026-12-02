@@ -1,7 +1,7 @@
-import { getTournament, listDismissedTips } from '@boramarcar/db';
+import { getLiveTableForResume, getTournament, listDismissedTips } from '@boramarcar/db';
 import type { Metadata, Viewport } from 'next';
 import { themes } from '@boramarcar/tokens';
-import { isDomainError, isGameFormat } from '@boramarcar/core';
+import { isDomainError, isGameFormat, type TableState } from '@boramarcar/core';
 import { tableModeEligible } from '@boramarcar/core/tournaments';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -14,7 +14,7 @@ import { pageMetadata } from '@/server/seo';
 
 type Props = {
   params: Promise<{ eventId: string }>;
-  searchParams: Promise<{ torneio?: string; mesa?: string }>;
+  searchParams: Promise<{ torneio?: string; mesa?: string; partida?: string }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -67,8 +67,21 @@ export default async function TablePage({ params, searchParams }: Props) {
       entrantOf: Object.fromEntries(seated.map((e) => [e.memberIds[0]!, e.id])),
     };
   }
+  // Retomar uma partida em andamento do encontro (`?partida=<id>`): só quem está nela.
+  let resume: { id: string; state: TableState } | undefined;
+  if (query.partida && !tournament) {
+    const live = await getLiveTableForResume(getDb(), {
+      eventId: setup.eventId,
+      tableId: query.partida,
+      userId: user.id,
+    }).catch(() => null);
+    if (!live) notFound();
+    resume = { id: live.id, state: live.state as unknown as TableState };
+  }
   return (
     <TableMode
+      key={resume?.id ?? 'nova'}
+      resume={resume}
       eventId={setup.eventId}
       players={setup.players}
       defaultFormat={setup.defaultFormat}

@@ -1750,6 +1750,17 @@
       "9": "Grafite",
       "10": "Vinho",
       "11": "Verde-água"
+    },
+    "cta": {
+      "eyebrow": "Modo mesa",
+      "title": "Vai jogar agora?",
+      "titlePlaying": "{count, plural, one {# partida acontecendo} other {# partidas acontecendo}}",
+      "hint": "Contador de vida em tela cheia, com dano de comandante e veneno. No fim, a partida fica registrada no encontro.",
+      "start": "Começar uma partida",
+      "started": "começou {when}",
+      "resume": "Retomar",
+      "resumeLabel": "Retomar a partida de {players}",
+      "onlyPlayers": "Só quem está na partida pode retomá-la."
     }
   },
   "consent": {

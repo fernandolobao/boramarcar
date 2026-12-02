@@ -16,10 +16,39 @@ export function loadTable(eventId: string): TableState | null {
 }
 
 const CHANGE = 'bm-mesa-change';
+/** Id da partida no servidor (partida em andamento no encontro) da mesa salva neste aparelho. */
+const liveKey = (eventId: string) => `bm-mesa-partida:${eventId}`;
+
+export function loadLiveId(eventId: string): string | null {
+  try {
+    return localStorage.getItem(liveKey(eventId));
+  } catch {
+    return null;
+  }
+}
+
+export function saveLiveId(eventId: string, id: string) {
+  try {
+    localStorage.setItem(liveKey(eventId), id);
+  } catch {
+    // Sem armazenamento: a partida segue, só não volta a se ligar à do servidor.
+  }
+}
+
+/** Guarda uma mesa neste aparelho (ex.: a retomada de outro aparelho) e avisa quem a mostra. */
+export function saveTable(eventId: string, state: TableState) {
+  try {
+    localStorage.setItem(key(eventId), JSON.stringify({ ...state, undo: [] }));
+  } catch {
+    // Sem armazenamento: nada a guardar.
+  }
+  window.dispatchEvent(new Event(CHANGE));
+}
 
 export function clearTable(eventId: string) {
   try {
     localStorage.removeItem(key(eventId));
+    localStorage.removeItem(liveKey(eventId));
   } catch {
     // Armazenamento bloqueado: nada a limpar.
   }
