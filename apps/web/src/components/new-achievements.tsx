@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { ACHIEVEMENT_ICON } from './achievement-icons';
 import { Icon } from './icons';
 import { useLightDismiss } from './use-light-dismiss';
+import { isOwnEvent } from '@/lib/own-close';
 
 /**
  * Janela de conquistas novas: abre sozinha no painel ou no perfil quando a pessoa ganhou
@@ -52,7 +53,9 @@ export function NewAchievements({
       ref={ref}
       aria-labelledby={titleId}
       className="m-auto max-h-[90dvh] w-[min(94vw,30rem)] overflow-y-auto rounded-2xl bg-surface p-5 text-fg shadow-2xl backdrop:bg-noite/70"
-      onClose={markSeen}
+      onClose={(e) => {
+        if (isOwnEvent(e)) markSeen();
+      }}
     >
       <div className="space-y-4">
         <div className="flex items-center gap-3">

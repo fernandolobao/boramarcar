@@ -464,6 +464,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'O rodapé agora é o mesmo em todo o site, com todos os links (inclusive na Ajuda, que também mostra o contato).',
     en: 'The footer is now the same across the site, with every link (including on Help, which also shows the contact).',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Câmera: trocar a edição de uma carta lida não fecha mais a leitura nem perde a lista, e marcar foil no celular não escurece a tela.',
+    en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
