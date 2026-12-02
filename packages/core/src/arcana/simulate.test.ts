@@ -216,6 +216,21 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(r.damagePerTurn).toBe(3);
   });
 
+  it('motor "qualquer uma": basta uma das peças em jogo', () => {
+    const cheap = filler('Cheap Route', '{1}');
+    const costly = filler('Costly Route', '{9}');
+    const deck = (engineMode: 'all' | 'any') => ({
+      commanders: [bear],
+      library: [...repeat(forest, 60), ...repeat(cheap, 20), ...repeat(costly, 19)],
+      engine: ['Cheap Route', 'Costly Route'],
+      engineMode,
+    });
+    const any = simulateGoldfish(deck('any'), OPTIONS);
+    const all = simulateGoldfish(deck('all'), OPTIONS);
+    expect(any.engineTurn!).toBeLessThanOrEqual(3);
+    expect(all.engineTurn!).toBeGreaterThanOrEqual(9);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

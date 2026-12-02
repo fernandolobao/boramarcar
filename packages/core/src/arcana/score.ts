@@ -1,0 +1,410 @@
+/**
+ * Bracket Arcana (fase 4): o motor do deck (automático, ou o que o dono escolheu) e as seis notas
+ * de 1 a 10, cada uma com os indicadores e as cartas que contaram (sem caixa-preta). Ver o
+ * desenho em docs/superpowers/specs/2026-12-03-bracket-arcana-design.md.
+ *
+ * Cada eixo junta indicadores de 0 a 1 com pesos numa nota contínua (0 a 1), que vira 1 a 10
+ * pelos cortes de `ARCANA_CUTS`, ajustados com os decks de referência (ver o teste de calibração).
+ */
+import { atLeast } from '../analysis/mana';
+import type { ComboInfo } from '../analysis/brackets';
+import { cardFeatures, type CardFeatures } from './features';
+import { simulateGoldfish, type GoldfishResult, type SimCardInput } from './simulate';
+
+export const ARCANA_AXES = [
+  'speed',
+  'power',
+  'interaction',
+  'protection',
+  'resilience',
+  'consistency',
+] as const;
+export type ArcanaAxis = (typeof ARCANA_AXES)[number];
+
+export interface ArcanaDeckInput {
+  commanders: readonly SimCardInput[];
+  /** As outras cartas, uma entrada por cópia (99 num deck completo). */
+  library: readonly SimCardInput[];
+  combos?: readonly ComboInfo[];
+  colorIdentity?: readonly string[];
+  /** Motor escolhido pelo dono (vale no lugar do automático). */
+  engineOverride?: readonly string[] | null;
+}
+
+export type ArcanaEngineSource = 'owner' | 'combo' | 'commander' | 'route' | 'none';
+
+export interface ArcanaEngine {
+  cards: string[];
+  source: ArcanaEngineSource;
+  /** `any`: basta uma das cartas (rota de vitória); `all`: todas. */
+  mode: 'all' | 'any';
+  /** Os combos decisivos do deck, quando o motor é combo (o primeiro é o de menos peças). */
+  combos: ComboInfo[];
+}
+
+export interface ArcanaIndicator {
+  key: string;
+  /** Valor legível (turno, contagem, fração…), para o "como chegamos aqui". */
+  value: number | null;
+  /** Contribuição de 0 a 1. */
+  score: number;
+  weight: number;
+  cards?: string[];
+}
+
+export interface ArcanaAxisScore {
+  axis: ArcanaAxis;
+  /** 1 a 10. */
+  score: number;
+  /** Nota contínua de 0 a 1 (antes dos cortes). */
+  raw: number;
+  indicators: ArcanaIndicator[];
+}
+
+export interface ArcanaResult {
+  engine: ArcanaEngine;
+  axes: ArcanaAxisScore[];
+  simulation: GoldfishResult;
+}
+
+/**
+ * Cortes de cada eixo: a nota contínua mínima para 2, 3, …, 10. Ajustados para os decks de
+ * referência caírem nas faixas esperadas (pré-construídos ≈ 3 a 5; cEDH 8 a 10 em Velocidade e
+ * Consistência).
+ */
+export const ARCANA_CUTS: Record<ArcanaAxis, readonly number[]> = {
+  speed: [0.04, 0.08, 0.13, 0.2, 0.28, 0.38, 0.47, 0.55, 0.65],
+  power: [0.2, 0.3, 0.4, 0.5, 0.6, 0.68, 0.75, 0.82, 0.9],
+  interaction: [0.12, 0.2, 0.28, 0.36, 0.46, 0.56, 0.66, 0.76, 0.86],
+  protection: [0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.82],
+  resilience: [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+  consistency: [0.2, 0.27, 0.33, 0.4, 0.5, 0.58, 0.66, 0.72, 0.8],
+};
+
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const ratio = (n: number, cap: number) => clamp01(n / cap);
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export function toTen(axis: ArcanaAxis, raw: number): number {
+  return 1 + ARCANA_CUTS[axis].filter((cut) => raw >= cut).length;
+}
+
+/**
+ * O combo decide o jogo? Vencer, dano/perda de vida infinitos ou, como o Spellbook descreve os
+ * combos de cEDH, qualquer recurso infinito (mana, storm, compra, gatilhos de morte…), que na
+ * prática vira vitória com o que o deck tem.
+ */
+export const WIN_COMBO = /win the game|lose the game|\binfinite\b|near-infinite/i;
+
+/** Turno → nota: turno 3 ou antes = 1; 12 ou depois (ou nunca) = 0. */
+const turnScore = (turn: number | null) => (turn === null ? 0 : clamp01((12 - turn) / 9));
+
+interface Analyzed {
+  card: SimCardInput;
+  f: CardFeatures;
+}
+
+const EXPLICIT_WIN = /win the game|lose the game|infinite (damage|lifeloss)/i;
+
+/** Combos decisivos, do de menos peças ao de mais (no empate, o que vence explicitamente). */
+export const decisiveCombos = (combos: readonly ComboInfo[] | undefined) =>
+  (combos ?? [])
+    .filter((c) => c.cards.length > 0 && c.produces.some((p) => WIN_COMBO.test(p)))
+    .sort(
+      (a, b) =>
+        a.cards.length - b.cards.length ||
+        Number(b.produces.some((p) => EXPLICIT_WIN.test(p))) -
+          Number(a.produces.some((p) => EXPLICIT_WIN.test(p))),
+    );
+
+/** O motor: o do dono; senão combo que vence; comandante central; rota de vitória principal. */
+export function detectEngine(input: ArcanaDeckInput, cards: readonly Analyzed[]): ArcanaEngine {
+  if (input.engineOverride?.length)
+    return { cards: [...input.engineOverride], source: 'owner', mode: 'all', combos: [] };
+
+  const winning = decisiveCombos(input.combos);
+  if (winning.length)
+    return { cards: [...winning[0]!.cards], source: 'combo', mode: 'all', combos: winning };
+
+  const commanderNames = input.commanders.map((c) => c.name);
+  const voltron = cards.filter((c) => /equipment|aura/.test(c.card.typeLine.toLowerCase())).length;
+  const central = input.commanders.some((c) => {
+    const f = cardFeatures(c);
+    const inCombo = (input.combos ?? []).some((combo) => combo.cards.includes(c.name));
+    return f.draw || f.ramp || f.tutor || inCombo || f.damage.includes('altWin') || voltron >= 10;
+  });
+  if (central && commanderNames.length)
+    return { cards: commanderNames, source: 'commander', mode: 'all', combos: [] };
+
+  // Rota de vitória: as cartas que fecham o jogo (vitória alternativa, overrun, combate extra,
+  // multiplicadores e dano a todos os oponentes); basta uma delas em jogo.
+  const route = [
+    ...new Set(
+      cards
+        .filter(({ f }) => f.damage.includes('altWin') || f.overrun || f.extraCombat || f.amplifier)
+        .map((c) => c.card.name),
+    ),
+  ];
+  if (route.length) return { cards: route, source: 'route', mode: 'any', combos: [] };
+  if (commanderNames.length)
+    return { cards: commanderNames, source: 'commander', mode: 'all', combos: [] };
+  return { cards: [], source: 'none', mode: 'all', combos: [] };
+}
+
+/** Soma ponderada dos indicadores (pesos somam 1). */
+const axis = (name: ArcanaAxis, indicators: ArcanaIndicator[]): ArcanaAxisScore => {
+  const raw = clamp01(indicators.reduce((n, i) => n + i.score * i.weight, 0));
+  return {
+    axis: name,
+    raw: round2(raw),
+    score: toTen(name, raw),
+    indicators: indicators.map((i) => ({ ...i, score: round2(i.score) })),
+  };
+};
+
+const names = (list: readonly Analyzed[]) => [...new Set(list.map((c) => c.card.name))];
+
+/** Alcance de cada tipo de dano: do mais fácil ao mais difícil de bloquear. */
+const REACH: Record<string, number> = {
+  combat: 0.2,
+  evasive: 0.4,
+  direct: 0.6,
+  drain: 0.7,
+  poison: 0.8,
+  altWin: 1,
+};
+
+/** As seis notas do deck, com o porquê de cada uma. */
+export function scoreArcana(
+  input: ArcanaDeckInput,
+  options: { games?: number; seed?: number } = {},
+): ArcanaResult {
+  const all: Analyzed[] = [...input.commanders, ...input.library].map((card) => ({
+    card,
+    f: cardFeatures(card),
+  }));
+  // Pela face da frente: "Instantânea // Terreno" conta como mágica.
+  const nonLand = all.filter(
+    (c) => !c.card.typeLine.toLowerCase().split('//')[0]!.includes('land'),
+  );
+  const engine = detectEngine(input, all);
+  const simulation = simulateGoldfish(
+    {
+      commanders: input.commanders,
+      library: input.library,
+      engine: engine.cards,
+      engineMode: engine.mode,
+      // Motor de combo: qualquer combo decisivo completo vale (e vence).
+      engineSets: engine.combos.map((c) => c.cards),
+      colorIdentity: input.colorIdentity,
+    },
+    { games: options.games ?? 2000, seed: options.seed ?? 1 },
+  );
+  const winCombos = decisiveCombos(input.combos);
+
+  // Velocidade. A simulação não vê tudo do cEDH (rituais, mana grátis, habilidades de mana do
+  // comandante): a densidade de mana rápida (custo 0 ou 1) completa.
+  const fastMana = nonLand.filter((c) => {
+    const text = (c.card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
+    const makesMana = /\badd \{|\badd (one|two|three) mana/.test(text);
+    return makesMana && c.card.cmc <= 1;
+  });
+  const commanderEngine = engine.source === 'commander';
+  const speed = axis('speed', [
+    {
+      key: 'engineTurn',
+      value: simulation.engineTurn,
+      score: turnScore(simulation.engineTurn),
+      // Motor "comandante": o turno dele é só quando o comandante entra; pesa pouco.
+      weight: commanderEngine ? 0.1 : 0.25,
+      cards: engine.cards,
+    },
+    {
+      key: 'goldTurn',
+      value: simulation.goldTurn,
+      score: turnScore(simulation.goldTurn),
+      weight: commanderEngine ? 0.6 : 0.45,
+    },
+    {
+      key: 'fastMana',
+      value: fastMana.length,
+      score: ratio(fastMana.length, 16),
+      weight: 0.3,
+      cards: names(fastMana),
+    },
+  ]);
+
+  // Força
+  const reachOf = ({ f }: Analyzed) =>
+    Math.max(
+      0,
+      ...f.damage.map((d) => (d === 'combat' && f.evasive ? REACH.evasive! : (REACH[d] ?? 0))),
+    );
+  const reachCards = nonLand.filter((c) => reachOf(c) > 0).sort((a, b) => reachOf(b) - reachOf(a));
+  const reachTop = reachCards.slice(0, 12).map(reachOf);
+  if (winCombos.length) reachTop.unshift(1);
+  const reach = reachTop.slice(0, 12).reduce((n, r) => n + r, 0) / 12;
+  // Combo decisivo: o golpe é do tamanho do jogo.
+  const burst = Math.max(ratio(simulation.peakDamage, 60), winCombos.length ? 0.85 : 0);
+  const power = axis('power', [
+    { key: 'burst', value: simulation.peakDamage, score: burst, weight: 0.4 },
+    {
+      key: 'reach',
+      value: round2(reach),
+      score: reach,
+      weight: 0.3,
+      cards: names(reachCards.slice(0, 12)),
+    },
+    {
+      key: 'pressure',
+      value: round2(simulation.damagePerTurn),
+      score: ratio(simulation.damagePerTurn, 30),
+      weight: 0.3,
+    },
+  ]);
+
+  // Interação: cinco ameaças, com teto por tipo; instantâneas e baratas pesam mais.
+  const THREATS = [
+    ['creature', 7],
+    ['wide', 3],
+    ['artifact', 5],
+    ['enchantment', 4],
+    ['stack', 8],
+  ] as const;
+  const coverage = THREATS.map(([threat, cap]) => {
+    // Terrenos que respondem (Otawara, Boseiju…) também contam.
+    const answers = all.filter((c) => c.f.answers.includes(threat));
+    const weighted = answers.reduce(
+      (n, c) => n + 0.4 + (c.f.instantSpeed ? 0.3 : 0) + (c.f.cheap ? 0.3 : 0),
+      0,
+    );
+    return { threat, cards: names(answers), cover: ratio(weighted, cap) };
+  });
+  const covered = coverage.filter((c) => c.cover >= 0.6).length;
+  const interaction = axis('interaction', [
+    ...coverage.map((c) => ({
+      key: `answers.${c.threat}`,
+      value: c.cards.length,
+      score: c.cover,
+      weight: 0.14,
+      cards: c.cards,
+    })),
+    { key: 'covered', value: covered, score: covered / 5, weight: 0.3 },
+  ]);
+
+  // Proteção: do motor (60%) e da vida (40%).
+  const guards = nonLand.filter((c) => c.f.protectsEngine);
+  const guardWeight = guards.reduce(
+    (n, c) => n + 0.5 + (c.f.instantSpeed ? 0.25 : 0) + (c.f.cheap ? 0.25 : 0),
+    0,
+  );
+  const byDefense = (kind: string) =>
+    nonLand.filter((c) => c.f.lifeDefense.includes(kind as never));
+  const blockers = byDefense('blocker');
+  const lifegain = byDefense('lifegain');
+  const fogs = byDefense('fog');
+  const forts = nonLand.filter(
+    (c) => c.f.lifeDefense.includes('pillowfort') || (c.card.arcanaTags ?? []).includes('tax'),
+  );
+  const life = clamp01(
+    ratio(blockers.length, 20) * 0.3 +
+      ratio(lifegain.length, 8) * 0.2 +
+      ratio(fogs.length, 3) * 0.2 +
+      ratio(forts.length, 4) * 0.3,
+  );
+  const protection = axis('protection', [
+    {
+      key: 'engineGuards',
+      value: guards.length,
+      score: ratio(guardWeight, 12),
+      weight: 0.6,
+      cards: names(guards),
+    },
+    {
+      key: 'lifeDefense',
+      value: blockers.length + lifegain.length + fogs.length + forts.length,
+      score: life,
+      weight: 0.4,
+      cards: names([...fogs, ...forts, ...lifegain, ...blockers]).slice(0, 20),
+    },
+  ]);
+
+  // Resiliência
+  const creatures = nonLand.filter((c) => (c.f.power ?? 0) > 0);
+  const routes = [
+    winCombos.length > 0,
+    creatures.length >= 15 || nonLand.some((c) => c.f.overrun || c.f.extraCombat),
+    nonLand.filter((c) => c.f.damage.includes('direct') || c.f.damage.includes('drain')).length >=
+      4,
+    nonLand.some((c) => c.f.damage.includes('altWin')),
+  ].filter(Boolean).length;
+  const commanderNames = input.commanders.map((c) => c.name);
+  const commanderShare = engine.cards.length
+    ? engine.cards.filter((n) => commanderNames.includes(n)).length / engine.cards.length
+    : 0;
+  const recursion = nonLand.filter((c) => c.f.recursion);
+  const locks = nonLand.filter((c) => c.f.lock);
+  const resilience = axis('resilience', [
+    { key: 'winRoutes', value: routes, score: ratio(routes, 3), weight: 0.35 },
+    {
+      key: 'commanderDependence',
+      value: round2(commanderShare),
+      score: engine.mode === 'any' ? 1 : 1 - commanderShare,
+      weight: 0.25,
+    },
+    {
+      key: 'redundancy',
+      value: recursion.length + Math.max(0, winCombos.length - 1),
+      score: clamp01(ratio(recursion.length, 8) * 0.6 + ratio(winCombos.length - 1, 3) * 0.4),
+      weight: 0.25,
+      cards: names(recursion),
+    },
+    {
+      key: 'locks',
+      value: locks.length,
+      score: ratio(locks.length, 3),
+      weight: 0.15,
+      cards: names(locks),
+    },
+  ]);
+
+  // Consistência
+  const draws = nonLand.filter((c) => c.f.draw);
+  const tutors = nonLand.filter((c) => c.f.tutor);
+  // Fontes de mana na mão inicial: terrenos e mana rápida (o cEDH troca terreno por mana rápida).
+  const lands = input.library.filter((c) =>
+    c.typeLine.toLowerCase().split('//')[0]!.includes('land'),
+  ).length;
+  const sources = Math.min(input.library.length, lands + fastMana.length);
+  const size = input.library.length;
+  const goodHand = size >= 7 ? atLeast(size, sources, 7, 2) - atLeast(size, sources, 7, 6) : 0;
+  const consistency = axis('consistency', [
+    {
+      key: 'engineByTurn6',
+      value: round2(simulation.engineByTurn6),
+      score: simulation.engineByTurn6,
+      // Motor "comandante": quase sempre pronto até o 6 (o comandante sempre entra); pesa pouco.
+      weight: commanderEngine ? 0.1 : 0.3,
+      cards: engine.cards,
+    },
+    {
+      key: 'drawAndTutors',
+      value: draws.length + tutors.length,
+      score: ratio(draws.length + 3 * tutors.length, 40),
+      weight: commanderEngine ? 0.65 : 0.45,
+      cards: names([...tutors, ...draws]),
+    },
+    {
+      key: 'openingHand',
+      value: round2(goodHand),
+      score: clamp01((goodHand - 0.6) / 0.35),
+      weight: 0.25,
+    },
+  ]);
+
+  return {
+    engine,
+    axes: [speed, power, interaction, protection, resilience, consistency],
+    simulation,
+  };
+}

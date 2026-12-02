@@ -9,3 +9,5 @@ test-results
 .expo
 .superpowers
 apps/web/public/ocr
+# Listas de referência do Bracket Arcana (dados baixados uma vez, compactados)
+packages/core/src/arcana/__fixtures__/reference-*.json

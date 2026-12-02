@@ -107,6 +107,16 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       expectSignals(tutor, { tutor: true });
     }
     expectSignals('Cultivate', { tutor: false, ramp: true });
+    // Fetchland busca terreno (não é tutor).
+    expect(
+      cardFeatures({
+        name: 'Misty Rainforest',
+        cmc: 0,
+        typeLine: 'Land',
+        oracleText:
+          '{T}, Pay 1 life, Sacrifice Misty Rainforest: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.',
+      }).tutor,
+    ).toBe(false);
     expectSignals('Path to Exile', { tutor: false });
     expectSignals('Rhystic Study', { draw: true });
     expectSignals('Sol Ring', { ramp: true });
