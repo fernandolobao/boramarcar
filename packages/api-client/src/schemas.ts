@@ -539,6 +539,8 @@ export const cardPrintSchema = z
     collectorNumber: z.string(),
     imageUri: z.string().nullable(),
     priceUsd: z.string().nullable(),
+    /** Preço da versão foil (US$); servidores antigos não mandam. */
+    priceUsdFoil: z.string().nullish(),
     artist: z.string().nullish(),
   })
   .loose();

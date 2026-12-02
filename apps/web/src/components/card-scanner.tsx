@@ -584,6 +584,7 @@ function ScannerPanel({
                             board: 'collection',
                             quantity: 1,
                             scryfallId: c.scryfallId,
+                            foil: c.foil,
                             card: { setCode: c.setCode, collectorNumber: c.collectorNumber },
                           }}
                           selected={c.scryfallId}
