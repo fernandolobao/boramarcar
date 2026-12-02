@@ -1,0 +1,232 @@
+import { describe, expect, it } from 'vitest';
+import cards from './__fixtures__/cards.json';
+import { parseManaCost, simulateGoldfish, type SimCardInput } from './simulate';
+
+const real = (name: string): SimCardInput => {
+  const c = cards.find((x) => x.name === name);
+  if (!c) throw new Error(`Carta fora das fixtures: ${name}`);
+  return c;
+};
+const forest = real('Forest');
+const island: SimCardInput = {
+  name: 'Island',
+  cmc: 0,
+  typeLine: 'Basic Land — Island',
+  oracleText: '({T}: Add {U}.)',
+  producedMana: ['U'],
+};
+const creature = (
+  name: string,
+  manaCost: string,
+  power: number,
+  extra: Partial<SimCardInput> = {},
+) => ({
+  name,
+  manaCost,
+  cmc: parseManaCost(manaCost).generic + parseManaCost(manaCost).pips.length,
+  typeLine: 'Creature — Bear',
+  oracleText: '',
+  power: String(power),
+  toughness: String(power),
+  keywords: [],
+  ...extra,
+});
+const filler = (name: string, manaCost: string): SimCardInput => ({
+  name,
+  manaCost,
+  cmc: parseManaCost(manaCost).generic + parseManaCost(manaCost).pips.length,
+  typeLine: 'Enchantment',
+  oracleText: 'You may look at the top card of your library any time.',
+});
+const repeat = (card: SimCardInput, n: number) => Array.from({ length: n }, () => card);
+const OPTIONS = { games: 300, seed: 7 };
+
+describe('parseManaCost', () => {
+  it('lê genérico, cores, híbridos, X e phyrexianos', () => {
+    expect(parseManaCost('{2}{G}{G}')).toEqual({ generic: 2, pips: [['G'], ['G']] });
+    expect(parseManaCost('{X}{R}')).toEqual({ generic: 0, pips: [['R']] });
+    expect(parseManaCost('{W/U}{2/B}{G/P}')).toEqual({ generic: 0, pips: [['W', 'U'], ['B']] });
+    expect(parseManaCost('{1}{U} // {3}{B}')).toEqual({ generic: 1, pips: [['U']] });
+    expect(parseManaCost(null)).toEqual({ generic: 0, pips: [] });
+  });
+});
+
+describe('Bracket Arcana: simulação de partidas solo', () => {
+  const bear = creature('Commander Bear', '{1}{G}', 2);
+
+  it('comandante 2/2 e 99 florestas: motor no turno 2, vence por dano de comandante no 13', () => {
+    // Entra no 2, ataca do 3 em diante: 2 por turno, 21 no 13º ataque… 11 ataques = turno 13.
+    const r = simulateGoldfish(
+      { commanders: [bear], library: repeat(forest, 99), engine: ['Commander Bear'] },
+      OPTIONS,
+    );
+    expect(r.engineTurn).toBe(2);
+    expect(r.engineByTurn6).toBe(1);
+    expect(r.goldTurn).toBe(13);
+    expect(r.peakDamage).toBe(2);
+    expect(r.winsByTurn[11]).toBe(0);
+    expect(r.winsByTurn[12]).toBe(1);
+  });
+
+  it('é determinística com a mesma semente', () => {
+    const deck = {
+      commanders: [bear],
+      library: [...repeat(forest, 40), ...repeat(real('Grizzly Bears'), 59)],
+      engine: ['Commander Bear'],
+    };
+    expect(simulateGoldfish(deck, OPTIONS)).toEqual(simulateGoldfish(deck, OPTIONS));
+  });
+
+  it('sem a cor: um comandante azul num deck só de florestas nunca é conjurado', () => {
+    const blue = creature('Blue Commander', '{U}', 1);
+    const r = simulateGoldfish(
+      { commanders: [blue], library: repeat(forest, 99), engine: ['Blue Commander'] },
+      OPTIONS,
+    );
+    expect(r.engineTurn).toBeNull();
+    expect(r.goldTurn).toBeNull();
+    expect(r.engineByTurn6).toBe(0);
+  });
+
+  it('terreno que gera a cor que falta tem preferência', () => {
+    // Mão com florestas e ilhas: joga a ilha cedo para o comandante azul.
+    const blue = creature('Blue Commander', '{U}', 1);
+    const r = simulateGoldfish(
+      {
+        commanders: [blue],
+        library: [...repeat(forest, 50), ...repeat(island, 49)],
+        engine: ['Blue Commander'],
+      },
+      OPTIONS,
+    );
+    expect(r.engineTurn).toBe(1);
+  });
+
+  it('combo que vence: vence no turno em que as peças estão em jogo', () => {
+    const r = simulateGoldfish(
+      {
+        commanders: [bear],
+        library: repeat(forest, 99),
+        engine: ['Commander Bear'],
+        winCombo: { pieces: ['Commander Bear'] },
+      },
+      OPTIONS,
+    );
+    expect(r.goldTurn).toBe(2);
+    // Precisa de mana sobrando para ativar: conjura no 2; no 3, os três terrenos ativam.
+    const withMana = simulateGoldfish(
+      {
+        commanders: [bear],
+        library: repeat(forest, 99),
+        engine: ['Commander Bear'],
+        winCombo: { pieces: ['Commander Bear'], mana: 3 },
+      },
+      OPTIONS,
+    );
+    expect(withMana.goldTurn).toBe(3);
+  });
+
+  it('mana extra (Sol Ring, Arcane Signet) adianta o motor', () => {
+    const big = creature('Big Commander', '{5}{G}', 6);
+    const base = [
+      ...repeat(forest, 60),
+      ...Array.from({ length: 29 }, (_, i) => filler(`Filler ${i}`, '{7}')),
+    ];
+    const plain = simulateGoldfish(
+      {
+        commanders: [big],
+        library: [...base, ...Array.from({ length: 10 }, (_, i) => filler(`F2 ${i}`, '{7}'))],
+        engine: ['Big Commander'],
+      },
+      OPTIONS,
+    );
+    const rocks = simulateGoldfish(
+      {
+        commanders: [big],
+        library: [...base, ...repeat(real('Sol Ring'), 5), ...repeat(real('Arcane Signet'), 5)],
+        engine: ['Big Commander'],
+      },
+      OPTIONS,
+    );
+    expect(plain.engineTurn).toBe(6);
+    expect(rocks.engineTurn!).toBeLessThan(plain.engineTurn!);
+  });
+
+  it('tutores trazem a peça do motor que falta', () => {
+    const tutor: SimCardInput = {
+      name: 'Colorless Tutor',
+      manaCost: '{2}',
+      cmc: 2,
+      typeLine: 'Sorcery',
+      oracleText: 'Search your library for a card, put that card into your hand, then shuffle.',
+      roles: ['tutor'],
+    };
+    const piece = filler('Engine Piece', '{2}');
+    const fillers = Array.from({ length: 50 }, (_, i) => filler(`Filler ${i}`, '{9}'));
+    const without = simulateGoldfish(
+      {
+        commanders: [bear],
+        library: [
+          ...repeat(forest, 38),
+          piece,
+          ...fillers,
+          ...Array.from({ length: 10 }, (_, i) => filler(`F2 ${i}`, '{9}')),
+        ],
+        engine: ['Engine Piece'],
+      },
+      OPTIONS,
+    );
+    const withTutors = simulateGoldfish(
+      {
+        commanders: [bear],
+        library: [...repeat(forest, 38), piece, ...fillers, ...repeat(tutor, 10)],
+        engine: ['Engine Piece'],
+      },
+      OPTIONS,
+    );
+    expect(withTutors.engineByTurn6).toBeGreaterThan(without.engineByTurn6 + 0.2);
+  });
+
+  it('veneno: infect conta 4 vezes (30 marcadores ≈ 120 de vida)', () => {
+    const infect = creature('Infect Commander', '{G}', 3, { keywords: ['Infect'] });
+    const vanilla = creature('Vanilla Commander', '{G}', 3);
+    const deck = (c: SimCardInput) => ({
+      commanders: [c],
+      library: repeat(forest, 99),
+      engine: [c.name],
+    });
+    const poison = simulateGoldfish(deck(infect), OPTIONS);
+    const plain = simulateGoldfish(deck(vanilla), OPTIONS);
+    expect(poison.peakDamage).toBe(12);
+    expect(plain.peakDamage).toBe(3);
+    // 3 de veneno por turno a partir do 2: 30 marcadores no 11º ataque; o dano de comandante
+    // (21 em 7 ataques) do vanilla chega antes.
+    expect(plain.goldTurn).toBe(8);
+  });
+
+  it('ímpeto ataca no turno em que entra; sem motor, o turno do motor é nulo', () => {
+    const hasty = creature('Hasty Commander', '{G}', 3, { keywords: ['Haste'] });
+    const r = simulateGoldfish(
+      { commanders: [hasty], library: repeat(forest, 99), engine: [] },
+      OPTIONS,
+    );
+    expect(r.engineTurn).toBeNull();
+    // 3 por turno desde o turno 1: 21 de comandante no turno 7.
+    expect(r.goldTurn).toBe(7);
+    expect(r.damagePerTurn).toBe(3);
+  });
+
+  it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
+    const r = simulateGoldfish(
+      {
+        commanders: [bear],
+        library: Array.from({ length: 99 }, (_, i) => filler(`F ${i}`, '{1}')),
+        engine: ['Commander Bear'],
+      },
+      OPTIONS,
+    );
+    expect(r.engineTurn).toBeNull();
+    expect(r.goldTurn).toBeNull();
+    expect(r.peakDamage).toBe(0);
+  });
+});

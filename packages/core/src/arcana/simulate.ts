@@ -1,0 +1,504 @@
+/**
+ * Bracket Arcana (fase 3): simulação de partidas solo ("goldfish"). Sem oponentes interagindo:
+ * mede quando o motor do deck fica pronto e em que turno o deck venceria sozinho ("turno de
+ * ouro"). Determinística: a mesma semente dá o mesmo resultado.
+ *
+ * Modelo (de propósito simples, ver o desenho): comandante na zona de comando; mão de 7 com
+ * mulligan (mantém 2 a 5 terrenos; o primeiro é grátis; até dois); a cada turno compra, joga um
+ * terreno e conjura na ordem ramp → compra → motor/comandante → tutores → ameaças. Dano: as
+ * criaturas que já estavam em jogo (ou com ímpeto) atacam; alvo 120 de vida (três oponentes),
+ * 30 marcadores de veneno ou 21 de dano de comandante.
+ */
+import { cardFeatures, type ArcanaCardInput, type CardFeatures } from './features';
+
+export interface SimCardInput extends ArcanaCardInput {
+  manaCost?: string | null;
+  producedMana?: readonly string[] | null;
+}
+
+export interface GoldfishDeck {
+  commanders: readonly SimCardInput[];
+  /** As outras cartas (99 num deck completo). */
+  library: readonly SimCardInput[];
+  /** Nomes das peças do motor (precisam estar todas em jogo). Vazio: sem motor. */
+  engine: readonly string[];
+  /** Combo que vence: com as peças em jogo e a mana para ativar, vence no turno. */
+  winCombo?: { pieces: readonly string[]; mana?: number } | null;
+  /** Cores do deck (terrenos sem `producedMana`, como fetchlands, geram estas). */
+  colorIdentity?: readonly string[];
+}
+
+export interface GoldfishOptions {
+  games?: number;
+  seed?: number;
+  maxTurns?: number;
+}
+
+export interface GoldfishResult {
+  games: number;
+  /** Mediana do turno em que o motor fica pronto; `null` se na maioria das partidas não fica. */
+  engineTurn: number | null;
+  /** Mediana do turno da vitória sem interação; `null` se na maioria não vence até o limite. */
+  goldTurn: number | null;
+  /** Mediana do maior dano num turno. */
+  peakDamage: number;
+  /** Dano médio por turno, a partir do turno do motor (ou do primeiro, sem motor). */
+  damagePerTurn: number;
+  /** Fração das partidas com o motor pronto até o turno 6. */
+  engineByTurn6: number;
+  /** Fração acumulada das partidas vencidas até cada turno (índice 0 = turno 1). */
+  winsByTurn: number[];
+}
+
+const LIFE_TOTAL = 120;
+const POISON_PER_LIFE = 4; // 30 marcadores ≈ 120 de vida.
+const COMMANDER_LETHAL = 21;
+const COLORS = ['W', 'U', 'B', 'R', 'G'];
+
+/** Gerador pseudoaleatório com semente (mulberry32). */
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Custo: genérico + um conjunto de cores aceitas por símbolo colorido. */
+interface Cost {
+  generic: number;
+  pips: string[][];
+}
+
+export function parseManaCost(manaCost: string | null | undefined): Cost {
+  const cost: Cost = { generic: 0, pips: [] };
+  const front = (manaCost ?? '').split('//')[0]!;
+  for (const [, raw] of front.matchAll(/\{([^}]+)\}/g)) {
+    const s = raw!.toUpperCase();
+    if (/^\d+$/.test(s)) cost.generic += Number(s);
+    else if (s === 'X' || s === 'Y' || s.endsWith('/P'))
+      continue; // X = 0; phyrexiano paga com vida
+    else if (s === 'S') cost.generic += 1;
+    else if (s.includes('/')) {
+      const parts = s.split('/');
+      const colors = parts.filter((p) => COLORS.includes(p) || p === 'C');
+      // {2/W}: a cor (mais barato); {W/U}: qualquer das duas.
+      cost.pips.push(colors.length ? colors : ['C']);
+    } else cost.pips.push([s]);
+  }
+  return cost;
+}
+
+interface Prepared {
+  name: string;
+  cmc: number;
+  f: CardFeatures;
+  cost: Cost;
+  isLand: boolean;
+  isCreature: boolean;
+  isPermanent: boolean;
+  haste: boolean;
+  grantsHaste: boolean;
+  infect: boolean;
+  /** Fonte de mana: cores e quantidade por turno. */
+  source: { colors: string[]; amount: number; entersTapped: boolean } | null;
+  /** Ramp que busca terrenos: quantos vão para o campo e quantos para a mão. */
+  fetchLands: { battlefield: number; hand: number } | null;
+  drawOnce: number;
+  drawEach: number;
+  /** Dano direto ao ser conjurada (instantâneas e feitiços). */
+  burn: number;
+  overrunBonus: number;
+  poisonTeam: boolean;
+  /** Só responde ameaças (fica na mão no goldfish). */
+  answerOnly: boolean;
+}
+
+const WORD_NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
+const toNumber = (s: string) => WORD_NUMBERS[s] ?? Number(s);
+
+function prepare(card: SimCardInput, identity: string[]): Prepared {
+  const f = cardFeatures(card);
+  const text = (card.oracleText ?? '').toLowerCase();
+  const type = card.typeLine.toLowerCase().split('//')[0]!;
+  const isLand = type.includes('land');
+  const isCreature = type.includes('creature');
+  const isPermanent = !type.includes('instant') && !type.includes('sorcery');
+
+  let source: Prepared['source'] = null;
+  const produced = (card.producedMana ?? []).filter((c) => c);
+  const tapAbility = text.match(/\{t\}(?:, [^:]*)?: add ([^.]*)/);
+  if (isLand || (isPermanent && tapAbility)) {
+    const symbols = tapAbility ? (tapAbility[1]!.match(/\{[^}]+\}/g)?.length ?? 1) : 1;
+    const colors = produced.length ? produced : identity.length ? identity : ['C'];
+    source = {
+      colors,
+      amount: Math.max(1, symbols),
+      entersTapped: /enters (the battlefield )?tapped/.test(text) && !/unless/.test(text),
+    };
+  }
+
+  let fetchLands: Prepared['fetchLands'] = null;
+  if (
+    !isLand &&
+    /search your library for[^.]*land/.test(text) &&
+    /onto the battlefield/.test(text)
+  ) {
+    const many = /put (them|those cards) onto the battlefield/.test(text);
+    const upTo = text.match(/up to (two|three|\d+) [^.]*land/);
+    fetchLands = {
+      battlefield: many && upTo ? toNumber(upTo[1]!) : 1,
+      hand: /the other into your hand/.test(text) ? 1 : 0,
+    };
+  }
+
+  const repeated = /\b(whenever|at the beginning of)\b[^.]*draw/.test(text);
+  const drawMatch = text.match(/\bdraws? (a|an|one|two|three|four|\d+) cards?/);
+  const drawn = drawMatch ? toNumber(drawMatch[1]!) : f.draw ? 1 : 0;
+  const putBack = text.match(/put (two|three|\d+) cards from your hand on top/);
+  const drawOnce = repeated
+    ? 0
+    : Math.max(drawn > 0 ? 1 : 0, drawn - (putBack ? toNumber(putBack[1]!) : 0));
+
+  const burnMatch = text.match(
+    /deals? (\d+) damage to (any target|each opponent|target (player|opponent))/,
+  );
+  const burn =
+    !isPermanent && burnMatch
+      ? Number(burnMatch[1]) * (burnMatch[2] === 'each opponent' ? 3 : 1)
+      : 0;
+  const pump = text.match(/creatures you control get \+(\d+|x)\/\+/);
+
+  return {
+    name: card.name,
+    cmc: card.cmc,
+    f,
+    cost: parseManaCost(card.manaCost),
+    isLand,
+    isCreature,
+    isPermanent,
+    haste: (card.keywords ?? []).includes('Haste'),
+    grantsHaste: /(creatures you control|equipped creature) (have|has|gain|gains)[^.]*haste/.test(
+      text,
+    ),
+    infect: f.damage.includes('poison') && isCreature,
+    source,
+    fetchLands,
+    drawOnce,
+    drawEach: repeated && (f.draw || drawMatch) ? 1 : 0,
+    burn,
+    overrunBonus: f.overrun ? (pump && pump[1] !== 'x' ? Number(pump[1]) : 3) : 0,
+    poisonTeam: f.overrun && f.damage.includes('poison') && !isCreature,
+    answerOnly: f.answers.length > 0 && f.damage.length === 0 && !f.ramp && !f.draw,
+  };
+}
+
+/** Paga um custo com as unidades de mana disponíveis (cada uma = cores que ela pode ser). */
+function pay(cost: Cost, pool: string[][]): number[] | null {
+  if (cost.generic + cost.pips.length > pool.length) return null;
+  const used = new Set<number>();
+  const pips = [...cost.pips].sort(
+    (a, b) =>
+      pool.filter((u) => u.some((c) => a.includes(c))).length -
+      pool.filter((u) => u.some((c) => b.includes(c))).length,
+  );
+  for (const pip of pips) {
+    let best = -1;
+    for (let i = 0; i < pool.length; i++) {
+      if (used.has(i) || !pool[i]!.some((c) => pip.includes(c))) continue;
+      if (best < 0 || pool[i]!.length < pool[best]!.length) best = i;
+    }
+    if (best < 0) return null;
+    used.add(best);
+  }
+  // Genérico: gasta primeiro as unidades menos flexíveis.
+  const rest = pool
+    .map((u, i) => [u.length, i] as const)
+    .filter(([, i]) => !used.has(i))
+    .sort((a, b) => a[0] - b[0]);
+  if (rest.length < cost.generic) return null;
+  for (let k = 0; k < cost.generic; k++) used.add(rest[k]![1]);
+  return [...used];
+}
+
+interface Permanent {
+  card: Prepared;
+  sinceTurn: number;
+  commander: boolean;
+}
+
+interface GameOutcome {
+  engineTurn: number | null;
+  winTurn: number | null;
+  peak: number;
+  damageAfterEngine: number;
+  turnsAfterEngine: number;
+}
+
+function playGame(
+  commanders: Prepared[],
+  library: Prepared[],
+  engine: Set<string>,
+  combo: { pieces: Set<string>; mana: number } | null,
+  random: () => number,
+  maxTurns: number,
+): GameOutcome {
+  const shuffle = (cards: Prepared[]) => {
+    const deck = [...cards];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j]!, deck[i]!];
+    }
+    return deck;
+  };
+  const landsIn = (cards: Prepared[]) => cards.filter((c) => c.isLand).length;
+
+  // Mulligan: o primeiro é grátis; no segundo, uma carta vai para o fundo; depois, mantém.
+  let deck = shuffle(library);
+  let hand = deck.splice(0, 7);
+  for (let mulligan = 1; mulligan <= 2; mulligan++) {
+    const lands = landsIn(hand);
+    if (lands >= 2 && lands <= 5) break;
+    deck = shuffle(library);
+    hand = deck.splice(0, 7);
+    if (mulligan === 2) {
+      const tooMany = landsIn(hand) > 5;
+      const pick = hand
+        .map((c, i) => [c, i] as const)
+        .filter(([c]) => (tooMany ? c.isLand : !c.isLand))
+        .sort((a, b) => b[0].cmc - a[0].cmc)[0];
+      if (pick) deck.push(...hand.splice(pick[1], 1));
+    }
+  }
+
+  const command = [...commanders];
+  const battlefield: Permanent[] = [];
+  const played = new Set<string>(); // instantâneas e feitiços conjurados
+  const inPlay = (name: string) =>
+    played.has(name) || battlefield.some((p) => p.card.name === name);
+  let damage = 0;
+  let commanderDamage = 0;
+  let engineTurn: number | null = null;
+  let peak = 0;
+  let damageAfterEngine = 0;
+  let turnsAfterEngine = 0;
+
+  for (let turn = 1; turn <= maxTurns; turn++) {
+    // Compra (no multijogador, todos compram no primeiro turno), mais as compras recorrentes.
+    const draws = 1 + battlefield.reduce((n, p) => n + p.card.drawEach, 0);
+    hand.push(...deck.splice(0, draws));
+
+    // Terreno: prefere o que dá uma cor que falta para o que está na mão; desvirado.
+    const available = new Set(battlefield.flatMap((p) => p.card.source?.colors ?? []));
+    const wanted = new Set(
+      [...hand, ...command].flatMap((c) => c.cost.pips.flat()).filter((c) => !available.has(c)),
+    );
+    const landChoice = hand
+      .map((c, i) => [c, i] as const)
+      .filter(([c]) => c.isLand)
+      .sort(
+        ([a], [b]) =>
+          (b.source?.colors.filter((c) => wanted.has(c)).length ?? 0) * 10 -
+          (b.source?.entersTapped ? 1 : 0) -
+          ((a.source?.colors.filter((c) => wanted.has(c)).length ?? 0) * 10 -
+            (a.source?.entersTapped ? 1 : 0)),
+      )[0];
+    if (landChoice) {
+      const [land, index] = landChoice;
+      hand.splice(index, 1);
+      battlefield.push({
+        card: land,
+        sinceTurn: land.source?.entersTapped ? turn + 1 : turn,
+        commander: false,
+      });
+    }
+
+    // Mana do turno: fontes desviradas (criaturas e terrenos virados só no turno seguinte).
+    const pool: string[][] = [];
+    for (const p of battlefield) {
+      if (!p.card.source) continue;
+      const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
+      if (ready) for (let k = 0; k < p.card.source.amount; k++) pool.push(p.card.source.colors);
+    }
+
+    let overrun = 0;
+    let poisonTeam = false;
+    let burn = 0;
+    const cast = (card: Prepared, fromCommand: boolean): boolean => {
+      const used = pay(card.cost, pool);
+      if (!used) return false;
+      for (const i of used.sort((a, b) => b - a)) pool.splice(i, 1);
+      if (fromCommand) command.splice(command.indexOf(card), 1);
+      else hand.splice(hand.indexOf(card), 1);
+      if (card.isPermanent) {
+        battlefield.push({ card, sinceTurn: turn, commander: fromCommand });
+        // Pedras de mana e terrenos entram desvirados; a mana já serve neste turno.
+        if (card.source && !card.isCreature && !card.isLand && !card.source.entersTapped)
+          for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);
+      } else played.add(card.name);
+      if (card.fetchLands) {
+        for (let k = 0; k < card.fetchLands.battlefield + card.fetchLands.hand; k++) {
+          const i = deck.findIndex((c) => c.isLand && !c.source?.entersTapped);
+          if (i < 0) break;
+          const [land] = deck.splice(i, 1);
+          if (k < card.fetchLands.battlefield)
+            battlefield.push({ card: land!, sinceTurn: turn + 1, commander: false });
+          else hand.push(land!);
+        }
+      }
+      hand.push(...deck.splice(0, card.drawOnce));
+      if (card.f.tutor) {
+        // O tutor traz para a mão a peça do motor que falta.
+        const target = missingEngine().find((n) => deck.some((d) => d.name === n));
+        const i = target ? deck.findIndex((d) => d.name === target) : -1;
+        if (i >= 0) hand.push(...deck.splice(i, 1));
+      }
+      burn += card.burn;
+      overrun += card.overrunBonus;
+      poisonTeam ||= card.poisonTeam;
+      return true;
+    };
+
+    const missingEngine = () => [...engine].filter((n) => !inPlay(n));
+    const castGroup = (pick: (c: Prepared) => boolean, order: 1 | -1) => {
+      let progress = true;
+      while (progress) {
+        progress = false;
+        const options = [
+          ...command.filter(pick).map((c) => [c, true] as const),
+          ...hand.filter((c) => !c.isLand && pick(c)).map((c) => [c, false] as const),
+        ].sort((a, b) => (a[0].cmc - b[0].cmc) * order);
+        for (const [card, fromCommand] of options) {
+          if (cast(card, fromCommand)) {
+            progress = true;
+            break;
+          }
+        }
+      }
+    };
+
+    castGroup(
+      (c) => !c.answerOnly && (c.f.ramp || !!c.fetchLands) && (!!c.source || !!c.fetchLands),
+      1,
+    );
+    castGroup((c) => !c.answerOnly && (c.drawOnce > 0 || c.drawEach > 0) && !engine.has(c.name), 1);
+    const engineOrCommander = (c: Prepared) =>
+      (engine.has(c.name) && !inPlay(c.name)) || command.includes(c);
+    castGroup(engineOrCommander, -1);
+    // Tutores: buscam a peça do motor que falta e tentam conjurá-la.
+    castGroup((c) => c.f.tutor && missingEngine().some((n) => deck.some((d) => d.name === n)), 1);
+    castGroup(engineOrCommander, -1);
+    castGroup(
+      (c) =>
+        !c.answerOnly &&
+        (c.isCreature ||
+          c.burn > 0 ||
+          c.f.anthem ||
+          c.f.extraCombat ||
+          c.f.amplifier ||
+          (c.overrunBonus > 0 && battlefield.some((p) => p.card.isCreature))),
+      -1,
+    );
+
+    // Motor pronto?
+    if (engineTurn === null && engine.size && missingEngine().length === 0) engineTurn = turn;
+
+    // Combate.
+    const anthems = battlefield.filter((p) => p.card.f.anthem && !p.card.isCreature).length;
+    const anthemCreatures = battlefield.filter((p) => p.card.f.anthem && p.card.isCreature).length;
+    const anyHaste = battlefield.some((p) => p.card.grantsHaste);
+    const extraCombat = battlefield.some((p) => p.card.f.extraCombat) ? 2 : 1;
+    const amplify = battlefield.some((p) => p.card.f.amplifier) ? 2 : 1;
+    const doubleStrikeGear = battlefield.some(
+      (p) => !p.card.isCreature && p.card.f.doubleStrike && p.card.f.grantsEvasion,
+    );
+    let turnDamage = 0;
+    let biggest = 0;
+    for (const p of battlefield) {
+      if (!p.card.isCreature) continue;
+      if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
+      const base = p.card.f.power ?? 0;
+      if (base <= 0 && overrun === 0 && anthems === 0) continue;
+      const power = Math.max(
+        0,
+        base + anthems + anthemCreatures - (p.card.f.anthem ? 1 : 0) + overrun,
+      );
+      const hits = (p.card.f.doubleStrike ? 2 : 1) * extraCombat;
+      const dealt = power * hits * amplify;
+      const lifeEquivalent = p.card.infect || poisonTeam ? dealt * POISON_PER_LIFE : dealt;
+      turnDamage += lifeEquivalent;
+      biggest = Math.max(biggest, power);
+      if (p.commander) commanderDamage += dealt;
+    }
+    if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
+    turnDamage += burn * amplify;
+    damage += turnDamage;
+    peak = Math.max(peak, turnDamage);
+    if (engineTurn !== null || !engine.size) {
+      damageAfterEngine += turnDamage;
+      turnsAfterEngine++;
+    }
+
+    const comboReady =
+      combo && [...combo.pieces].every((n) => inPlay(n)) && pool.length >= combo.mana;
+    if (comboReady || damage >= LIFE_TOTAL || commanderDamage >= COMMANDER_LETHAL) {
+      return { engineTurn, winTurn: turn, peak, damageAfterEngine, turnsAfterEngine };
+    }
+  }
+  return { engineTurn, winTurn: null, peak, damageAfterEngine, turnsAfterEngine };
+}
+
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor((sorted.length - 1) / 2)]!;
+};
+
+/** Simula `games` partidas solo do deck e resume os resultados. */
+export function simulateGoldfish(
+  deck: GoldfishDeck,
+  options: GoldfishOptions = {},
+): GoldfishResult {
+  const { games = 2000, seed = 1, maxTurns = 15 } = options;
+  const identity = [...(deck.colorIdentity ?? [])];
+  const cache = new Map<string, Prepared>();
+  const prep = (c: SimCardInput) => {
+    let p = cache.get(c.name);
+    if (!p) cache.set(c.name, (p = prepare(c, identity)));
+    return p;
+  };
+  const commanders = deck.commanders.map(prep);
+  const library = deck.library.map(prep);
+  const engine = new Set(deck.engine);
+  const combo = deck.winCombo
+    ? { pieces: new Set(deck.winCombo.pieces), mana: deck.winCombo.mana ?? 0 }
+    : null;
+  const random = rng(seed);
+
+  const outcomes: GameOutcome[] = [];
+  for (let g = 0; g < games; g++)
+    outcomes.push(playGame(commanders, library, engine, combo, random, maxTurns));
+
+  const never = maxTurns + 1;
+  const engineMedian = median(outcomes.map((o) => o.engineTurn ?? never));
+  const goldMedian = median(outcomes.map((o) => o.winTurn ?? never));
+  const afterTurns = outcomes.reduce((n, o) => n + o.turnsAfterEngine, 0);
+  const winsByTurn = Array.from(
+    { length: maxTurns },
+    (_, t) => outcomes.filter((o) => o.winTurn !== null && o.winTurn <= t + 1).length / games,
+  );
+  return {
+    games,
+    engineTurn: engineMedian > maxTurns ? null : engineMedian,
+    goldTurn: goldMedian > maxTurns ? null : goldMedian,
+    peakDamage: median(outcomes.map((o) => o.peak)),
+    damagePerTurn: afterTurns
+      ? outcomes.reduce((n, o) => n + o.damageAfterEngine, 0) / afterTurns
+      : 0,
+    engineByTurn6:
+      outcomes.filter((o) => o.engineTurn !== null && o.engineTurn <= 6).length / games,
+    winsByTurn,
+  };
+}
