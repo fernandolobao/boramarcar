@@ -222,6 +222,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
   },
   {
+    date: '2026-12-02',
+    pt: 'Mesa de testes: as explicações de termos mostram os símbolos (como o de virar) em vez de códigos como {T}.',
+    en: 'Playtest table: term explanations now show symbols (like tap) instead of codes like {T}.',
+  },
+  {
     date: '2026-11-26',
     pt: 'Mesa de testes: jogue turnos de mentira com o seu deck (mão inicial, terrenos, mana disponível, fichas e desfazer) para ver se ele gira bem. Fica em "Opções do deck" → "Testar o deck".',
     en: 'Playtest table: play fake turns with your deck (opening hand, lands, available mana, tokens and undo) to see if it runs well. It’s in "Deck options" → "Playtest the deck".',
@@ -495,11 +500,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-19',
     pt: 'Trocar de página ficou mais responsivo: o item do menu reage na hora do toque e a página nova mostra onde o conteúdo vai aparecer enquanto carrega.',
     en: 'Switching pages feels faster: the menu item reacts right when you tap it, and the new page shows where content will appear while it loads.',
-  },
-  {
-    date: '2026-12-02',
-    pt: 'Mesa de testes: as explicações de termos mostram os símbolos (como o de virar) em vez de códigos como {T}.',
-    en: 'Playtest table: term explanations now show symbols (like tap) instead of codes like {T}.',
   },
 ];
 
