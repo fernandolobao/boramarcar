@@ -167,7 +167,11 @@ export async function TournamentLive({
                   {tableMode && canReport && tableModeEligible(tour, table) && (
                     <div className="space-y-1">
                       <Link
-                        href={`/mesa/${tour.eventId}?torneio=${tour.id}&mesa=${table.id}`}
+                        href={
+                          tour.eventId
+                            ? `/mesa/${tour.eventId}?torneio=${tour.id}&mesa=${table.id}`
+                            : `/torneio/${tour.id}/mesa/${table.id}`
+                        }
                         className="btn-primary"
                       >
                         <Icon name="table" />
