@@ -956,6 +956,25 @@ export function createApiClient(options: ApiClientOptions) {
           z.unknown(),
           result,
         ),
+      /** Telão (9.6): vida, veneno, dano de comandante, comandantes e quem saiu, por inscrição. */
+      live: (
+        id: string,
+        tableId: string,
+        seats: {
+          entrantId: string;
+          life: number;
+          poison: number;
+          commanderDamage: number;
+          commanders: string[];
+          out: 'conceded' | 'defeated' | null;
+        }[],
+      ) =>
+        request(
+          'PUT',
+          `/tournaments/${encodeURIComponent(id)}/tables/${encodeURIComponent(tableId)}/live`,
+          z.unknown(),
+          { seats },
+        ),
       remove: (id: string) =>
         request('DELETE', `/tournaments/${encodeURIComponent(id)}`, z.unknown()),
     },

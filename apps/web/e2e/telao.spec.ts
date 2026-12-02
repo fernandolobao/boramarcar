@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { AUTH_STATE } from './support/global-setup';
 import { E2E_IDS } from './support/seed';
 
 /** Telão do torneio (9.6): público, para projetar no evento. */
@@ -40,5 +41,48 @@ test.describe('telão do torneio', () => {
     // Pausado: a mesa não troca.
     await page.waitForTimeout(9000);
     await expect(page.getByRole('region', { name: shown! })).toBeVisible();
+  });
+});
+
+test.describe('telão ao vivo (etapa 2)', () => {
+  test.use({ storageState: AUTH_STATE });
+
+  test('a mesa manda a vida pelo modo mesa e o telão mostra', async ({ page }) => {
+    test.skip(test.info().project.name !== 'chromium', 'muda dados: só no desktop');
+    const res = await page.request.put(
+      `/api/v1/tournaments/${E2E_IDS.tournament}/tables/e2e-table-1/live`,
+      {
+        data: {
+          seats: [
+            {
+              entrantId: 'e2e-entrant-1',
+              life: 17,
+              poison: 3,
+              commanderDamage: 0,
+              commanders: [],
+              out: null,
+            },
+            {
+              entrantId: 'e2e-entrant-2',
+              life: 9,
+              poison: 0,
+              commanderDamage: 0,
+              commanders: [],
+              out: 'conceded',
+            },
+          ],
+        },
+      },
+    );
+    expect(res.ok()).toBe(true);
+    const { saved } = (await res.json()) as { saved: boolean };
+    test.skip(!saved, 'outro teste já registrou o resultado da mesa 1');
+
+    await page.goto(`/torneio/${E2E_IDS.tournament}/telao`);
+    await page.getByRole('button', { name: 'Pausar a troca de mesas' }).click();
+    const featured = page.getByRole('region', { name: 'Mesa 1' });
+    await expect(featured).toContainText('Vida: 17');
+    await expect(featured).toContainText('Veneno: 3');
+    await expect(featured).toContainText('Concedeu');
   });
 });

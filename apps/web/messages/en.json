@@ -2716,7 +2716,12 @@
       "noTables": "No tables in this round.",
       "player": "Player",
       "record": "W-D-L",
-      "points": "Pts"
+      "points": "Pts",
+      "life": "Life",
+      "poison": "Poison",
+      "commanderDamage": "Highest commander damage",
+      "conceded": "Conceded",
+      "defeated": "Out"
     }
   },
   "stores": {

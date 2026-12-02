@@ -645,6 +645,30 @@ describe('cliente da API', () => {
     );
   });
 
+  it('telão: a mesa do torneio manda os números com PUT em /tables/<mesa>/live', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(json({ saved: true }));
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const seats = [
+      {
+        entrantId: 'e1',
+        life: 31,
+        poison: 2,
+        commanderDamage: 9,
+        commanders: ['Omnath'],
+        out: null,
+      },
+    ];
+    await api.tournaments.live('t1', 'tb1', seats);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/tournaments/t1/tables/tb1/live',
+    );
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ method: 'PUT' });
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toEqual({ seats });
+  });
+
   it('foto do perfil e logo da loja: multipart (PUT), sem Content-Type JSON; remover com DELETE', async () => {
     const fetchMock = vi
       .fn()

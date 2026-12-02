@@ -1,6 +1,6 @@
 import { isGameFormat } from '@boramarcar/core';
 import { screenOrder, tableWinners } from '@boramarcar/core/tournaments';
-import { getPublicTournament } from '@boramarcar/db';
+import { getPublicTournament, getTableLive } from '@boramarcar/db';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * Telão do torneio (9.6): a página pública do torneio em formato de tela projetada no evento
  * (loja ou grupo). Mesmos dados e a mesma regra de nomes da página pública (só o primeiro nome).
- * Atualiza sozinha a cada 10 segundos enquanto o torneio roda.
+ * Atualiza sozinha a cada 5 segundos enquanto o torneio roda (vida das mesas ao vivo).
  */
 export default async function TournamentScreenPage({ params }: Props) {
   const { id } = await params;
@@ -35,7 +35,27 @@ export default async function TournamentScreenPage({ params }: Props) {
   const tour = view.tournament;
   const running = tour.status === 'running';
   const nameOf = new Map(view.entrants.map((e) => [e.id, e.name]));
-  const seat = (eid: string) => ({ id: eid, name: nameOf.get(eid) ?? '—' });
+  // Etapa 2: números que o modo mesa de cada mesa mandou (vida, veneno, comandante).
+  const live = running ? await getTableLive(getDb(), tour.id) : new Map<string, never[]>();
+  const seatsOf = (tableId: string, entrants: string[]) => {
+    const numbers = new Map((live.get(tableId) ?? []).map((n) => [n.entrantId, n]));
+    return entrants.map((eid) => {
+      const n = numbers.get(eid);
+      return {
+        id: eid,
+        name: nameOf.get(eid) ?? '—',
+        ...(n && {
+          live: {
+            life: n.life,
+            poison: n.poison,
+            commanderDamage: n.commanderDamage,
+            commanders: n.commanders,
+            out: n.out,
+          },
+        }),
+      };
+    });
+  };
 
   const roundLabel = (r: (typeof view.rounds)[number]) =>
     r.stageName ? t(`stage.${r.stageName as 'final'}`) : t('round', { number: r.number });
@@ -45,7 +65,7 @@ export default async function TournamentScreenPage({ params }: Props) {
     tables: r.tables.map((table): ScreenTableView => ({
       id: table.id,
       number: table.number,
-      seats: table.entrants.map(seat),
+      seats: seatsOf(table.id, table.entrants),
       winners: tableWinners(table, tour.table),
       reported: table.reported,
     })),
@@ -70,7 +90,7 @@ export default async function TournamentScreenPage({ params }: Props) {
 
   return (
     <>
-      {running && <AutoRefresh seconds={10} />}
+      {running && <AutoRefresh seconds={5} />}
       <TournamentScreen
         name={tour.name}
         subtitle={`${tf(isGameFormat(tour.format) ? tour.format : 'other')} · ${t('entrantsCount', { count: view.entrants.length })}`}

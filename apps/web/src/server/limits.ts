@@ -19,6 +19,8 @@ export const RATE_LIMITS = {
   analysis: { limit: 20, windowMs: 10 * MINUTE },
   /** Buscas pequenas: autocompletar, edições, alternativas, endereços, adicionar carta. */
   search: { limit: 120, windowMs: MINUTE },
+  /** Modo mesa do torneio mandando a vida ao telão (uma vez a cada mudança, com espera). */
+  tableLive: { limit: 240, windowMs: MINUTE },
   /** Leitura de carta pela câmera: cada leitura faz algumas buscas no Scryfall. */
   scan: { limit: 40, windowMs: MINUTE },
   /** Entrar por convite: também impede tentar códigos no chute. */

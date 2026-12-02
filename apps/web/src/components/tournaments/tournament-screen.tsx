@@ -7,6 +7,14 @@ import { Icon } from '../icons';
 export interface ScreenSeat {
   id: string;
   name: string;
+  /** Números do modo mesa (etapa 2): só quando a mesa mandou e ainda está em jogo. */
+  live?: {
+    life: number;
+    poison: number;
+    commanderDamage: number;
+    commanders: string[];
+    out: 'conceded' | 'defeated' | null;
+  };
 }
 
 export interface ScreenTableView {
@@ -205,6 +213,14 @@ export function TournamentScreen(props: TournamentScreenProps) {
                                   } ${lost ? 'text-fg-muted line-through' : ''}`}
                                 >
                                   <span className="truncate">{seat.name}</span>
+                                  {seat.live && !table.reported && (
+                                    <span
+                                      className={`shrink-0 tabular-nums ${seat.live.out ? 'text-fg-muted line-through' : 'font-semibold'}`}
+                                    >
+                                      <span className="sr-only">{t('life')}: </span>
+                                      {seat.live.life}
+                                    </span>
+                                  )}
                                   {won && (
                                     <>
                                       <Icon name="winner" className="size-4 shrink-0" />
@@ -296,15 +312,55 @@ export function TournamentScreen(props: TournamentScreenProps) {
               >
                 {shown.seats.map((seat) => {
                   const won = shown.winners.includes(seat.id);
-                  const lost = shown.reported && !won && shown.winners.length > 0;
+                  const live = shown.reported ? undefined : seat.live;
+                  const lost =
+                    (shown.reported && !won && shown.winners.length > 0) || Boolean(live?.out);
                   return (
                     <li
                       key={seat.id}
-                      className={`flex min-h-28 flex-col justify-between rounded-2xl border-2 p-4 ${
+                      className={`flex min-h-28 flex-col justify-between gap-2 rounded-2xl border-2 p-4 ${
                         won ? 'border-accent bg-accent/15' : 'border-line bg-surface-muted'
                       } ${lost ? 'opacity-50' : ''}`}
                     >
-                      <span className="text-xl font-bold break-words lg:text-2xl">{seat.name}</span>
+                      <span className="min-w-0">
+                        <span className="block text-xl font-bold break-words lg:text-2xl">
+                          {seat.name}
+                        </span>
+                        {live && live.commanders.length > 0 && (
+                          <span className="block truncate text-sm text-fg-muted lg:text-base">
+                            {live.commanders.join(' & ')}
+                          </span>
+                        )}
+                      </span>
+                      {live && (
+                        <span className="flex flex-wrap items-end justify-between gap-2">
+                          <span className="font-display text-6xl leading-none font-bold tabular-nums lg:text-8xl">
+                            <span className="sr-only">{t('life')}: </span>
+                            {live.life}
+                          </span>
+                          <span className="flex flex-wrap gap-2 text-sm font-semibold tabular-nums">
+                            {live.poison > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-surface px-2 py-1">
+                                <Icon name="poison" className="size-4" />
+                                <span className="sr-only">{t('poison')}: </span>
+                                {live.poison}
+                              </span>
+                            )}
+                            {live.commanderDamage > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-lg bg-surface px-2 py-1">
+                                <span aria-hidden="true">⚔</span>
+                                <span className="sr-only">{t('commanderDamage')}: </span>
+                                {live.commanderDamage}
+                              </span>
+                            )}
+                            {live.out && (
+                              <span className="rounded-lg bg-surface px-2 py-1">
+                                {t(live.out === 'conceded' ? 'conceded' : 'defeated')}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      )}
                       {won && (
                         <span className="mt-2 inline-flex items-center gap-2 text-lg font-bold text-accent-text">
                           <Icon name="winner" className="size-5" />

@@ -330,6 +330,13 @@
       "when": 1795712021214,
       "tag": "0046_wise_shadowcat",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796227049349,
+      "tag": "0047_purple_vapor",
+      "breakpoints": true
     }
   ]
 }
