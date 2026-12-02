@@ -191,7 +191,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Consistência: tutor que busca uma carta (não terreno básico).
   const tutor =
     (role('tutor') || tag('tutor-creature') || /search your library for an? /.test(text)) &&
-    !/basic land/.test(text) &&
+    // Buscar terreno (básico, fetchland "Forest or Island card"…) é ramp/correção, não tutor.
+    !/search your library for[^.]*\b(land|forest|island|swamp|mountain|plains)\b/.test(text) &&
     /search your library for/.test(text);
 
   return {

@@ -22,8 +22,15 @@ export interface GoldfishDeck {
   library: readonly SimCardInput[];
   /** Nomes das peças do motor (precisam estar todas em jogo). Vazio: sem motor. */
   engine: readonly string[];
+  /** `all` (padrão): todas as peças; `any`: basta uma (rota de vitória com várias cartas). */
+  engineMode?: 'all' | 'any';
   /** Combo que vence: com as peças em jogo e a mana para ativar, vence no turno. */
   winCombo?: { pieces: readonly string[]; mana?: number } | null;
+  /**
+   * Vários conjuntos de peças (ex.: os combos de um deck de cEDH): o motor fica pronto com
+   * qualquer um completo, e cada um vence quando completo. Vale no lugar de `engine`/`winCombo`.
+   */
+  engineSets?: readonly (readonly string[])[];
   /** Cores do deck (terrenos sem `producedMana`, como fetchlands, geram estas). */
   colorIdentity?: readonly string[];
 }
@@ -122,7 +129,8 @@ const toNumber = (s: string) => WORD_NUMBERS[s] ?? Number(s);
 
 function prepare(card: SimCardInput, identity: string[]): Prepared {
   const f = cardFeatures(card);
-  const text = (card.oracleText ?? '').toLowerCase();
+  // Sem o lembrete entre parênteses (o do Tesouro fala em "{T}, Sacrifice…: Add").
+  const text = (card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
   const type = card.typeLine.toLowerCase().split('//')[0]!;
   const isLand = type.includes('land');
   const isCreature = type.includes('creature');
@@ -242,7 +250,8 @@ function playGame(
   commanders: Prepared[],
   library: Prepared[],
   engine: Set<string>,
-  combo: { pieces: Set<string>; mana: number } | null,
+  sets: string[][],
+  combos: { pieces: string[]; mana: number }[],
   random: () => number,
   maxTurns: number,
 ): GameOutcome {
@@ -362,7 +371,16 @@ function playGame(
       return true;
     };
 
-    const missingEngine = () => [...engine].filter((n) => !inPlay(n));
+    const missingEngine = () => {
+      // O conjunto mais perto de completo (vazio: algum está completo).
+      let best: string[] | null = null;
+      for (const set of sets) {
+        const missing = set.filter((n) => !inPlay(n));
+        if (!best || missing.length < best.length) best = missing;
+        if (!missing.length) break;
+      }
+      return best ?? [];
+    };
     const castGroup = (pick: (c: Prepared) => boolean, order: 1 | -1) => {
       let progress = true;
       while (progress) {
@@ -385,6 +403,7 @@ function playGame(
       1,
     );
     castGroup((c) => !c.answerOnly && (c.drawOnce > 0 || c.drawEach > 0) && !engine.has(c.name), 1);
+    // Peças de qualquer conjunto do motor (as de outros combos também adiantam), e o comandante.
     const engineOrCommander = (c: Prepared) =>
       (engine.has(c.name) && !inPlay(c.name)) || command.includes(c);
     castGroup(engineOrCommander, -1);
@@ -402,9 +421,11 @@ function playGame(
           (c.overrunBonus > 0 && battlefield.some((p) => p.card.isCreature))),
       -1,
     );
+    // Sem oponentes, o resto das permanentes também entra (artefatos, encantamentos…).
+    castGroup((c) => !c.answerOnly && c.isPermanent, -1);
 
     // Motor pronto?
-    if (engineTurn === null && engine.size && missingEngine().length === 0) engineTurn = turn;
+    if (engineTurn === null && sets.length && missingEngine().length === 0) engineTurn = turn;
 
     // Combate.
     const anthems = battlefield.filter((p) => p.card.f.anthem && !p.card.isCreature).length;
@@ -437,13 +458,14 @@ function playGame(
     turnDamage += burn * amplify;
     damage += turnDamage;
     peak = Math.max(peak, turnDamage);
-    if (engineTurn !== null || !engine.size) {
+    if (engineTurn !== null || !sets.length) {
       damageAfterEngine += turnDamage;
       turnsAfterEngine++;
     }
 
-    const comboReady =
-      combo && [...combo.pieces].every((n) => inPlay(n)) && pool.length >= combo.mana;
+    const comboReady = combos.some(
+      (combo) => combo.pieces.every((n) => inPlay(n)) && pool.length >= combo.mana,
+    );
     if (comboReady || damage >= LIFE_TOTAL || commanderDamage >= COMMANDER_LETHAL) {
       return { engineTurn, winTurn: turn, peak, damageAfterEngine, turnsAfterEngine };
     }
@@ -471,15 +493,24 @@ export function simulateGoldfish(
   };
   const commanders = deck.commanders.map(prep);
   const library = deck.library.map(prep);
-  const engine = new Set(deck.engine);
-  const combo = deck.winCombo
-    ? { pieces: new Set(deck.winCombo.pieces), mana: deck.winCombo.mana ?? 0 }
-    : null;
+  const sets: string[][] = deck.engineSets?.length
+    ? deck.engineSets.map((set) => [...set])
+    : !deck.engine.length
+      ? []
+      : deck.engineMode === 'any'
+        ? deck.engine.map((n) => [n])
+        : [[...deck.engine]];
+  const engine = new Set(sets.flat());
+  const combos = deck.engineSets?.length
+    ? sets.map((pieces) => ({ pieces, mana: deck.winCombo?.mana ?? 0 }))
+    : deck.winCombo
+      ? [{ pieces: [...deck.winCombo.pieces], mana: deck.winCombo.mana ?? 0 }]
+      : [];
   const random = rng(seed);
 
   const outcomes: GameOutcome[] = [];
   for (let g = 0; g < games; g++)
-    outcomes.push(playGame(commanders, library, engine, combo, random, maxTurns));
+    outcomes.push(playGame(commanders, library, engine, sets, combos, random, maxTurns));
 
   const never = maxTurns + 1;
   const engineMedian = median(outcomes.map((o) => o.engineTurn ?? never));
