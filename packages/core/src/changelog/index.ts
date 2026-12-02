@@ -454,6 +454,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'O site não "treme" mais ao trocar de seção pelo menu: os itens e o conteúdo ficam no lugar.',
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Mesa de testes: a "Carta em destaque" é sempre a carta sob o mouse (também depois de um mulligan), e só há um "Voltar".',
+    en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */

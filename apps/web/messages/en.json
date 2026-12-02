@@ -3037,7 +3037,6 @@
   "playtest": {
     "title": "Playtest table",
     "intro": "Play fake turns with {deck} to see the deck in action. There are no automatic rules: you move the cards as you would at the table. Nothing is saved.",
-    "back": "Back to {deck}",
     "open": "Playtest the deck",
     "bar": "Turn, life and mana",
     "openingHand": "Opening hand",
