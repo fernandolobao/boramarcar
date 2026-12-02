@@ -454,6 +454,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'O site não "treme" mais ao trocar de seção pelo menu: os itens e o conteúdo ficam no lugar.',
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Encontros que já acabaram não aparecem mais como "Acontecendo agora" na lista de anteriores.',
+    en: 'Game nights that are over no longer show "Happening now" in the past list.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
