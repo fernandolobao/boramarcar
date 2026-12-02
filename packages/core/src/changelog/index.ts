@@ -481,6 +481,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
+    en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
     en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',
   },

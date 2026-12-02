@@ -22,17 +22,17 @@ afterEach(() => {
 });
 
 describe('dica com botão de informação', () => {
-  it('na primeira vez aparece aberta; "Entendi" grava, fecha e o foco vai para o ⓘ', async () => {
+  it('nova: fechada (não cobre a tela), o ⓘ avisa; "Entendi" grava, fecha e o foco vai para o ⓘ', async () => {
     const fetchMock = vi.fn(async () => Response.json({ flag: 'tip-collection' }));
     vi.stubGlobal('fetch', fetchMock);
     renderIt(false);
-    const toggle = screen.getByRole('button', { name: 'Dica sobre esta tela' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const toggle = screen.getByRole('button', { name: 'Dica sobre esta tela (nova)' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Dica' })).toBeNull();
+    fireEvent.click(toggle);
     expect(screen.getByRole('region', { name: 'Dica' })).toHaveTextContent(
       'As cartas dos seus decks entram sozinhas',
     );
-    // Não rouba o foco ao aparecer.
-    expect(document.activeElement).toBe(document.body);
     fireEvent.click(screen.getByRole('button', { name: 'Entendi, dispensar a dica' }));
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Dica' })).toBeNull());
     expect(fetchMock).toHaveBeenCalledWith(
@@ -41,6 +41,8 @@ describe('dica com botão de informação', () => {
     );
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(document.activeElement).toBe(toggle);
+    // Vista: o ⓘ volta ao nome normal, sem o aviso de nova.
+    expect(toggle).toHaveAccessibleName('Dica sobre esta tela');
   });
 
   it('já dispensada: só o ⓘ, que abre e fecha a dica sem gravar de novo', () => {
