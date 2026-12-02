@@ -3,6 +3,9 @@
 **Meta:** WCAG 2.2 nível AA em toda a interface, nos temas claro e escuro, em desktop e mobile.
 As regras de trabalho estão no [CLAUDE.md](../CLAUDE.md#acessibilidade-e-usabilidade-obrigatório).
 
+> **A partir de 02/12/2026, as notas de cada mudança ficam em [docs/acessibilidade/](acessibilidade/),
+> um arquivo por mudança** (`AAAA-MM-DD-assunto.md`). Abaixo, as regras gerais e o histórico anterior.
+
 ## Como é garantida
 
 | Camada      | Ferramenta                                                                                                 | Onde                                      |

@@ -1,10 +1,8 @@
 import type { Metadata } from 'next';
 import { isDomainError, isGameFormat, startingLifeFor, type PlaytestLine } from '@boramarcar/core';
 import { getDeck } from '@boramarcar/db';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { Icon } from '@/components/icons';
 import { PlaytestTable } from '@/components/playtest/playtest-table';
 import { isAdmin } from '@/server/admin';
 import { requireUser } from '@/server/current-user';
@@ -58,13 +56,6 @@ export default async function PlaytestPage({ params }: Props) {
   const format = isGameFormat(deck.format) ? deck.format : 'commander';
   return (
     <>
-      <Link
-        href={`/decks/${id}`}
-        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-link"
-      >
-        <Icon name="back" />
-        {t('back', { deck: deck.name })}
-      </Link>
       <div>
         <h1 className="page-title">{t('title')}</h1>
         <p className="muted max-w-2xl">{t('intro', { deck: deck.name })}</p>
