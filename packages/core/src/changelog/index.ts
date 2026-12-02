@@ -459,6 +459,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'Encontros que já acabaram não aparecem mais como "Acontecendo agora" na lista de anteriores.',
     en: 'Game nights that are over no longer show "Happening now" in the past list.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'O rodapé agora é o mesmo em todo o site, com todos os links (inclusive na Ajuda, que também mostra o contato).',
+    en: 'The footer is now the same across the site, with every link (including on Help, which also shows the contact).',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
