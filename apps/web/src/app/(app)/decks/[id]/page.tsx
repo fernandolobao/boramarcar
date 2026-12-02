@@ -49,7 +49,8 @@ import { ColorIdentity } from '@/components/deck-visual';
 import { runAfterResponse } from '@/server/background';
 import { isAdmin } from '@/server/admin';
 import { requireUser } from '@/server/current-user';
-import { canScanCards } from '@/server/features';
+import { canScanCards, canSeeArcana } from '@/server/features';
+import { ArcanaBracket } from '@/components/arcana-bracket';
 import { TitleWithTip } from '@/components/tip';
 import { refreshDeckAnalysis } from '@/server/deck-analysis';
 import { getUsdBrlRate } from '@/server/exchange-rate';
@@ -154,6 +155,8 @@ export default async function DeckPage({ params, searchParams }: Props) {
   const rate = price.total > 0 ? await getUsdBrlRate() : null;
   const background = artCropUrl(hero?.card?.imageUri);
   const profile = deckFormatProfile(format);
+  // Bracket Arcana: só Commander e só quem tem a flag `arcana-bracket` (lista de e-mails).
+  const showArcana = Boolean(profile.brackets) && (await canSeeArcana(user));
   const comparison = analysis.commanders.length
     ? await compareWithCommanderDecks(getDb(), {
         deckId: deck.id,
@@ -489,6 +492,15 @@ export default async function DeckPage({ params, searchParams }: Props) {
                           )}
                         </div>
                       ),
+                    },
+                  ]
+                : []),
+              ...(showArcana
+                ? [
+                    {
+                      id: 'arcana',
+                      title: t('arcana.tab'),
+                      content: <ArcanaBracket deckId={deck.id} />,
                     },
                   ]
                 : []),

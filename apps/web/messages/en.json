@@ -673,7 +673,90 @@
       },
       "firstVersion": "{count, plural, =1 {Starting list with 1 card.} other {Starting list with # cards.}}"
     },
-    "printFoilPrice": "foil"
+    "printFoilPrice": "foil",
+    "arcana": {
+      "tab": "Arcana Bracket",
+      "intro": "Complements the official bracket: six scores from 1 to 10 on how the deck plays and what it is like to play against it. It is an estimate from the list (it reads the card text and simulates games with no opponents); open each score to see where it came from.",
+      "loading": "Calculating the Arcana Bracket… the first time can take a few seconds.",
+      "loadError": "Could not calculate the Arcana Bracket.",
+      "retry": "Try again",
+      "hexagonLabel": "Hexagon with the six Arcana Bracket scores",
+      "axes": {
+        "speed": {
+          "name": "Speed",
+          "hint": "when the plan happens"
+        },
+        "power": {
+          "name": "Power",
+          "hint": "how big the hits are and whether they land"
+        },
+        "interaction": {
+          "name": "Interaction",
+          "hint": "how much the deck answers"
+        },
+        "protection": {
+          "name": "Protection",
+          "hint": "of the engine and the life total"
+        },
+        "resilience": {
+          "name": "Resilience",
+          "hint": "how hard it is to shut the plan down"
+        },
+        "consistency": {
+          "name": "Consistency",
+          "hint": "how often the plan happens"
+        }
+      },
+      "scoreOf": "{score} out of 10",
+      "howTitle": "How we got here",
+      "weight": "worth {score} of the top score, weight {weight}",
+      "more": "and {count} more",
+      "never": "does not happen by turn 15",
+      "turn": "turn {turn}",
+      "damage": "{value} damage",
+      "indicators": {
+        "engineTurn": "Engine ready (simulation median)",
+        "goldTurn": "Win without interaction, the goldfish turn (median)",
+        "fastMana": "Fast mana (cost 0 or 1)",
+        "burst": "Burst: the most damage in a turn",
+        "reach": "Reach: the kind of damage, from easiest to hardest to block",
+        "pressure": "Pressure: average damage per turn after the engine",
+        "answers": {
+          "creature": "Answers to creatures",
+          "wide": "Answers to a wide board",
+          "artifact": "Answers to artifacts",
+          "enchantment": "Answers to enchantments",
+          "stack": "Answers on the stack or in hand"
+        },
+        "covered": "Threat types well covered (of 5)",
+        "engineGuards": "Engine protection",
+        "lifeDefense": "Life defense (blockers, lifegain, fogs, attack taxes)",
+        "winRoutes": "Distinct win routes",
+        "commanderDependence": "How much the engine depends on the commander",
+        "redundancy": "Redundancy (recursion and other combos)",
+        "locks": "Locks",
+        "engineByTurn6": "Chance of the engine being ready by turn 6",
+        "drawAndTutors": "Draw and tutors",
+        "openingHand": "Opening hand with 2 to 5 mana sources"
+      },
+      "engineTitle": "Deck engine",
+      "engineSource": {
+        "owner": "Chosen by you.",
+        "combo": "{count, plural, one {Decisive combo from Commander Spellbook.} other {Decisive combos from Commander Spellbook: there are # in the deck and any complete one counts (shown: the one with fewest pieces).}}",
+        "commander": "The commander is the centerpiece.",
+        "route": "The win route: any one of these cards in play.",
+        "none": "We found no engine in this deck."
+      },
+      "simulation": "In {games} simulated games: {engineReady, select, yes {engine ready on turn {engine}} other {the engine is not ready by turn 15}}; {goldReady, select, yes {win without interaction on turn {gold}} other {no win without interaction by turn 15}} (medians).",
+      "engineEdit": "Adjust engine",
+      "engineEditTitle": "Engine pieces",
+      "engineEditHint": "Mark the cards that need to be in play for the deck's plan to happen. The scores will use your choice.",
+      "engineFilter": "Filter cards",
+      "engineChosen": "{count, plural, =0 {No cards chosen} one {# card chosen} other {# cards chosen}}",
+      "engineSave": "Save engine",
+      "engineAuto": "Back to automatic",
+      "cancel": "Cancel"
+    }
   },
   "analysis": {
     "title": "Analysis",

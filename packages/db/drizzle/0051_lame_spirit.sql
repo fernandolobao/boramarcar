@@ -1,0 +1,1 @@
+ALTER TABLE "decks" ADD COLUMN "arcana_engine" text[];

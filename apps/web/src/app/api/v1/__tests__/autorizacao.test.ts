@@ -48,6 +48,7 @@ const r = {
   alternatives: await import('../decks/[deckId]/alternatives/route'),
   comparison: await import('../decks/[deckId]/comparison/route'),
   analysis: await import('../decks/[deckId]/analysis/route'),
+  arcana: await import('../decks/[deckId]/arcana/route'),
   deckVersions: await import('../decks/[deckId]/versions/route'),
   deckRestore: await import('../decks/[deckId]/versions/[versionId]/restore/route'),
   deckCard: await import('../decks/[deckId]/cards/[cardId]/route'),
@@ -188,6 +189,8 @@ const deck = (name: string): ImportedDeck => ({
 });
 
 beforeAll(async () => {
+  // Bracket Arcana liberado para todos aqui: a matriz confere a autorização, não a flag.
+  process.env.FLAG_ARCANA_EMAILS = '*';
   const testDb = await createTestDb();
   const db = testDb.db;
   testState.db = db;
@@ -405,6 +408,14 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
   ],
   [`comparação (${key})`, r.comparison.GET as Handler, 'GET', () => ({ deckId: ids[key]! })],
   [`análise (${key})`, r.analysis.POST as Handler, 'POST', () => ({ deckId: ids[key]! })],
+  [`Bracket Arcana (${key})`, r.arcana.GET as Handler, 'GET', () => ({ deckId: ids[key]! })],
+  [
+    `motor do Bracket Arcana (${key})`,
+    r.arcana.PUT as Handler,
+    'PUT',
+    () => ({ deckId: ids[key]! }),
+    { cards: null },
+  ],
   [`histórico (${key})`, r.deckVersions.GET as Handler, 'GET', () => ({ deckId: ids[key]! })],
   [
     `voltar versão (${key})`,
@@ -947,6 +958,14 @@ const outsiderCases: Case[] = [
 
 /** O que só a dona (ou admin) pode fazer, visto por um membro comum do mesmo grupo (Bia). */
 const memberCases: Case[] = [
+  // O membro vê o deck do grupo, mas só a dona ajusta o motor do Bracket Arcana.
+  [
+    'motor do Bracket Arcana do deck de outra pessoa',
+    r.arcana.PUT as Handler,
+    'PUT',
+    () => ({ deckId: ids.groupDeck! }),
+    { cards: null },
+  ],
   // Quem é do grupo, mas não está na partida: não retoma, não mexe no contador, não encerra.
   ...(['GET', 'PUT', 'DELETE'] as const).map((method): Case => [
     `${method} partida em andamento de outros`,
