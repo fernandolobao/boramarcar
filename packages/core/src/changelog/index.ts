@@ -454,6 +454,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'O site não "treme" mais ao trocar de seção pelo menu: os itens e o conteúdo ficam no lugar.',
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
+    en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */

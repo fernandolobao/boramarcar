@@ -913,3 +913,9 @@ sem rolagem horizontal em 320px.
 ## Menu sem tremer (27/11/2026)
 
 - Cada item do menu principal reserva a largura do texto em negrito com uma cópia invisível do rótulo (`aria-hidden`, então o leitor de tela lê o nome uma vez só); o ponto de carregamento fica sobreposto. O espaço da barra de rolagem fica sempre reservado (`scrollbar-gutter: stable`). Menos movimento inesperado na tela (WCAG 2.3.3, boa prática), sem mudar foco nem ordem.
+
+## Dicas flutuantes (02/12/2026)
+
+- Componente `HelpPopover` (`components/ds/help-popover.tsx`, popover do React Aria preso ao botão): as dicas ficam por cima do conteúdo em vez de empurrar a página.
+- "?" dos termos da mesa de testes: `DialogTrigger` + `Dialog` com o nome do termo; Esc ou clique fora fecham e o foco volta ao "?" (E2E confere o foco e que a mesa não se mexe).
+- ⓘ dos títulos (`TitleWithTip`): popover não modal, para a dica da primeira visita aparecer sem roubar o foco; continua uma região "Dica" com `aria-controls` no botão. Fechar por Esc devolve o foco ao ⓘ; fechar porque a página rolou não mexe no foco.

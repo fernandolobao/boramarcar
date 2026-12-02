@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { api } from '@/lib/api';
+import { HelpPopover } from './ds/help-popover';
 import { Icon } from './icons';
 import { FormError, useApiAction } from './use-api-action';
 
@@ -27,6 +28,7 @@ export function TitleWithTip({
   const panelId = useId();
   const labelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(!dismissed);
   const [saved, setSaved] = useState(dismissed);
   const { run, error, pending } = useApiAction();
@@ -37,7 +39,7 @@ export function TitleWithTip({
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">{children}</div>
         <button
@@ -53,11 +55,27 @@ export function TitleWithTip({
           <Icon name="info" className="size-5" />
         </button>
       </div>
-      {open && (
+      {/* Flutua sob o ⓘ, por cima da tela (não empurra o conteúdo). Não modal: na primeira visita
+          aparece sem roubar o foco; Esc, "Entendi" ou o ⓘ fecham. */}
+      <HelpPopover
+        triggerRef={toggleRef}
+        isOpen={open}
+        // Fechou sozinho (Esc, rolagem da página): o foco só volta ao ⓘ se estava na dica; senão
+        // fica onde a pessoa está.
+        onOpenChange={(o) =>
+          o
+            ? setOpen(true)
+            : panelRef.current?.contains(document.activeElement)
+              ? close()
+              : setOpen(false)
+        }
+        nonModal
+      >
         <section
+          ref={panelRef}
           id={panelId}
           aria-labelledby={labelId}
-          className="flex items-start gap-3 rounded-xl bg-surface-muted px-4 py-3"
+          className="flex items-start gap-3"
         >
           <Icon name="learn" className="mt-0.5 size-5 shrink-0 text-link" aria-hidden="true" />
           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
@@ -93,7 +111,7 @@ export function TitleWithTip({
             </button>
           </div>
         </section>
-      )}
+      </HelpPopover>
     </div>
   );
 }
