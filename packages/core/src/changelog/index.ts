@@ -471,6 +471,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
+    en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
     en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',
   },
