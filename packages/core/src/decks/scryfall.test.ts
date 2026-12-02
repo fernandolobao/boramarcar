@@ -261,7 +261,7 @@ describe('fetchScryfallAutocomplete', () => {
             set: 'cmm',
             set_name: 'Commander Masters',
             collector_number: '400',
-            prices: { usd: '1.50' },
+            prices: { usd: '1.50', usd_foil: '4.20' },
           }),
         ],
       }),
@@ -275,6 +275,7 @@ describe('fetchScryfallAutocomplete', () => {
         collectorNumber: '400',
         imageUri: null,
         priceUsd: '1.50',
+        priceUsdFoil: '4.20',
         artist: null,
       },
     ]);

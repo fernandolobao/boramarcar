@@ -629,7 +629,8 @@
       "summary": "{cards, plural, =1 {1 card} other {# cards}} in hand, {lands, plural, =0 {no lands} =1 {1 land} other {# lands}}{mulligans, plural, =0 {} =1 { (after 1 mulligan)} other { (after # mulligans)}}.",
       "tooSmall": "The deck needs at least 7 cards in the main deck to test a hand.",
       "zoom": "Enlarge {name}"
-    }
+    },
+    "printFoilPrice": "foil"
   },
   "analysis": {
     "title": "Analysis",

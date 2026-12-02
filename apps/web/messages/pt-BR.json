@@ -629,7 +629,8 @@
       "summary": "{cards, plural, =1 {1 carta} other {# cartas}} na mão, {lands, plural, =0 {nenhum terreno} =1 {1 terreno} other {# terrenos}}{mulligans, plural, =0 {} =1 { (depois de 1 mulligan)} other { (depois de # mulligans)}}.",
       "tooSmall": "O deck precisa de pelo menos 7 cartas no deck principal para testar a mão.",
       "zoom": "Ampliar {name}"
-    }
+    },
+    "printFoilPrice": "foil"
   },
   "analysis": {
     "title": "Análise",

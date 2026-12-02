@@ -82,6 +82,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'When you add a card with a single edition to your collection, it comes already picked.',
   },
   {
+    date: '2026-12-03',
+    pt: 'Ao trocar a edição de uma carta foil, a lista de edições mostra o preço da versão foil.',
+    en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
+  },
+  {
     date: '2026-11-18',
     pt: 'As conquistas no perfil ganharam abas: "Em aberto", com as mais perto de sair primeiro, e "Finalizadas".',
     en: 'Achievements on the profile now have tabs: "Open", closest first, and "Completed".',

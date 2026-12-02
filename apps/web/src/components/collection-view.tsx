@@ -772,6 +772,7 @@ function AddToCollection({ empty, canScan }: { empty: boolean; canScan: boolean 
                   board: 'collection',
                   quantity: 1,
                   scryfallId: null,
+                  foil,
                   card: null,
                 }}
                 selected={chosen?.scryfallId ?? null}
@@ -894,6 +895,7 @@ function SplitCopies({ entry }: { entry: CollectionViewEntry }) {
             board: 'collection',
             quantity: entry.quantity,
             scryfallId: entry.scryfallId,
+            foil,
             card: entry.card,
           }}
           selected={print?.scryfallId ?? entry.scryfallId}
