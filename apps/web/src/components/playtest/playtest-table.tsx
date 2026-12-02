@@ -114,7 +114,7 @@ function TermHelp({ id }: { id: string }) {
       <HelpPopover>
         <Dialog aria-label={text.term} className="outline-none">
           <p>
-            <strong>{text.term}:</strong> {text.text}{' '}
+            <strong>{text.term}:</strong> <ManaText text={text.text} />{' '}
             <Link
               href={`/aprender/glossario#${entry.id}`}
               className="text-link underline underline-offset-2"
@@ -796,7 +796,7 @@ function CardInfo({ card }: { card: PlaytestCard }) {
             <ul className="space-y-2 text-sm">
               {keywords.map((k) => (
                 <li key={k.id}>
-                  <strong>{k.term}:</strong> {k.text}{' '}
+                  <strong>{k.term}:</strong> <ManaText text={k.text} />{' '}
                   <Link
                     href={`/aprender/glossario#${k.id}`}
                     className="text-link underline underline-offset-2"
