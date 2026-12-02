@@ -22,6 +22,7 @@ export interface PrintLine {
 }
 
 import { printLabel } from '@/lib/print-label';
+import { isOwnEvent } from '@/lib/own-close';
 
 export { printLabel };
 
@@ -166,7 +167,8 @@ export function PrintPicker({
             ref={dialog}
             aria-labelledby={`${id}-title`}
             className="m-auto max-h-[90vh] w-[min(94vw,44rem)] overflow-hidden rounded-2xl bg-surface p-0 text-ink-900 shadow-2xl backdrop:bg-ink-950/70 dark:bg-ink-900 dark:text-ink-100"
-            onClose={() => {
+            onClose={(e) => {
+              if (!isOwnEvent(e)) return;
               setOpen(false);
               opener.current?.focus();
             }}
