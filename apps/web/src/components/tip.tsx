@@ -29,7 +29,9 @@ export function TitleWithTip({
   const labelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(!dismissed);
+  // Fechada até a pessoa tocar no ⓘ. Aberta sozinha, a dica flutuante cobria botões da tela
+  // (ex.: "Sortear mão inicial" no deck) na primeira visita; agora o ⓘ avisa que há dica nova.
+  const [open, setOpen] = useState(false);
   const [saved, setSaved] = useState(dismissed);
   const { run, error, pending } = useApiAction();
 
@@ -45,18 +47,25 @@ export function TitleWithTip({
         <button
           ref={toggleRef}
           type="button"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-link hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-expanded:bg-surface-muted"
-          aria-label={t('toggle')}
-          title={t('toggle')}
+          className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-link hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus aria-expanded:bg-surface-muted"
+          aria-label={saved ? t('toggle') : t('toggleNew')}
+          title={saved ? t('toggle') : t('toggleNew')}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           onClick={() => setOpen((o) => !o)}
         >
           <Icon name="info" className="size-5" />
+          {/* Dica ainda não vista: ponto dourado pulsando no canto do ⓘ (o nome diz "nova"). */}
+          {!saved && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-surface bg-accent motion-safe:animate-pulse"
+            />
+          )}
         </button>
       </div>
-      {/* Flutua sob o ⓘ, por cima da tela (não empurra o conteúdo). Não modal: na primeira visita
-          aparece sem roubar o foco; Esc, "Entendi" ou o ⓘ fecham. */}
+      {/* Flutua sob o ⓘ, por cima da tela (não empurra o conteúdo). Não modal (não prende o
+          foco); Esc, "Entendi" ou o ⓘ fecham. */}
       <HelpPopover
         triggerRef={toggleRef}
         isOpen={open}

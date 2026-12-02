@@ -919,3 +919,4 @@ sem rolagem horizontal em 320px.
 - Componente `HelpPopover` (`components/ds/help-popover.tsx`, popover do React Aria preso ao botão): as dicas ficam por cima do conteúdo em vez de empurrar a página.
 - "?" dos termos da mesa de testes: `DialogTrigger` + `Dialog` com o nome do termo; Esc ou clique fora fecham e o foco volta ao "?" (E2E confere o foco e que a mesa não se mexe).
 - ⓘ dos títulos (`TitleWithTip`): popover não modal, para a dica da primeira visita aparecer sem roubar o foco; continua uma região "Dica" com `aria-controls` no botão. Fechar por Esc devolve o foco ao ⓘ; fechar porque a página rolou não mexe no foco.
+- Dica do ⓘ no site (02/12/2026): não abre mais sozinha na primeira visita. Flutuando, ela cobria botões da tela (ex.: "Sortear mão inicial" no deck). Dica nova: ponto dourado pulsando no ⓘ (`aria-hidden`, com `motion-reduce`) e o nome do botão vira "Dica sobre esta tela (nova)"; depois de "Entendi", volta a "Dica sobre esta tela".
