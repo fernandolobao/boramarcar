@@ -530,6 +530,7 @@ export function PlaytestTable({
                     onClick={() =>
                       dispatch({ type: 'bottom', uid: c.uid }, t('sentToBottom', { name: c.name }))
                     }
+                    onFocus={() => setShown(c)}
                     aria-label={t('sendToBottom', { name: c.name })}
                   >
                     <CardFace card={c} />
@@ -647,9 +648,15 @@ function Zone({
 
 /** A carta na mesa: imagem (virada, se estiver) ou o nome, quando não há imagem. */
 function CardFace({ card }: { card: PlaytestCard }) {
-  const { size } = useContext(TableView);
+  const { size, show } = useContext(TableView);
   return (
     <span
+      // Mouse sobre a carta: ela vai para "Carta em destaque". Fica na própria carta (e não só no
+      // botão do menu) para valer em toda carta da mesa, inclusive as da mão a mandar para o
+      // fundo depois de um mulligan, que antes deixavam no destaque uma carta da mão anterior.
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') show(card);
+      }}
       // Virada: gira e encolhe para caber no mesmo espaço (sem cobrir as vizinhas).
       className={`block transition-transform motion-reduce:transition-none ${CARD_SIZES[size]} ${card.tapped ? 'rotate-90 scale-[0.72]' : ''}`}
     >
@@ -702,7 +709,6 @@ function CardMenu({
     <>
       <MenuTrigger>
         <Button
-          onHoverStart={() => view.show(card)}
           onFocus={() => view.show(card)}
           aria-label={t('cardActions', { card: label })}
           className="cursor-pointer rounded-lg outline-none data-[focus-visible]:outline-2 data-[focus-visible]:outline-offset-2 data-[focus-visible]:outline-focus"
