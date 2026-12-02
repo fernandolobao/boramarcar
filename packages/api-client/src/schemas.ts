@@ -507,7 +507,12 @@ export const collectionEntrySchema = z
     quantity: z.number(),
     foil: z.boolean(),
     card: deckCardSchema
-      .extend({ artist: z.string().nullish(), rarity: z.string().nullish() })
+      .extend({
+        artist: z.string().nullish(),
+        rarity: z.string().nullish(),
+        /** Preço da versão foil (o servidor já manda; antes o app ignorava). */
+        priceUsdFoil: z.string().nullish(),
+      })
       .nullable(),
     addedAt: date,
     decks: z.array(

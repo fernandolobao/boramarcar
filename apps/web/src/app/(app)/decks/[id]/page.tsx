@@ -192,6 +192,7 @@ export default async function DeckPage({ params, searchParams }: Props) {
             setName: l.card.setName,
             collectorNumber: l.card.collectorNumber,
             priceUsd: l.card.priceUsd,
+            priceUsdFoil: l.card.priceUsdFoil,
           }
         : null,
     }));

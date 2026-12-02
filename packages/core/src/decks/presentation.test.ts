@@ -56,4 +56,29 @@ describe('deckPrice', () => {
       ]),
     ).toEqual({ owned: 1.5, proxies: 20, total: 21.5, missing: 4 });
   });
+
+  it('linha foil usa o preço foil (ou o comum, se não houver)', () => {
+    expect(
+      deckPrice([
+        {
+          quantity: 2,
+          isProxy: false,
+          isFoil: true,
+          card: { typeLine: '', cmc: 0, priceUsd: '1', priceUsdFoil: '5' },
+        },
+        {
+          quantity: 1,
+          isProxy: false,
+          isFoil: true,
+          card: { typeLine: '', cmc: 0, priceUsd: '3', priceUsdFoil: null },
+        },
+        {
+          quantity: 1,
+          isProxy: false,
+          isFoil: false,
+          card: { typeLine: '', cmc: 0, priceUsd: '2', priceUsdFoil: '9' },
+        },
+      ]),
+    ).toEqual({ owned: 15, proxies: 0, total: 15, missing: 0 });
+  });
 });

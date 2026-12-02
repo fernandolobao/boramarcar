@@ -3,6 +3,7 @@
 import {
   DECK_BOARDS,
   groupEntriesByType,
+  linePriceUsd,
   MAX_COPIES,
   outsideIdentity,
   type DeckBoard,
@@ -43,6 +44,7 @@ export interface DeckLineView {
     manaCost?: string | null;
     imageUri?: string | null;
     priceUsd?: string | null;
+    priceUsdFoil?: string | null;
     setCode?: string | null;
     setName?: string | null;
     collectorNumber?: string | null;
@@ -487,22 +489,20 @@ export function DeckCards({
             </p>
           ) : null
         }
-        price={
-          current?.card?.priceUsd && usdBrl ? (
+        price={(() => {
+          // A carta foil mostra o preço foil (ou o comum, se o Scryfall não tiver o foil).
+          const usd = current
+            ? linePriceUsd({ isFoil: current.finish === 'foil', card: current.card })
+            : null;
+          return usd !== null && usdBrl ? (
             <p className="text-sm">
               {t('cardPriceBrl', {
-                usd: format.number(Number(current.card.priceUsd), {
-                  style: 'currency',
-                  currency: 'USD',
-                }),
-                brl: format.number(Number(current.card.priceUsd) * usdBrl, {
-                  style: 'currency',
-                  currency: 'BRL',
-                }),
+                usd: format.number(usd, { style: 'currency', currency: 'USD' }),
+                brl: format.number(usd * usdBrl, { style: 'currency', currency: 'BRL' }),
               })}
             </p>
-          ) : undefined
-        }
+          ) : undefined;
+        })()}
       >
         {isOwner && current && <LineEditor key={current.key} deckId={deckId} tile={current} />}
       </CardDialog>
