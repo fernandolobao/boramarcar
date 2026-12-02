@@ -3,6 +3,7 @@ import { ViewTransition } from 'react';
 import { HoloEffects } from '@/components/holo-effects';
 import { ManaFlow } from '@/components/mana-flow';
 import { BackLink } from '@/components/back-link';
+import { FooterLinks } from '@/components/footer-links';
 import { NavLinks } from '@/components/nav-links';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -40,7 +41,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   if (guide.show) redirect('/boas-vindas');
   const t = await getTranslations('nav');
   const tc = await getTranslations('common');
-  const tl = await getTranslations('legal');
   const tn = await getTranslations('notifications');
 
   const links = [
@@ -134,22 +134,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <div className="space-y-6">{children}</div>
         </ViewTransition>
       </main>
-      <footer className="mx-auto flex max-w-5xl flex-wrap gap-x-4 gap-y-2 px-4 pb-8 text-sm print:hidden">
-        <Link href="/lojas" className="muted underline underline-offset-2 hover:text-fg">
-          {tl('stores')}
-        </Link>
-        <Link href="/aprender" className="muted underline underline-offset-2 hover:text-fg">
-          {tl('learn')}
-        </Link>
-        <Link href="/ajuda" className="muted underline underline-offset-2 hover:text-fg">
-          {tl('help')}
-        </Link>
-        <Link href="/privacidade" className="muted underline underline-offset-2 hover:text-fg">
-          {tl('privacy')}
-        </Link>
-        <Link href="/feedback" className="muted underline underline-offset-2 hover:text-fg">
-          {t('feedback')}
-        </Link>
+      <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm print:hidden">
+        <FooterLinks signedIn />
       </footer>
     </div>
   );

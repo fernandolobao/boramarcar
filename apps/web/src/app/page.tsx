@@ -7,6 +7,7 @@ import { ProductTour } from '@/components/home/product-tour';
 import { Screenshot } from '@/components/home/screenshot';
 import { Icon, type IconName } from '@/components/icons';
 import { LanguageSwitcher } from '@/components/language-switcher';
+import { FooterLinks } from '@/components/footer-links';
 import { Logo } from '@/components/logo';
 import { getSessionUser } from '@/server/session';
 import { CONTACT_EMAIL } from '@/lib/contact';
@@ -88,7 +89,6 @@ export default async function HomePage({
   const user = await getSessionUser(await headers()).catch(() => null);
   const accountDeleted = (await searchParams).conta === 'excluida';
   const tp = await getTranslations('privacySettings');
-  const tl = await getTranslations('legal');
   const t = await getTranslations('home');
   const tc = await getTranslations('common');
   const mailto = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t('join.emailSubject'))}`;
@@ -380,23 +380,7 @@ export default async function HomePage({
               {CONTACT_EMAIL}
             </a>
           </p>
-          <p className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link href="/lojas" className="underline underline-offset-2">
-              {tl('stores')}
-            </Link>
-            <Link href="/aprender" className="underline underline-offset-2">
-              {tl('learn')}
-            </Link>
-            <Link href="/metodologia" className="underline underline-offset-2">
-              {tl('methodology')}
-            </Link>
-            <Link href="/ajuda" className="underline underline-offset-2">
-              {tl('help')}
-            </Link>
-            <Link href="/privacidade" className="underline underline-offset-2">
-              {tl('privacy')}
-            </Link>
-          </p>
+          <FooterLinks signedIn={false} linkClassName="underline underline-offset-2" />
         </div>
       </footer>
     </>

@@ -461,6 +461,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'O rodapé agora é o mesmo em todo o site, com todos os links (inclusive na Ajuda, que também mostra o contato).',
+    en: 'The footer is now the same across the site, with every link (including on Help, which also shows the contact).',
+  },
+  {
+    date: '2026-12-02',
     pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
     en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
   },
