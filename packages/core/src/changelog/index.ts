@@ -474,6 +474,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'Notificações: "Marcar como lida" fica dentro do bloco de cada notificação, alinhado com "Marcar todas como lidas".',
     en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Câmera: trocar a edição de uma carta lida não fecha mais a leitura nem perde a lista, e marcar foil no celular não escurece a tela.',
+    en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */

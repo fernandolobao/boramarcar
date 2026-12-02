@@ -19,11 +19,14 @@ export function Checkbox({
   children,
   className,
   describedBy,
+  'aria-label': ariaLabel,
 }: CheckboxProps & {
   children?: ReactNode;
   className?: string;
   /** Id de um texto que já existe na tela e descreve a caixa (ex.: a contagem de jogadores). */
   describedBy?: string;
+  /** Nome com contexto quando há várias caixas com o mesmo rótulo (ex.: "Sol Ring é foil"). */
+  'aria-label'?: string;
 }) {
   const hintId = useId();
   return (
@@ -32,10 +35,11 @@ export function Checkbox({
         isSelected={checked}
         onChange={onChange}
         isDisabled={disabled}
+        aria-label={ariaLabel}
         aria-describedby={
           [description ? hintId : null, describedBy].filter(Boolean).join(' ') || undefined
         }
-        className={`group flex min-h-10 cursor-pointer items-center gap-2 text-sm data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60 ${className ?? ''}`}
+        className={`group relative flex min-h-10 cursor-pointer items-center gap-2 text-sm data-[disabled]:cursor-not-allowed data-[disabled]:opacity-60 ${className ?? ''}`}
       >
         {({ isSelected }) => (
           <>

@@ -172,4 +172,71 @@ test.describe('leitura de cartas pela câmera', () => {
     await showCard(page, null);
     await expect(guide).toHaveAttribute('data-phase', 'idle', { timeout: 60_000 });
   });
+
+  test('celular: marcar foil e trocar a edição não somem com a lista nem escurecem a tela', async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'mobile', 'layout do celular');
+    test.setTimeout(180_000);
+    await fakeCamera(page, 'Sol Ring');
+    await fakeLookup(page);
+    await page.route('**/api/v1/cards/prints**', (route) =>
+      route.fulfill({
+        json: {
+          prints: [
+            {
+              scryfallId: 'e2e-sol',
+              name: 'Sol Ring',
+              setCode: 'tst',
+              setName: 'Teste',
+              collectorNumber: '1',
+              imageUri: null,
+              priceUsd: null,
+              artist: null,
+            },
+            {
+              scryfallId: 'e2e-sol-2',
+              name: 'Sol Ring',
+              setCode: 'cmr',
+              setName: 'Commander Legends',
+              collectorNumber: '472',
+              imageUri: null,
+              priceUsd: null,
+              artist: null,
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto('/colecao');
+    await page.getByText('Adicionar cartas').first().click();
+    await page.getByRole('button', { name: 'Ler pela câmera' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Ler cartas pela câmera' });
+    await expect(dialog.getByRole('heading', { name: '1 carta lida' })).toBeVisible({
+      timeout: 90_000,
+    });
+    await dialog.getByRole('button', { name: 'Ver lista' }).click();
+
+    // Foil: a janela da câmera não rola (antes subia e deixava a tela preta embaixo).
+    const scrolled = () => dialog.evaluate((d) => d.scrollTop);
+    await dialog
+      .locator('label')
+      .filter({ hasText: /^Foil$/ })
+      .first()
+      .click();
+    await expect(dialog.getByRole('checkbox', { name: 'Sol Ring é foil' })).toBeChecked();
+    expect(await scrolled()).toBe(0);
+    const add = dialog.getByRole('button', { name: 'Adicionar 1 carta' });
+    await expect(add).toBeInViewport();
+
+    // Trocar edição: escolhe outra e confirma; o scanner continua aberto, com a lista.
+    await dialog.getByRole('button', { name: /Trocar edição/ }).click();
+    const picker = page.getByRole('dialog').filter({ hasText: 'Commander Legends' });
+    await picker.getByText('Commander Legends').click();
+    await picker.getByRole('button', { name: 'Usar esta edição' }).click();
+    await expect(picker).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('CMR #472')).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: '1 carta lida' })).toBeVisible();
+  });
 });

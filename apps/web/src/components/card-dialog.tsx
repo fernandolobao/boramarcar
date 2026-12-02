@@ -23,6 +23,7 @@ import { printLabel } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
 import { flipCard } from './card-flip';
 import { openerImage, zoom } from './card-zoom';
+import { isOwnEvent } from '@/lib/own-close';
 
 /** O que o diálogo precisa saber de uma carta (os campos vêm do cache do Scryfall). */
 export interface DialogCard {
@@ -116,7 +117,9 @@ export function CardDialog({
       ref={ref}
       aria-labelledby={titleId}
       className="m-auto max-h-[94dvh] w-[min(96vw,52rem)] overflow-y-auto rounded-2xl bg-surface p-3 text-fg shadow-2xl backdrop:bg-noite/70 sm:p-5"
-      onClose={onClose}
+      onClose={(e) => {
+        if (isOwnEvent(e)) onClose();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         dismiss();
