@@ -9,6 +9,7 @@ import { Checkbox } from './ds/checkbox';
 import { Icon } from './icons';
 import { PrintPicker } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
+import { isOwnEvent } from '@/lib/own-close';
 
 /** Carta lida e conferida pela pessoa, pronta para entrar na coleção ou no deck. */
 export interface ScannedCard {
@@ -125,11 +126,15 @@ export function CardScanButton({
         <Icon name="camera" />
         {t('open')}
       </button>
+      {/* `overflow-clip` (e não `hidden`) no celular: a janela de tela cheia não pode rolar nem por
+          código. No Safari do iPhone, marcar "Foil" focava o campo escondido da caixa e rolava a
+          janela inteira para cima, deixando a tela preta embaixo. */}
       <dialog
         ref={ref}
         aria-labelledby={titleId}
-        className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-noite p-0 text-fg backdrop:bg-noite/70 sm:m-auto sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,44rem)] sm:overflow-y-auto sm:rounded-2xl sm:bg-surface sm:p-5 sm:shadow-2xl"
-        onClose={() => {
+        className="m-0 h-dvh max-h-none w-screen max-w-none overflow-clip bg-noite p-0 text-fg backdrop:bg-noite/70 sm:m-auto sm:h-auto sm:max-h-[92dvh] sm:w-[min(94vw,44rem)] sm:overflow-y-auto sm:rounded-2xl sm:bg-surface sm:p-5 sm:shadow-2xl"
+        onClose={(e) => {
+          if (!isOwnEvent(e)) return;
           setOpen(false);
           opener.current?.focus();
         }}

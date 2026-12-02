@@ -476,6 +476,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Câmera: trocar a edição de uma carta lida não fecha mais a leitura nem perde a lista, e marcar foil no celular não escurece a tela.',
+    en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Mesa de testes: a "Carta em destaque" é sempre a carta sob o mouse (também depois de um mulligan), e só há um "Voltar".',
     en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
   },
