@@ -262,6 +262,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In the store and event search, "Use my location" now works on the website: events are sorted by distance from where you are (your position is not stored).',
   },
   {
+    date: '2026-12-03',
+    pt: 'Na coleção, alterar uma carta que está em decks (edição, foil, quantidade ou remover) pede confirmação, dizendo quais decks e o que acontece com eles.',
+    en: 'In your collection, changing a card that is in decks (printing, foil, quantity or removing) asks for confirmation, saying which decks and what happens to them.',
+  },
+  {
     date: '2026-11-26',
     pt: 'Na coleção, as cartas aparecem já na primeira tela. No celular, as abas do topo mostram quando há mais para o lado.',
     en: 'In your collection, the cards show up on the first screen. On phones, the top tabs show when there are more to the side.',

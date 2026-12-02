@@ -287,6 +287,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Filtre pelo código e número ("ltr 268"), por parte do nome da edição ou pelo ilustrador ("tedin"), útil em cartas antigas sem número.',
               'Escolha a impressão e quantas cópias mudam. As outras continuam na edição atual.',
               'Ao adicionar à coleção, a edição é escolhida antes; se a carta só tem uma edição, ela já vem escolhida.',
+              'Na coleção, se a carta está em algum deck, toda alteração (edição, foil, quantidade ou remover) pede confirmação numa janela que diz quais decks e o que acontece com eles: trocar edição ou foil vale também nas cópias dos decks.',
             ],
           },
           {
@@ -742,6 +743,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Filter by set code and number ("ltr 268"), by part of the set name or by artist ("tedin"), handy for old cards without a number.',
               'Pick the printing and how many copies change. The rest keep the current edition.',
               'When adding to your collection, you pick the edition first; if the card has only one edition, it comes already picked.',
+              'In your collection, if the card is in a deck, every change (printing, foil, quantity or removing) asks for confirmation in a window that says which decks and what happens to them: changing printing or foil also applies to the copies in the decks.',
             ],
           },
           {
