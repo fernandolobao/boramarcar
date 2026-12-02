@@ -82,6 +82,12 @@ test.describe('mesa de testes solo (11.4)', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog', { name: 'Cemitério' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'O que é Cemitério?' })).toBeFocused();
+    // Símbolos do glossário viram ícone: "Virar ({T})" mostra o símbolo de virar, não "{T}".
+    await page.getByRole('button', { name: 'O que é Virar e desvirar?' }).click();
+    const tap = page.getByRole('dialog', { name: 'Virar e desvirar' });
+    await expect(tap).toContainText('Virar');
+    await expect(tap).not.toContainText('{T}');
+    await page.keyboard.press('Escape');
 
     // "Ver carta": a carta aberta numa janela.
     await hand

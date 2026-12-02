@@ -484,6 +484,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
     en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'Mesa de testes: as explicações de termos mostram os símbolos (como o de virar) em vez de códigos como {T}.',
+    en: 'Playtest table: term explanations now show symbols (like tap) instead of codes like {T}.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */

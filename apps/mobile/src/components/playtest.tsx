@@ -139,7 +139,7 @@ function TermHelp({ id }: { id: string }) {
         <View style={{ gap: 4, maxWidth: 360 }}>
           <AppText>
             <AppText style={{ fontWeight: '700' }}>{text.term}: </AppText>
-            {text.text}
+            <ManaText text={text.text} />
           </AppText>
           <Pressable
             accessibilityRole="link"
@@ -298,7 +298,7 @@ function CardSheet({
                   <View key={k.id} style={{ gap: 2 }}>
                     <AppText>
                       <AppText style={{ fontWeight: '700' }}>{k.term}: </AppText>
-                      {k.text}
+                      <ManaText text={k.text} />
                     </AppText>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                       <Pressable
