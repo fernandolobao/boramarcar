@@ -14,6 +14,8 @@ export const E2E_IDS = {
   upcomingEvent: 'e2e-event-upcoming',
   pastEvent: 'e2e-event-past',
   deck: 'e2e-deck',
+  /** Deck só do teste de histórico (os outros testes rodam em paralelo e mexem no e2e-deck). */
+  historyDeck: 'e2e-deck-historico',
   tournament: 'e2e-tournament',
   store: 'loja-e2e',
   storeInvite: 'e2e-convite-loja',
@@ -202,6 +204,13 @@ export async function seedE2E(databaseUrl: string) {
     await db
       .insert(s.decks)
       .values({ id: E2E_IDS.deck, ownerId: 'e2e-ana', name: 'Omnath Ramp', source: 'text' });
+    await db
+      .insert(s.decks)
+      .values({ id: E2E_IDS.historyDeck, ownerId: 'e2e-ana', name: 'Histórico', source: 'text' });
+    await db.insert(s.deckCards).values([
+      { deckId: E2E_IDS.historyDeck, cardName: 'Forest', scryfallId: 'e2e-forest', quantity: 20 },
+      { deckId: E2E_IDS.historyDeck, cardName: 'Sol Ring', scryfallId: 'e2e-sol' },
+    ]);
     await db.insert(s.deckCards).values([
       {
         deckId: E2E_IDS.deck,

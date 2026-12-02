@@ -56,6 +56,7 @@ import { getUsdBrlRate } from '@/server/exchange-rate';
 import { getDb } from '@/server/db';
 import { CardNames, DeckPrintsProvider } from '@/components/card-dialog';
 import { PillTabs } from '@/components/ds/tabs';
+import { DeckHistory } from '@/components/deck-history';
 import { ManaFlowColors } from '@/components/mana-flow';
 import { deckBarBackground, deckBarEdge, deckFlow } from '@boramarcar/tokens/flow';
 import { deckMetadata } from '@/server/seo-pages';
@@ -488,6 +489,16 @@ export default async function DeckPage({ params, searchParams }: Props) {
                           )}
                         </div>
                       ),
+                    },
+                  ]
+                : []),
+              // Histórico (só o dono): as versões carregam quando a aba é aberta.
+              ...(deck.isOwner
+                ? [
+                    {
+                      id: 'historico',
+                      title: t('history.tab'),
+                      content: <DeckHistory deckId={deck.id} />,
                     },
                   ]
                 : []),

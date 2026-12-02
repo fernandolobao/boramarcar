@@ -8,6 +8,7 @@ export * from './services/recurring';
 export * from './services/events';
 export * from './services/ranking';
 export * from './services/decks';
+export * from './services/deck-versions';
 export * from './services/users';
 export * from './services/notifications';
 export * from './services/push';

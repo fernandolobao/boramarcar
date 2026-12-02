@@ -11,3 +11,4 @@ export * from './proxies';
 export * from './hand';
 export * from './playtest';
 export * from './scan';
+export * from './history';
