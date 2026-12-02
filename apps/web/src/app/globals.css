@@ -774,3 +774,23 @@ button[aria-busy='true']::before {
     background-position: 50% 50%;
   }
 }
+
+/* Telão do torneio: barra que enche enquanto a mesa está em destaque (duração no style). Em
+   laço, no mesmo passo da troca de mesas (recomeça a cada mesa). */
+@keyframes screen-progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.screen-progress {
+  animation: screen-progress linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-progress {
+    animation: none;
+    width: 100%;
+  }
+}

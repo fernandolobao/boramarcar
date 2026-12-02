@@ -318,6 +318,17 @@ export function renderCss(): string {
     themeVars(themes.dark, '  '),
     '}',
     '',
+    '/* Área sempre escura, qualquer que seja o tema (ex.: o telão do torneio, para projetor). */',
+    "[data-scheme='dark'] {",
+    '  color-scheme: dark;',
+    themeVars(themes.dark, '  '),
+    // As cores por função são resolvidas no :root; aqui elas precisam ser declaradas de novo
+    // para apontar para os valores escuros desta área.
+    ...Object.keys(themes.dark).map(
+      (name) => `  --color-${kebab(name)}: var(--ak-${kebab(name)});`,
+    ),
+    '}',
+    '',
   );
   return lines.join('\n');
 }

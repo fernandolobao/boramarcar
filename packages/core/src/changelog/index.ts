@@ -462,6 +462,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Follow your stores: with "Follow store", their new events and notices arrive in your bell and on your phone. The store team sends short notices to followers.',
   },
   {
+    date: '2026-12-02',
+    pt: 'Telão do torneio: em "Abrir telão", uma tela para projetar no evento, com o caminho do torneio, a classificação e uma mesa por vez em destaque.',
+    en: 'Tournament big screen: "Open big screen" gives a page to project at the event, with the tournament path, the standings and one featured table at a time.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Tokens e emblemas ganharam categoria própria na lista do deck: não ficam mais em "Talvez" e não contam no total de cartas nem na sua coleção.',
     en: 'Tokens and emblems now have their own section in the deck list: they no longer sit in "Maybe" and don’t count in the card total or your collection.',

@@ -159,3 +159,44 @@
   --ak-success: #4ade80;
   --ak-danger: #f87171;
 }
+
+/* Área sempre escura, qualquer que seja o tema (ex.: o telão do torneio, para projetor). */
+[data-scheme='dark'] {
+  color-scheme: dark;
+  --ak-canvas: #0b0716;
+  --ak-surface: #181423;
+  --ak-surface-muted: #292532;
+  --ak-fg: #f4ebdb;
+  --ak-fg-muted: #a49d99;
+  --ak-line: #292532;
+  --ak-line-strong: #777174;
+  --ak-primary: #7c3aed;
+  --ak-primary-hover: #6d28d9;
+  --ak-on-primary: #ffffff;
+  --ak-link: #c4b5fd;
+  --ak-focus: #a78bfa;
+  --ak-accent: #f6b944;
+  --ak-on-accent: #0b0716;
+  --ak-accent-text: #f6b944;
+  --ak-mana-text: #4cd0be;
+  --ak-success: #4ade80;
+  --ak-danger: #f87171;
+  --color-canvas: var(--ak-canvas);
+  --color-surface: var(--ak-surface);
+  --color-surface-muted: var(--ak-surface-muted);
+  --color-fg: var(--ak-fg);
+  --color-fg-muted: var(--ak-fg-muted);
+  --color-line: var(--ak-line);
+  --color-line-strong: var(--ak-line-strong);
+  --color-primary: var(--ak-primary);
+  --color-primary-hover: var(--ak-primary-hover);
+  --color-on-primary: var(--ak-on-primary);
+  --color-link: var(--ak-link);
+  --color-focus: var(--ak-focus);
+  --color-accent: var(--ak-accent);
+  --color-on-accent: var(--ak-on-accent);
+  --color-accent-text: var(--ak-accent-text);
+  --color-mana-text: var(--ak-mana-text);
+  --color-success: var(--ak-success);
+  --color-danger: var(--ak-danger);
+}

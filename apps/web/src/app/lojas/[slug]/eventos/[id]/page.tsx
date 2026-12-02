@@ -10,6 +10,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { Icon } from '@/components/icons';
 import { StoreEventRegistration } from '@/components/stores/store-events';
 import { TournamentLive } from '@/components/tournaments/tournament-live';
+import { ScreenLink } from '@/components/tournaments/screen-link';
 import { getDb } from '@/server/db';
 import { pageMetadata } from '@/server/seo';
 import { getSessionUser } from '@/server/session';
@@ -156,6 +157,9 @@ export default async function StoreEventPage({ params }: Props) {
       {tournament && (
         <div id="torneio" className="space-y-6 scroll-mt-4">
           <h2 className="section-title mb-0">{t('tournamentTitle')}</h2>
+          {tournament.tournament.status !== 'registration' && (
+            <ScreenLink tournamentId={tournament.tournament.id} />
+          )}
           <TournamentLive
             view={tournament}
             viewerId={session?.id ?? null}

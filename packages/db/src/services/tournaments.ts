@@ -1061,6 +1061,8 @@ async function buildView(
     rounds: rounds.map((r) => ({
       id: r.id,
       number: r.number,
+      /** Quando a rodada começou (relógio do telão). */
+      startedAt: r.createdAt,
       stage: r.stage as 'swiss' | 'top',
       stageName:
         r.stage === 'top' && row.structure === 'single_elimination'

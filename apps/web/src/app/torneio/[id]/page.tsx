@@ -10,6 +10,7 @@ import { AutoRefresh } from '@/components/auto-refresh';
 import { Icon } from '@/components/icons';
 import { ShareButtons } from '@/components/share-buttons';
 import { TournamentLive } from '@/components/tournaments/tournament-live';
+import { ScreenLink } from '@/components/tournaments/screen-link';
 import { getDb } from '@/server/db';
 import { tournamentPublicUrl } from '@/server/email';
 import { pageMetadata } from '@/server/seo';
@@ -91,6 +92,7 @@ export default async function PublicTournamentPage({ params }: Props) {
         <h2 id="torneio-compartilhar" className="section-title mb-0">
           {t('public.share')}
         </h2>
+        <ScreenLink tournamentId={tour.id} />
         <ShareButtons
           text={t('public.shareText', { name: tour.name, url })}
           url={url}
