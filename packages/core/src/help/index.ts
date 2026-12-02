@@ -303,6 +303,18 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'historico-deck',
+            question: 'Como vejo o histórico de um deck e volto a uma versão anterior?',
+            steps: [
+              'No site, abra o deck e, na análise, a aba "Histórico" (só aparece para quem é dono do deck).',
+              'Cada versão mostra o que mudou nas cartas (entrou, saiu, quantidade, edição, foil, proxy) e os números daquele momento: nota, bracket, cartas, terrenos, CMC médio e curva, com a diferença para a versão anterior.',
+              'Para voltar, toque em "Voltar para esta versão" e confirme. As cartas do deck ficam como naquela versão.',
+            ],
+            notes: [
+              'Edições seguidas, em até 15 minutos, entram na mesma versão. Voltar cria uma versão nova, então dá para desfazer. A coleção só ganha cartas (nada sai dela ao voltar). Decks de antes do histórico guardam como estavam na primeira mudança.',
+            ],
+          },
+          {
             id: 'compartilhar-deck',
             question: 'Como compartilho um deck?',
             steps: [
@@ -743,6 +755,18 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions) and "Bracket".',
+            ],
+          },
+          {
+            id: 'historico-deck',
+            question: 'How do I see a deck’s history and go back to an earlier version?',
+            steps: [
+              'On the website, open the deck and, in the analysis, the "History" tab (only the deck’s owner sees it).',
+              'Each version shows what changed in the cards (added, removed, quantity, printing, foil, proxy) and the numbers at that moment: score, bracket, cards, lands, average CMC and curve, with the difference from the previous version.',
+              'To go back, tap "Go back to this version" and confirm. The deck’s cards become those of that version.',
+            ],
+            notes: [
+              'Edits in a row, within 15 minutes, go into the same version. Going back creates a new version, so you can undo it. Your collection only gains cards (nothing leaves it when you go back). Decks from before history keep how they were at the first change.',
             ],
           },
           {

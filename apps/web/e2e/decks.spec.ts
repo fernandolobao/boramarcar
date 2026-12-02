@@ -324,3 +324,45 @@ test.describe('compartilhar deck público', () => {
     await expect(page.getByText('Este deck é um rascunho')).toHaveCount(0);
   });
 });
+
+test.describe('histórico do deck', () => {
+  test.use({ storageState: AUTH_STATE });
+
+  test('cada mudança vira versão com o que mudou e os números; dá para voltar (só o dono)', async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'chromium', 'muda dados: só no desktop');
+    // Deck só deste teste: sem histórico no seed, a primeira edição guarda como ele estava.
+    const deck = E2E_IDS.historyDeck;
+    const put = await page.request.put(`/api/v1/decks/${deck}/lines`, {
+      data: { name: 'Forest', board: 'mainboard', quantity: 18, proxies: 0 },
+    });
+    expect(put.ok()).toBe(true);
+
+    await page.goto(`/decks/${deck}?aba=historico`);
+    const history = page.getByRole('tabpanel', { name: 'Histórico' });
+    const versions = history
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { level: 3 }) });
+    await expect(versions).toHaveCount(2);
+    // A mais nova primeiro, marcada como atual, com a mudança e os números com a diferença.
+    await expect(versions.first()).toContainText('Atual');
+    await expect(versions.first()).toContainText('Forest: 20 → 18');
+    await expect(versions.first()).toContainText('19 (−2)');
+    await expect(versions.nth(1)).toContainText('Como estava antes do histórico');
+    await expect(versions.nth(1)).toContainText('Lista inicial com 21 cartas.');
+
+    // Volta para a anterior: confirmação em dois cliques; vira uma versão nova.
+    await versions
+      .nth(1)
+      .getByRole('button', { name: /^Voltar para esta versão \(/ })
+      .click();
+    await versions.nth(1).getByRole('button', { name: 'Confirmar: voltar' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'O deck voltou para a versão de' }),
+    ).toBeVisible();
+    await expect(versions).toHaveCount(3);
+    await expect(versions.first()).toContainText('Versão restaurada');
+    await expect(versions.first()).toContainText('Forest: 18 → 20');
+  });
+});

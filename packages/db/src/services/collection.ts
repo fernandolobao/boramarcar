@@ -2,6 +2,7 @@ import { DomainError, type CardData } from '@boramarcar/core';
 import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
 import type { Database } from '../client';
 import { cards, collectionCards, deckCards, decks } from '../schema';
+import { ensureDeckBaseline, recordDeckVersion } from './deck-versions';
 import { toCardData, upsertCards } from './decks';
 
 /** Máximo de cópias de uma carta (mesma impressão e acabamento) numa linha da coleção. */
@@ -282,6 +283,19 @@ export async function updateCollectionCard(
   };
   const sameLine = target.scryfallId === row.scryfallId && target.foil === row.isFoil;
 
+  // Decks da pessoa com esta carta: a troca de edição/foil na coleção também muda as cópias
+  // deles, então cada um guarda o "antes" (histórico) e registra a versão depois.
+  const touched = await db
+    .selectDistinct({ deckId: deckCards.deckId })
+    .from(deckCards)
+    .innerJoin(decks, eq(decks.id, deckCards.deckId))
+    .where(
+      and(
+        eq(decks.ownerId, input.userId),
+        sql`lower(${deckCards.cardName}) = ${row.cardName.toLowerCase()}`,
+      ),
+    );
+  for (const t of touched) await ensureDeckBaseline(db, t.deckId);
   await db.transaction(async (tx) => {
     if (quantity === 0) {
       await tx.delete(collectionCards).where(eq(collectionCards.id, row.id));
@@ -321,6 +335,7 @@ export async function updateCollectionCard(
       max: moving,
     });
   });
+  for (const t of touched) await recordDeckVersion(db, t.deckId, 'edit');
   return { removed: quantity === 0 };
 }
 

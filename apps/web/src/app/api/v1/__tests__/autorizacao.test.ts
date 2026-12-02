@@ -47,6 +47,8 @@ const r = {
   alternatives: await import('../decks/[deckId]/alternatives/route'),
   comparison: await import('../decks/[deckId]/comparison/route'),
   analysis: await import('../decks/[deckId]/analysis/route'),
+  deckVersions: await import('../decks/[deckId]/versions/route'),
+  deckRestore: await import('../decks/[deckId]/versions/[versionId]/restore/route'),
   deckCard: await import('../decks/[deckId]/cards/[cardId]/route'),
   exportDeck: await import('../decks/[deckId]/export/route'),
   publishDeck: await import('../decks/[deckId]/publish/route'),
@@ -385,6 +387,13 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
   ],
   [`comparação (${key})`, r.comparison.GET as Handler, 'GET', () => ({ deckId: ids[key]! })],
   [`análise (${key})`, r.analysis.POST as Handler, 'POST', () => ({ deckId: ids[key]! })],
+  [`histórico (${key})`, r.deckVersions.GET as Handler, 'GET', () => ({ deckId: ids[key]! })],
+  [
+    `voltar versão (${key})`,
+    r.deckRestore.POST as Handler,
+    'POST',
+    () => ({ deckId: ids[key]!, versionId: 'qualquer' }),
+  ],
   [`sync (${key})`, r.sync.POST as Handler, 'POST', () => ({ deckId: ids[key]! }), {}],
   [`linha PUT (${key})`, r.lines.PUT as Handler, 'PUT', () => ({ deckId: ids[key]! }), deckLine],
   [
@@ -882,6 +891,19 @@ const outsiderCases: Case[] = [
 
 /** O que só a dona (ou admin) pode fazer, visto por um membro comum do mesmo grupo (Bia). */
 const memberCases: Case[] = [
+  // Histórico do deck: só o dono, mesmo para quem é do grupo e vê o deck.
+  [
+    'GET histórico do deck do grupo',
+    r.deckVersions.GET as Handler,
+    'GET',
+    () => ({ deckId: ids.groupDeck! }),
+  ],
+  [
+    'POST voltar versão do deck do grupo',
+    r.deckRestore.POST as Handler,
+    'POST',
+    () => ({ deckId: ids.groupDeck!, versionId: 'qualquer' }),
+  ],
   [
     'POST convite da equipe (equipe não é dona)',
     r.storeInvites.POST as Handler,

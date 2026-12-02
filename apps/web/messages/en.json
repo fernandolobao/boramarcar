@@ -629,6 +629,49 @@
       "summary": "{cards, plural, =1 {1 card} other {# cards}} in hand, {lands, plural, =0 {no lands} =1 {1 land} other {# lands}}{mulligans, plural, =0 {} =1 { (after 1 mulligan)} other { (after # mulligans)}}.",
       "tooSmall": "The deck needs at least 7 cards in the main deck to test a hand.",
       "zoom": "Enlarge {name}"
+    },
+    "history": {
+      "tab": "History",
+      "hint": "Every change to the cards becomes a version (edits in a row, within 15 minutes, go into the same one). Only you can see the history.",
+      "loading": "Loading history…",
+      "loadError": "Could not load the history.",
+      "retry": "Try again",
+      "empty": "No versions yet. History starts with the next change to the cards.",
+      "current": "Current",
+      "noChanges": "No change to the cards.",
+      "more": "{count, plural, =1 {Show 1 more change} other {Show # more changes}}",
+      "restore": "Go back to this version",
+      "restoreLabel": "Go back to this version ({date})",
+      "confirm": "Confirm: go back",
+      "cancel": "Cancel",
+      "confirmHint": "The deck’s cards become those of this version; the current one stays in the history.",
+      "restored": "The deck went back to the version from {date}.",
+      "restoreError": "Could not go back to that version.",
+      "curve": "Mana curve: {list}.",
+      "kind": {
+        "start": "As it was before history",
+        "create": "Deck created",
+        "edit": "Edit",
+        "import": "Imported",
+        "sync": "Updated from source",
+        "restore": "Restored version"
+      },
+      "metrics": {
+        "score": "Score",
+        "bracket": "Bracket",
+        "cards": "Cards",
+        "lands": "Lands",
+        "averageCmc": "Avg. CMC"
+      },
+      "change": {
+        "added": "+{count} {name}",
+        "removed": "−{count} {name}",
+        "quantity": "{name}: {from} → {to}",
+        "print": "{name}: different printing",
+        "foil": "{name}: foil {from} → {to}",
+        "proxy": "{name}: proxy {from} → {to}"
+      },
+      "firstVersion": "{count, plural, =1 {Starting list with 1 card.} other {Starting list with # cards.}}"
     }
   },
   "analysis": {
