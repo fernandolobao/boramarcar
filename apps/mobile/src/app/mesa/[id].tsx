@@ -1,10 +1,15 @@
-import { tableReducer, type TableAction, type TableState } from '@boramarcar/core/table';
+import {
+  tableLiveOf,
+  tableReducer,
+  type TableAction,
+  type TableState,
+} from '@boramarcar/core/table';
 import { tableModeEligible } from '@boramarcar/core/tournaments';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Platform, ToastAndroid } from 'react-native';
 import { AppText, ErrorState, Loading, styles } from '@/components/ui';
 import { TableBoard } from '@/components/table/board';
@@ -92,6 +97,23 @@ export default function TableScreen() {
           entrantOf: Object.fromEntries(seated.map((e) => [e.memberIds[0]!, e.id])),
         }
       : undefined;
+
+  // Mesa do torneio: manda os números ao telão (9.6), 1,5 s depois da última mudança. Falha é
+  // ignorada (a partida continua no aparelho; o próximo toque manda de novo).
+  const sent = useRef('');
+  useEffect(() => {
+    if (!tournament || !state || phase !== 'playing') return;
+    const seats = tableLiveOf(state, tournament.entrantOf);
+    const body = JSON.stringify(seats);
+    if (body === sent.current) return;
+    const timer = setTimeout(() => {
+      sent.current = body;
+      api.tournaments.live(tournament.id, tournament.tableId, seats).catch(() => {
+        sent.current = '';
+      });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [state, phase, tournament?.id, tournament?.tableId]);
 
   if (phase === 'playing' && state) {
     return (

@@ -6,6 +6,7 @@ import {
   startingLifeFor,
   tableDurationMinutes,
   tableGamePlayers,
+  tableLiveOf,
   tableResult,
   tableSupportsFormat,
   type GameFormat,
@@ -14,7 +15,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { Icon } from '../icons';
 import { FormError, useApiAction } from '../use-api-action';
@@ -431,20 +432,48 @@ function Finish({
   );
 }
 
+/**
+ * Mesa do torneio: manda vida, veneno, dano de comandante, comandantes e quem saiu ao telão
+ * (9.6), 1,5 s depois da última mudança (toques seguidos viram um envio só). Falhas são
+ * ignoradas: a partida continua no aparelho, e o próximo toque manda de novo.
+ */
+function useLiveSync(state: TableState, tournament?: TableTournament) {
+  const sent = useRef('');
+  useEffect(() => {
+    if (!tournament) return;
+    const seats = tableLiveOf(state, tournament.entrantOf);
+    const body = JSON.stringify(seats);
+    if (body === sent.current) return;
+    const timer = setTimeout(() => {
+      sent.current = body;
+      void api(`/api/v1/tournaments/${tournament.id}/tables/${tournament.tableId}/live`, {
+        method: 'PUT',
+        body: { seats },
+      }).catch(() => {
+        sent.current = '';
+      });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [state, tournament]);
+}
+
 function Playing({
   eventId,
+  tournament,
   initial,
   canChooseColors,
   onFinish,
   onExit,
 }: {
   eventId: string;
+  tournament?: TableTournament;
   initial: TableState;
   canChooseColors: boolean;
   onFinish: (state: TableState) => void;
   onExit: () => void;
 }) {
   const [state, dispatch] = useTable(eventId, initial);
+  useLiveSync(state, tournament);
   const { status: awake, videoRef } = useKeepAwake(true);
   const fullscreen = useFullscreen();
   // Ao sair do tabuleiro (registrar ou voltar), a página volta ao normal.
@@ -506,6 +535,7 @@ export function TableMode({
     return (
       <Playing
         eventId={storageKeyOf(eventId, tournament)}
+        tournament={tournament}
         initial={phase.state}
         canChooseColors={canChooseColors}
         onFinish={(state) => setPhase({ kind: 'finish', state })}

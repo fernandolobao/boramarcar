@@ -468,6 +468,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'Telão ao vivo: o modo mesa de cada mesa do torneio manda a vida, o veneno e o dano de comandante, e o telão mostra os números mudando.',
+    en: 'Live big screen: table mode on each tournament table sends life, poison and commander damage, and the big screen shows the numbers as they change.',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Telão do torneio: em "Abrir telão", uma tela para projetar no evento, com o caminho do torneio, a classificação e uma mesa por vez em destaque.',
     en: 'Tournament big screen: "Open big screen" gives a page to project at the event, with the tournament path, the standings and one featured table at a time.',
   },

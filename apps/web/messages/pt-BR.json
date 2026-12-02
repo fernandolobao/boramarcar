@@ -2716,7 +2716,12 @@
       "noTables": "Nenhuma mesa na rodada.",
       "player": "Jogador",
       "record": "V-E-D",
-      "points": "Pts"
+      "points": "Pts",
+      "life": "Vida",
+      "poison": "Veneno",
+      "commanderDamage": "Maior dano de comandante",
+      "conceded": "Concedeu",
+      "defeated": "Saiu"
     }
   },
   "stores": {

@@ -33,6 +33,7 @@ import {
   tournamentEntrants,
   tournamentEvents,
   tournamentRounds,
+  tournamentTableLive,
   tournamentTables,
   tournaments,
   user,
@@ -1155,4 +1156,67 @@ export async function deleteTournament(
 ) {
   const { row } = await requireOrganizer(db, input.tournamentId, input.userId);
   await db.delete(tournaments).where(eq(tournaments.id, row.id));
+}
+
+/** Um lugar da mesa ao vivo (ver `LiveSeat` em `@boramarcar/core/table`). */
+export type TableLiveSeat = (typeof tournamentTableLive.$inferSelect)['seats'][number];
+
+/**
+ * Mesa ao vivo (telão, 9.6): o modo mesa aberto pela mesa do torneio manda os números a cada
+ * mudança. Só quem está na mesa ou organiza; só lugares de inscrições desta mesa. Depois do
+ * resultado, números atrasados do aparelho são ignorados (`saved: false`).
+ */
+export async function saveTableLive(
+  db: Database,
+  input: { tournamentId: string; tableId: string; userId: string; seats: TableLiveSeat[] },
+) {
+  const [table] = await db
+    .select()
+    .from(tournamentTables)
+    .where(eq(tournamentTables.id, input.tableId))
+    .limit(1);
+  if (!table || table.tournamentId !== input.tournamentId) {
+    throw new DomainError('not_found', 'Mesa não encontrada');
+  }
+  const { row, canManage } = await loadTournament(db, table.tournamentId, input.userId);
+  if (!canManage) {
+    const [member] = await db
+      .select({ userId: tournamentEntrantMembers.userId })
+      .from(tournamentEntrantMembers)
+      .where(
+        and(
+          inArray(tournamentEntrantMembers.entrantId, table.entrantIds),
+          eq(tournamentEntrantMembers.userId, input.userId),
+        ),
+      )
+      .limit(1);
+    if (!member) throw new DomainError('forbidden', 'Só quem está na mesa ou organiza');
+  }
+  const ids = input.seats.map((s) => s.entrantId);
+  if (new Set(ids).size !== ids.length || ids.some((id) => !table.entrantIds.includes(id))) {
+    throw new DomainError('invalid_input', 'Lugares que não são desta mesa');
+  }
+  if (row.status !== 'running' || table.reportedAt) return { saved: false };
+  await db
+    .insert(tournamentTableLive)
+    .values({
+      tableId: table.id,
+      tournamentId: table.tournamentId,
+      seats: input.seats,
+      updatedBy: input.userId,
+    })
+    .onConflictDoUpdate({
+      target: tournamentTableLive.tableId,
+      set: { seats: input.seats, updatedBy: input.userId, updatedAt: new Date() },
+    });
+  return { saved: true };
+}
+
+/** Últimos números de cada mesa do torneio (por id da mesa), para o telão. */
+export async function getTableLive(db: Database, tournamentId: string) {
+  const rows = await db
+    .select({ tableId: tournamentTableLive.tableId, seats: tournamentTableLive.seats })
+    .from(tournamentTableLive)
+    .where(eq(tournamentTableLive.tournamentId, tournamentId));
+  return new Map(rows.map((r) => [r.tableId, r.seats]));
 }

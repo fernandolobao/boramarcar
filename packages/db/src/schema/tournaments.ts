@@ -149,3 +149,34 @@ export const tournamentEvents = pgTable(
   },
   (t) => [index('tournament_events_tournament_idx').on(t.tournamentId, t.createdAt)],
 );
+
+/**
+ * Mesa ao vivo (telão do torneio, 9.6): o último estado que o modo mesa mandou, só números por
+ * inscrição (vida, veneno, maior dano de comandante, comandantes e quem saiu). Uma linha por mesa.
+ */
+export const tournamentTableLive = pgTable(
+  'tournament_table_live',
+  {
+    tableId: text('table_id')
+      .primaryKey()
+      .references(() => tournamentTables.id, { onDelete: 'cascade' }),
+    tournamentId: text('tournament_id')
+      .notNull()
+      .references(() => tournaments.id, { onDelete: 'cascade' }),
+    seats: jsonb('seats')
+      .$type<
+        {
+          entrantId: string;
+          life: number;
+          poison: number;
+          commanderDamage: number;
+          commanders: string[];
+          out: 'conceded' | 'defeated' | null;
+        }[]
+      >()
+      .notNull(),
+    updatedBy: text('updated_by').references(() => user.id, { onDelete: 'set null' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('tournament_table_live_tournament_idx').on(t.tournamentId)],
+);

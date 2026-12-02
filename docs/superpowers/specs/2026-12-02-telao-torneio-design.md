@@ -18,7 +18,7 @@ Num evento (loja ou grupo), quem não está jogando quer acompanhar as mesas enq
 ## Etapas
 
 1. **Telão com os dados que já existem** (rodadas, mesas, resultados, classificação, campeão).
-2. **Vida e marcadores ao vivo:** o modo mesa aberto pela mesa do torneio (site e app) envia ao servidor só números (vida, veneno, dano de comandante, quem saiu e o comandante escolhido), quando muda; quem pode enviar: quem está na mesa ou organiza. A mesa em destaque mostra a vida mudando. Premissa do dono: cada mesa terá um aparelho no modo mesa.
+2. **Vida e marcadores ao vivo** (feito: `tournament_table_live`, rota `PUT …/tables/<mesa>/live`, envio do modo mesa no site e no app): o modo mesa aberto pela mesa do torneio (site e app) envia ao servidor só números (vida, veneno, dano de comandante, quem saiu e o comandante escolhido), quando muda; quem pode enviar: quem está na mesa ou organiza. A mesa em destaque mostra a vida mudando. Premissa do dono: cada mesa terá um aparelho no modo mesa.
 
 ## Fora do escopo
 

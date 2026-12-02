@@ -101,6 +101,7 @@ const r = {
   start: await import('../tournaments/[tournamentId]/start/route'),
   next: await import('../tournaments/[tournamentId]/next/route'),
   tournamentTable: await import('../tournaments/[tournamentId]/tables/[tableId]/route'),
+  tournamentTableLive: await import('../tournaments/[tournamentId]/tables/[tableId]/live/route'),
   adminStores: await import('../admin/stores/route'),
   costs: await import('../admin/costs/route'),
   cost: await import('../admin/costs/[entryId]/route'),
@@ -488,6 +489,24 @@ const outsiderCases: Case[] = [
     'PUT',
     () => ({ tournamentId: ids.tournament!, tableId: ids.tournamentTable! }),
     () => ({ gameWins: { [ids.anaEntrant!]: 1 }, gameDraws: 0 }),
+  ],
+  [
+    'PUT mesa ao vivo (telão)',
+    r.tournamentTableLive.PUT as Handler,
+    'PUT',
+    () => ({ tournamentId: ids.tournament!, tableId: ids.tournamentTable! }),
+    () => ({
+      seats: [
+        {
+          entrantId: ids.anaEntrant!,
+          life: 1,
+          poison: 0,
+          commanderDamage: 0,
+          commanders: [],
+          out: null,
+        },
+      ],
+    }),
   ],
   ['GET lojas (admin)', r.adminStores.GET as Handler, 'GET', () => ({})],
   [
