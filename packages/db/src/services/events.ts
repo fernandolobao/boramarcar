@@ -1,6 +1,7 @@
 import {
   DEFAULT_EVENT_DURATION_MINUTES,
   DomainError,
+  EVENT_AUTO_FINISH_HOURS,
   EVENT_LIVE_GRACE_MINUTES,
   formatRules,
   isGameFormat,
@@ -8,7 +9,7 @@ import {
   type GameFormat,
   type GamePlayerInput,
 } from '@boramarcar/core';
-import { and, asc, desc, eq, ilike, inArray, max, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
 import type { Database } from '../client';
 import {
   decks,
@@ -95,6 +96,21 @@ const overAt = sql`coalesce(${events.endsAt}, ${events.startsAt} + ${sql.raw(
 const eventIsOn = (now: Date) => and(ne(events.status, 'finished'), sql`${overAt} >= ${now}`);
 /** No histórico: finalizado, ou já passou do fim + folga. */
 const eventIsOver = (now: Date) => or(eq(events.status, 'finished'), sql`${overAt} < ${now}`);
+
+/**
+ * Finaliza os encontros sem horário de término que seguem "marcados" `EVENT_AUTO_FINISH_HOURS`
+ * depois do início (cancelados ficam como estão). A sequência sobe, como numa edição, para os
+ * calendários assinados atualizarem. Retorna os ids finalizados agora.
+ */
+export async function autoFinishStaleEvents(db: Database, now = new Date()): Promise<string[]> {
+  const cutoff = new Date(now.getTime() - EVENT_AUTO_FINISH_HOURS * 3_600_000);
+  const rows = await db
+    .update(events)
+    .set({ status: 'finished', sequence: sql`${events.sequence} + 1`, updatedAt: now })
+    .where(and(eq(events.status, 'scheduled'), isNull(events.endsAt), lte(events.startsAt, cutoff)))
+    .returning({ id: events.id });
+  return rows.map((r) => r.id);
+}
 
 export async function listEvents(
   db: Database,

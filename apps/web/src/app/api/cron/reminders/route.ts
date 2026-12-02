@@ -1,15 +1,17 @@
-import { notifyMonthlyRecaps, onceFor } from '@boramarcar/db';
+import { autoFinishStaleEvents, notifyMonthlyRecaps, onceFor } from '@boramarcar/db';
 import { runCron, runSteps } from '@/server/cron';
 import { getDb } from '@/server/db';
 import { sendBetaWelcomes } from '@/server/beta';
 import { sendMetricsEmail } from '@/server/metrics-email';
+import { sendEventRecap } from '@/server/recap';
 import { sendDueReminders } from '@/server/notify';
 import { draftWeeklyNews } from '@/server/weekly-news';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Cron diário da Vercel (vercel.json): lembra dos encontros das próximas 24h, manda as
+ * Cron diário da Vercel (vercel.json): lembra dos encontros das próximas 24h, finaliza os
+ * encontros sem término que ninguém finalizou 24h depois do início, manda as
  * boas-vindas aos grupos do beta quando ele começa (8.5) e, às segundas, o resumo semanal das
  * métricas para ADMIN_EMAILS e o rascunho das novidades da semana para um admin aprovar; na
  * primeira semana do mês, o aviso da retrospectiva do mês aos grupos que jogaram.
@@ -26,6 +28,17 @@ export async function GET(req: Request) {
     const week = now.toISOString().slice(0, 10);
     const steps = await runSteps({
       reminders: () => sendDueReminders(db),
+      // Sem término e sem "Finalizar" 24h depois do início: finaliza e manda o resumo da noite,
+      // como o "Finalizar" manual (só sai se houve partida, e uma vez).
+      autoFinished: async () => {
+        const ids = await autoFinishStaleEvents(db, now);
+        for (const id of ids) {
+          await sendEventRecap(db, id).catch((error: unknown) =>
+            console.error('[cron] resumo do encontro finalizado', id, error),
+          );
+        }
+        return ids.length;
+      },
       metricsEmails: async () => {
         if (!monday) return 0;
         const run = await onceFor(
