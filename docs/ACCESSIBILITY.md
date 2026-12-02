@@ -913,3 +913,8 @@ sem rolagem horizontal em 320px.
 ## Menu sem tremer (27/11/2026)
 
 - Cada item do menu principal reserva a largura do texto em negrito com uma cópia invisível do rótulo (`aria-hidden`, então o leitor de tela lê o nome uma vez só); o ponto de carregamento fica sobreposto. O espaço da barra de rolagem fica sempre reservado (`scrollbar-gutter: stable`). Menos movimento inesperado na tela (WCAG 2.3.3, boa prática), sem mudar foco nem ordem.
+
+## Diálogos aninhados e caixa de marcar (02/12/2026)
+
+- `isOwnEvent` (`lib/own-close.ts`) no `onClose` dos `<dialog>`: cada diálogo só reage ao próprio `close`. O React repassa o `close` de um diálogo aninhado (mesmo em portal) aos de fora; fechar "Trocar edição" fechava a leitura pela câmera.
+- `Checkbox` do design system repassa `aria-label`: as várias caixas "Foil" da lista da câmera têm nome com contexto ("Sol Ring é foil", WCAG 2.5.3, contém o rótulo visível). A caixa é `relative`, para o campo escondido do React Aria ficar dentro do rótulo (foco não rola a página).

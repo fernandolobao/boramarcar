@@ -25,6 +25,7 @@ import { GlossarySearch } from '../glossary';
 import { Icon } from '../icons';
 import { useLightDismiss } from '../use-light-dismiss';
 import { isStandalone, type KeepAwakeStatus } from './use-table';
+import { isOwnEvent } from '@/lib/own-close';
 
 /** Toque = ±1; segurar = ±10 a cada 0,6 s (como nos contadores de mesa). */
 function useHold(onStep: (delta: number) => void, sign: 1 | -1) {
@@ -305,7 +306,9 @@ function Dialog({
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      onClose={(e) => {
+        if (isOwnEvent(e)) onClose();
+      }}
       style={
         rotate === undefined
           ? undefined

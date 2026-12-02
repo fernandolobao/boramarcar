@@ -48,6 +48,9 @@
     "ignoredBuiltDependencies": [
       "@parcel/watcher",
       "@swc/core"
-    ]
+    ],
+    "overrides": {
+      "@types/node": "^22.19.0"
+    }
   }
 }

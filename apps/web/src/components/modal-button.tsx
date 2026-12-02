@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Icon, type IconName } from './icons';
 import { useLightDismiss } from './use-light-dismiss';
+import { isOwnEvent } from '@/lib/own-close';
 
 /**
  * Botão que abre um `<dialog>` modal com o conteúdo (que pode vir do servidor). Esc, o botão
@@ -57,7 +58,8 @@ export function ModalButton({
         ref={ref}
         aria-labelledby={titleId}
         className={`m-auto max-h-[92dvh] ${wide ? 'w-[min(96vw,72rem)]' : 'w-[min(94vw,44rem)]'} overflow-y-auto rounded-2xl bg-surface p-5 text-fg shadow-2xl backdrop:bg-noite/70`}
-        onClose={() => {
+        onClose={(e) => {
+          if (!isOwnEvent(e)) return;
           setOpen(false);
           opener.current?.focus();
         }}
@@ -120,7 +122,8 @@ export function Modal({
       ref={ref}
       aria-labelledby={titleId}
       className="m-auto max-h-[92dvh] w-[min(94vw,44rem)] overflow-y-auto rounded-2xl bg-surface p-5 text-fg shadow-2xl backdrop:bg-noite/70"
-      onClose={() => {
+      onClose={(e) => {
+        if (!isOwnEvent(e)) return;
         onClose();
         returnFocus?.current?.focus();
       }}
