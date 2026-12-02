@@ -461,6 +461,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-02',
+    pt: 'O rodapé agora é o mesmo em todo o site, com todos os links (inclusive na Ajuda, que também mostra o contato).',
+    en: 'The footer is now the same across the site, with every link (including on Help, which also shows the contact).',
+  },
+  {
+    date: '2026-12-02',
     pt: 'Mesa de testes: a "Carta em destaque" é sempre a carta sob o mouse (também depois de um mulligan), e só há um "Voltar".',
     en: 'Playtest table: "Featured card" is always the card under the mouse (also after a mulligan), and there is a single "Back".',
   },
