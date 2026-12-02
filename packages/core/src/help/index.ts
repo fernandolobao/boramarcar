@@ -86,7 +86,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'dicas',
             question: 'O que são as dicas no topo de algumas telas?',
             intro: [
-              'A análise de deck, o modo mesa e a coleção mostram uma dica curta na primeira vez. "Entendi" fecha a dica; para ver de novo, toque no botão ⓘ ao lado do título (no site e no app).',
+              'A análise de deck, o modo mesa, a coleção e o ranking têm uma dica curta no botão ⓘ ao lado do título. No site, um ponto dourado no ⓘ avisa que a dica ainda é nova; no app, ela aparece na primeira vez. "Entendi" marca como vista; para ver de novo, toque no ⓘ.',
             ],
           },
         ],
@@ -529,7 +529,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'dicas',
             question: 'What are the tips at the top of some screens?',
             intro: [
-              'Deck analysis, table mode and the collection show a short tip the first time. "Got it" closes it; to see it again, tap the ⓘ button next to the title (on the website and in the app).',
+              'Deck analysis, table mode, the collection and the ranking have a short tip on the ⓘ button next to the title. On the website, a gold dot on the ⓘ means the tip is new; in the app, it shows up the first time. "Got it" marks it as seen; to see it again, tap the ⓘ.',
             ],
           },
         ],
