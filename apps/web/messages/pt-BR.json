@@ -3061,7 +3061,6 @@
   "playtest": {
     "title": "Mesa de testes",
     "intro": "Jogue turnos de mentira com {deck} para ver o deck girar. Não há regras automáticas: você move as cartas como faria na mesa. Nada é gravado.",
-    "back": "Voltar para {deck}",
     "open": "Testar o deck",
     "bar": "Turno, vida e mana",
     "openingHand": "Mão inicial",

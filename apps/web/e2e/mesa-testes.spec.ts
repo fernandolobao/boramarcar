@@ -62,8 +62,16 @@ test.describe('mesa de testes solo (11.4)', () => {
         .first()
         .hover();
       const featured = page.getByRole('complementary', { name: 'Carta em destaque' });
-      await expect(featured.getByRole('heading', { level: 3 })).toBeVisible();
       await expect(featured.getByText(/Passe o mouse/)).toHaveCount(0);
+      // O destaque é a carta sob o mouse, e acompanha quando o mouse muda de carta.
+      for (const i of [0, 3]) {
+        const card = hand.getByRole('button', { name: /^Ações:/ }).nth(i);
+        const name = (await card.getAttribute('aria-label'))!
+          .replace(/^Ações: /, '')
+          .split(',')[0]!;
+        await card.hover();
+        await expect(featured.getByRole('heading', { level: 3 })).toHaveText(name);
+      }
     }
 
     // "?" do cemitério: a definição do glossário, com o link.
@@ -103,5 +111,25 @@ test.describe('mesa de testes solo (11.4)', () => {
       .click();
     await expect(dialog).toBeHidden();
     await expect(hand.getByRole('button', { name: /^Ações:/ })).toHaveCount(7);
+  });
+
+  test('depois do mulligan, o destaque é a carta da mão nova sob o mouse; um "Voltar" só', async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== 'chromium', 'mouse: só no desktop');
+    await page.goto(`/decks/${E2E_IDS.deck}/testar`);
+    await expect(page.getByRole('link', { name: /Voltar/ })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Mulligan', exact: true }).first().click();
+    const hand = page.getByRole('region', { name: /^Mão/ });
+    const card = hand.getByRole('button', { name: /^Pôr .* no fundo do grimório$/ }).nth(2);
+    const name = (await card.getAttribute('aria-label'))!
+      .replace(/^Pôr /, '')
+      .replace(/ no fundo do grimório$/, '');
+    await card.hover();
+    await expect(
+      page
+        .getByRole('complementary', { name: 'Carta em destaque' })
+        .getByRole('heading', { level: 3 }),
+    ).toHaveText(name);
   });
 });
