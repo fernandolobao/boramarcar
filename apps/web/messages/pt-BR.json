@@ -1854,7 +1854,16 @@
     "splitDone": "{count, plural, =1 {1 cópia separada} other {# cópias separadas}}.",
     "addPrintDefault": "edição padrão (troque depois em Separar ou mudar cópias)",
     "addPrintSkip": "Seguir com a edição padrão",
-    "colorMode": "Como combinar as cores"
+    "colorMode": "Como combinar as cores",
+    "saveQuantity": "Salvar quantidade",
+    "inDecksConfirm": {
+      "title": "Esta carta está em decks",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "print": "A troca de edição ou foil de {name} vale também para as cópias nos decks: {decks}.",
+      "quantity": "{name} está nos decks: {decks}. Mudar a quantidade na coleção não muda os decks.",
+      "remove": "Remover {name} da coleção? Ela continua nos decks ({decks}) e volta para a coleção quando esses decks mudarem."
+    }
   },
   "push": {
     "created": {

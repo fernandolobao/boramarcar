@@ -1854,7 +1854,16 @@
     "splitDone": "{count, plural, =1 {1 copy split off} other {# copies split off}}.",
     "addPrintDefault": "default printing (change it later in Split or change copies)",
     "addPrintSkip": "Continue with the default printing",
-    "colorMode": "How to match colors"
+    "colorMode": "How to match colors",
+    "saveQuantity": "Save quantity",
+    "inDecksConfirm": {
+      "title": "This card is in decks",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "print": "Changing the printing or foil of {name} also applies to the copies in the decks: {decks}.",
+      "quantity": "{name} is in the decks: {decks}. Changing the quantity in your collection doesn’t change the decks.",
+      "remove": "Remove {name} from your collection? It stays in the decks ({decks}) and comes back to your collection when those decks change."
+    }
   },
   "push": {
     "created": {

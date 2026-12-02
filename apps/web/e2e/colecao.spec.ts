@@ -47,4 +47,32 @@ test.describe('coleção', () => {
     await expect(add.getByRole('button', { name: 'Adicionar' })).toBeDisabled();
     await expect(add.getByRole('button', { name: /Escolher edição/ })).toBeVisible();
   });
+
+  test('carta em deck: toda alteração pede confirmação numa janela, com os decks; cancelar não muda nada', async ({
+    page,
+  }) => {
+    await page.goto('/colecao');
+    await page.getByRole('button', { name: /^Ver e editar Cultivate/ }).click();
+    const card = page.getByRole('dialog', { name: 'Cultivate' });
+    const confirm = page.getByRole('alertdialog', { name: 'Esta carta está em decks' });
+
+    // Remover: a janela diz em que deck está; cancelar mantém a carta.
+    await card.getByRole('button', { name: /^Remover/ }).click();
+    await expect(confirm).toContainText('Omnath Ramp');
+    await expect(confirm.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await confirm.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(confirm).toBeHidden();
+    await expect(card).toBeVisible();
+
+    // Quantidade: não salva a cada toque; "Salvar quantidade" pede confirmação. Esc desiste
+    // (e fecha só a confirmação, não a janela da carta).
+    await card.getByLabel('Cópias', { exact: true }).fill('3');
+    await page.keyboard.press('Tab');
+    await card.getByRole('button', { name: 'Salvar quantidade' }).click();
+    await expect(confirm).toContainText('não muda os decks');
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+    await expect(card).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Salvar quantidade' })).toHaveCount(0);
+  });
 });
