@@ -479,6 +479,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     pt: 'Câmera: trocar a edição de uma carta lida não fecha mais a leitura nem perde a lista, e marcar foil no celular não escurece a tela.',
     en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
   },
+  {
+    date: '2026-12-02',
+    pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
+    en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
+  },
 ];
 
 /** Entradas depois do dia `after` (exclusive) até `until` (inclusive), em AAAA-MM-DD. */
