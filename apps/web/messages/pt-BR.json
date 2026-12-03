@@ -737,7 +737,8 @@
         "locks": "Travas",
         "engineByTurn6": "Chance do motor pronto até o turno 6",
         "drawAndTutors": "Compra e tutores",
-        "openingHand": "Mão inicial com 2 a 5 fontes de mana"
+        "openingHand": "Mão inicial com 2 a 5 fontes de mana",
+        "colorFixing": "Correção de cor (terrenos que geram mais de uma cor)"
       },
       "engineTitle": "Motor do deck",
       "engineSource": {

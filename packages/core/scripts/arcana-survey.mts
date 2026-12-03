@@ -110,6 +110,14 @@ const MECHANICS: Record<string, RegExp> = {
   tribal: /choose a creature type|other [a-z]+s you control|[a-z]+s you control get/,
   'redução de custo': /costs? \{\d+\} less|costs? less to cast/,
   'o Anel (the Ring tempts you)': /the ring tempts you/,
+  'preparar (criatura // feitiço)': /\bprepared?\b/,
+  'dano por mágica (Guttersnipe)':
+    /whenever you cast (an|a) (instant|sorcery|noncreature)[^.]*damage to each opponent/,
+  'dreno por morte (aristocratas)':
+    /\bdies?\b[^.]*(each opponent|target player|target opponent) loses/,
+  'dano a cada ataque':
+    /attacks?,[^.]*(damage to (each opponent|(the )?defending player|the player)|loses \d+ life)/,
+  'mana por criatura/terreno': /add [^.]*for each [a-z ]*you control/,
   'provocar (goad)': /\bgoad/,
   'monarca/iniciativa/masmorra': /monarch|initiative|venture into the dungeon/,
 };
@@ -143,7 +151,12 @@ const blank = (c: Legend) => {
     !f.artifactTokens &&
     !f.tokenDoubler &&
     !f.copies &&
-    !f.etb
+    !f.etb &&
+    !f.anthemSize &&
+    !f.attackDrain &&
+    !f.deathDrain &&
+    !f.spellDrain &&
+    !f.dynamicMana
   );
 };
 

@@ -737,7 +737,8 @@
         "locks": "Locks",
         "engineByTurn6": "Chance of the engine being ready by turn 6",
         "drawAndTutors": "Draw and tutors",
-        "openingHand": "Opening hand with 2 to 5 mana sources"
+        "openingHand": "Opening hand with 2 to 5 mana sources",
+        "colorFixing": "Color fixing (lands that make more than one color)"
       },
       "engineTitle": "Deck engine",
       "engineSource": {

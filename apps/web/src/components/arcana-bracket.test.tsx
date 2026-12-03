@@ -6,6 +6,7 @@ import cards from '../../../../packages/core/src/arcana/__fixtures__/cards.json'
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import messages from '../../messages/pt-BR.json';
+import messagesEn from '../../messages/en.json';
 import { ArcanaBracket } from './arcana-bracket';
 
 const api = vi.fn();
@@ -109,5 +110,22 @@ describe('Bracket Arcana (aba)', () => {
     api.mockRejectedValue(new Error('falhou'));
     renderTab();
     expect((await screen.findByRole('alert')).textContent).toMatch(/Não foi possível/);
+  });
+
+  it('todo indicador que o core calcula tem rótulo em pt-BR e en', () => {
+    // O next-intl só avisa quando a mensagem falta; este teste falha (indicador novo no core
+    // precisa do rótulo na aba).
+    const keys = view(true).arcana.result.axes.flatMap((a) => a.indicators.map((i) => i.key));
+    const label = (m: typeof messages, key: string) =>
+      key
+        .split('.')
+        .reduce<unknown>(
+          (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+          m.decks.arcana.indicators,
+        );
+    for (const key of keys) {
+      expect(typeof label(messages, key), `pt-BR: ${key}`).toBe('string');
+      expect(typeof label(messagesEn as typeof messages, key), `en: ${key}`).toBe('string');
+    }
   });
 });

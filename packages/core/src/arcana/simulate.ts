@@ -334,7 +334,14 @@ function playGame(
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
   /** O que entrou e o que se ganhou neste turno (gatilhos de entrada e de ganho de vida). */
-  const events = { entered: 0, enteredPower: 0, gains: 0, grow: 0 };
+  const events = {
+    entered: 0,
+    enteredPower: 0,
+    gains: 0,
+    grow: 0,
+    spells: 0,
+    tokens: [] as Permanent[],
+  };
   /** Multiplicadores de fichas em jogo: o dobro (2, 4…) e as fichas a mais por criação. */
   const doublers = () => {
     let factor = 1;
@@ -353,7 +360,9 @@ function playGame(
   const addCreatureTokens = (count: number, power: number, sinceTurn: number) => {
     const room = MAX_CREATURES - battlefield.filter((p) => p.card.isCreature).length;
     for (let k = 0; k < Math.min(count, room); k++) {
-      battlefield.push({ card: tokenCard(power), sinceTurn, commander: false });
+      const token: Permanent = { card: tokenCard(power), sinceTurn, commander: false };
+      battlefield.push(token);
+      events.tokens.push(token);
       enter(power);
     }
   };
@@ -432,11 +441,28 @@ function playGame(
 
     // Mana do turno: fontes desviradas (criaturas e terrenos virados só no turno seguinte).
     pool = [];
-    Object.assign(events, { entered: 0, enteredPower: 0, gains: 0, grow: 0 });
+    Object.assign(events, {
+      entered: 0,
+      enteredPower: 0,
+      gains: 0,
+      grow: 0,
+      spells: 0,
+      tokens: [],
+    });
+    const creatureCount = battlefield.filter((p) => p.card.isCreature).length;
+    const landCount = battlefield.filter((p) => p.card.isLand).length;
     for (const p of battlefield) {
       if (!p.card.source) continue;
       const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
-      if (ready) for (let k = 0; k < p.card.source.amount; k++) pool.push(p.card.source.colors);
+      // Mana que cresce: por criatura (Gaea's Cradle, Elvish Archdruid) ou por terreno (Cabal
+      // Coffers conta Pântanos: metade dos terrenos, aproximado).
+      const amount =
+        p.card.f.dynamicMana === 'creatures'
+          ? Math.max(1, creatureCount)
+          : p.card.f.dynamicMana === 'lands'
+            ? Math.max(1, Math.floor(landCount / 2))
+            : p.card.source.amount;
+      if (ready) for (let k = 0; k < amount; k++) pool.push(p.card.source.colors);
     }
 
     // Fichas de "a cada turno" que não são criatura (Tesouro, Comida, Pista…): antes de conjurar,
@@ -460,7 +486,10 @@ function playGame(
         // Pedras de mana e terrenos entram desvirados; a mana já serve neste turno.
         if (card.source && !card.isCreature && !card.isLand && !card.source.entersTapped)
           for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);
-      } else played.add(card.name);
+      } else {
+        played.add(card.name);
+        events.spells += 1;
+      }
       if (card.isCreature) enter(card.f.power ?? 0);
       // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
       if (card.f.tokens && !card.f.tokens.repeat) addTokens(card.f.tokens, turn);
@@ -540,6 +569,8 @@ function playGame(
           (c.overrunBonus > 0 && battlefield.some((p) => p.card.isCreature))),
       -1,
     );
+    // Com quem paga por mágica em jogo (Guttersnipe), o plano é conjurar instantâneas e feitiços.
+    if (battlefield.some((p) => p.card.f.spellDrain > 0)) castGroup((c) => !c.isPermanent, 1);
     // Sem oponentes, o resto das permanentes também entra (artefatos, encantamentos…).
     castGroup((c) => !c.answerOnly && c.isPermanent, -1);
 
@@ -594,8 +625,14 @@ function playGame(
     }
 
     // Combate.
-    const anthems = battlefield.filter((p) => p.card.f.anthem && !p.card.isCreature).length;
-    const anthemCreatures = battlefield.filter((p) => p.card.f.anthem && p.card.isCreature).length;
+    // Anthems e lordes com o tamanho (+1, +2…); o lorde não se dá o bônus.
+    const sizeOf = (p: Permanent) => (p.card.f.anthem ? Math.max(1, p.card.f.anthemSize) : 0);
+    const anthems = battlefield
+      .filter((p) => !p.card.isCreature)
+      .reduce((n, p) => n + sizeOf(p), 0);
+    const anthemCreatures = battlefield
+      .filter((p) => p.card.isCreature)
+      .reduce((n, p) => n + sizeOf(p), 0);
     const anyHaste = battlefield.some((p) => p.card.grantsHaste);
     const extraCombat = battlefield.some((p) => p.card.f.extraCombat) ? 2 : 1;
     const amplify = battlefield.some((p) => p.card.f.amplifier) ? 2 : 1;
@@ -610,10 +647,7 @@ function playGame(
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
       const base = (p.card.f.power ?? 0) + (p.counters ?? 0);
       if (base <= 0 && overrun === 0 && anthems === 0) continue;
-      const power = Math.max(
-        0,
-        base + anthems + anthemCreatures - (p.card.f.anthem ? 1 : 0) + overrun,
-      );
+      const power = Math.max(0, base + anthems + anthemCreatures - sizeOf(p) + overrun);
       const hits = (p.card.f.doubleStrike ? 2 : 1) * extraCombat;
       const dealt = power * hits * amplify;
       const lifeEquivalent = p.card.infect || poisonTeam ? dealt * POISON_PER_LIFE : dealt;
@@ -622,7 +656,33 @@ function playGame(
       biggest = Math.max(biggest, power);
       if (p.commander) commanderDamage += dealt;
     }
+    // Terrenos que viram criatura (Mutavault) atacam a partir do turno 4 (mana para animar).
+    for (const p of battlefield) {
+      if (!p.card.isLand || !p.card.f.manland || p.sinceTurn >= turn || turn < 4) continue;
+      turnDamage += (p.card.f.manland + anthems) * amplify;
+      attackers += 1;
+    }
     if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
+    // Dano a cada ataque (Sanctum Seeker por atacante; Arabella uma vez).
+    if (attackers > 0)
+      for (const p of battlefield) {
+        const drain = p.card.f.attackDrain;
+        if (drain && p.sinceTurn <= turn)
+          turnDamage += drain.amount * (drain.perAttacker ? attackers : 1);
+      }
+    // Dano a cada instantânea/feitiço conjurado (Guttersnipe).
+    const spellDrain = battlefield.reduce((n, p) => n + p.card.f.spellDrain, 0);
+    turnDamage += events.spells * spellDrain;
+    // Aristocratas: com uma saída de sacrifício em jogo, as fichas do turno vão para o
+    // sacrifício depois do combate, e cada morte drena (Blood Artist, Zulaport).
+    const deathDrain = battlefield.reduce((n, p) => n + p.card.f.deathDrain, 0);
+    if (deathDrain && battlefield.some((p) => p.card.f.sacOutlet) && events.tokens.length) {
+      turnDamage += events.tokens.length * deathDrain;
+      for (const token of events.tokens) {
+        const i = battlefield.indexOf(token);
+        if (i >= 0) battlefield.splice(i, 1);
+      }
+    }
     // Ganho de vida que drena: cada fonte de ganho de vida recorrente é um evento no turno, e
     // cada evento faz os oponentes perderem o que as cartas de "sempre que você ganhar vida" dão.
     const gainEvents =
