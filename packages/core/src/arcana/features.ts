@@ -74,6 +74,11 @@ export interface CardFeatures {
    */
   costReduction: { amount: number; types: string[]; minPower: number } | null;
   /**
+   * Compra ao conjurar (Beast Whisperer, Archmage Emeritus, Jhoira, Sram): cartas por mágica do
+   * tipo indicado (`types` como em `costReduction`); `firstOnly`: só a primeira do turno.
+   */
+  castDraw: { types: string[]; amount: number; firstOnly: boolean } | null;
+  /**
    * Moer o oponente: quantas cartas (`amount`; "metade do grimório" ≈ 40), se em cada oponente
    * (`each`) ou num só, e quando repete (`per`: a cada turno, por terreno que entra, por permanente
    * que entra; `null` = uma vez, ao conjurar).
@@ -606,6 +611,22 @@ function costReductionOf(text: string): CardFeatures['costReduction'] {
   };
 }
 
+/** Compra a cada mágica sua de um tipo ("whenever you cast a creature spell, draw a card"). */
+function castDrawOf(text: string): CardFeatures['castDraw'] {
+  const m =
+    /whenever you cast (?:or copy )?(an?|your first) ([a-z ,-]*?)\bspells?(?: each turn)?, (?:you may )?draw (a|two) cards?/.exec(
+      text,
+    );
+  if (!m) return null;
+  const types = m[2]!
+    .replace(/\b(and|or)\b/g, ' ')
+    .split(/[ ,]+/)
+    .filter(Boolean)
+    // Histórica: artefato, lendária ou saga.
+    .flatMap((t) => (t === 'historic' ? ['artifact', 'legendary', 'saga'] : [t]));
+  return { types, amount: m[3] === 'two' ? 2 : 1, firstOnly: m[1] === 'your first' };
+}
+
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
   // do "segundo dividido" fala em "players can't cast spells").
@@ -838,6 +859,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
         ? 'creatures'
         : null,
     costReduction: costReductionOf(text),
+    castDraw: castDrawOf(text),
     mill: millOf(text),
     millBoost:
       /would mill one or more cards, they mill twice that many|mills? twice that many/.test(text)

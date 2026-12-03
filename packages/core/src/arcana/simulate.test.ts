@@ -919,6 +919,34 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     );
   });
 
+  it('compra ao conjurar: o comandante que compra a cada criatura acha o motor antes; outro tipo não compra', () => {
+    const whisperer = (text: string) =>
+      creature('Whisperer', '{2}{G}', 2, {
+        typeLine: 'Legendary Creature — Elf',
+        oracleText: text,
+      });
+    const bear = creature('Bear', '{0}', 1);
+    const engine = creature('Engine', '{2}{G}', 3);
+    const run = (w: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [w],
+          library: [...repeat(bear, 40), ...repeat(engine, 4), ...repeat(forest, 55)],
+          engine: [engine.name],
+        },
+        OPTIONS,
+      );
+    // Fração das partidas com o motor pronto até o turno 6 (mais fina que a mediana).
+    const by6 = (w: SimCardInput) => run(w).engineByTurn6;
+    expect(by6(whisperer('Whenever you cast a creature spell, draw a card.'))).toBeGreaterThan(
+      by6(whisperer('')) + 0.04,
+    );
+    // Só criaturas disparam: um motor de instantâneas, num deck sem elas, não compra.
+    expect(by6(whisperer('Whenever you cast an instant spell, draw a card.'))).toBe(
+      by6(whisperer('')),
+    );
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
