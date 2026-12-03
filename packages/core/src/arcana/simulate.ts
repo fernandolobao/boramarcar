@@ -131,6 +131,11 @@ interface Prepared {
   infect: boolean;
   /** Fonte de mana: cores e quantidade por turno. */
   source: { colors: string[]; amount: number; entersTapped: boolean } | null;
+  /**
+   * Fonte que não desvira sozinha (Mana Vault, Grim Monolith): dá a mana ao entrar e depois para
+   * (pagar para desvirar quase não rende mana a mais).
+   */
+  noUntap: boolean;
   /** Ramp que busca terrenos: quantos vão para o campo e quantos para a mão. */
   fetchLands: { battlefield: number; hand: number } | null;
   drawOnce: number;
@@ -210,6 +215,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     cmc: card.cmc,
     f,
     cost: parseManaCost(card.manaCost),
+    noUntap: /doesn't untap during your untap step/.test(text),
     swapCost: f.swapCost ? parseManaCost(f.swapCost.cost) : null,
     isLand,
     isCreature,
@@ -543,7 +549,7 @@ function playGame(
         pool.push(ANY_COLOR);
       }
     for (const p of battlefield) {
-      if (!p.card.source) continue;
+      if (!p.card.source || p.card.noUntap) continue;
       const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
       // Mana que cresce: por criatura (Gaea's Cradle, Elvish Archdruid) ou por terreno (Cabal
       // Coffers conta Pântanos: metade dos terrenos, aproximado).
