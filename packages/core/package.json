@@ -37,7 +37,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p contract",
     "test": "vitest run",
-    "test:contract": "vitest run --config vitest.contract.config.ts"
+    "test:contract": "vitest run --config vitest.contract.config.ts",
+    "arcana:survey": "tsx scripts/arcana-survey.mts"
   },
   "dependencies": {
     "zod": "^4.6.7"

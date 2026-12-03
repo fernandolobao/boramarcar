@@ -1,0 +1,159 @@
+/**
+ * Levantamento do Bracket Arcana: baixa todas as criaturas lendárias do Scryfall (os
+ * comandantes possíveis), roda os classificadores nelas e mostra, por mecânica, quantas
+ * lendárias a usam, quantas são populares (EDHREC ≤ 3000) e em quantas o modelo não vê nada.
+ * Use antes de mexer em pesos ou classificadores e depois de cada coleção nova: o que aparece
+ * no topo da tabela com "em branco" alto é o próximo sinal a modelar (ver docs/arcana/metodo.md).
+ *
+ *   pnpm --filter @boramarcar/core arcana:survey
+ *
+ * Só leitura no Scryfall (sem dados pessoais); respeita o limite de pedidos.
+ */
+import { cardFeatures } from '../src/arcana/features';
+
+type Legend = {
+  name: string;
+  cmc: number;
+  typeLine: string;
+  oracleText: string;
+  power: string | null;
+  toughness: string | null;
+  keywords: string[];
+  edhrecRank: number | null;
+};
+
+/** O que usamos da resposta do Scryfall (uma carta ou uma face). */
+type ScryfallFace = {
+  oracle_text?: string;
+  power?: string;
+  toughness?: string;
+};
+type ScryfallCard = ScryfallFace & {
+  name: string;
+  cmc: number;
+  type_line: string;
+  keywords?: string[];
+  edhrec_rank?: number;
+  card_faces?: ScryfallFace[];
+};
+
+const print = (line: string) => process.stdout.write(`${line}\n`);
+
+async function fetchLegends(): Promise<Legend[]> {
+  const out: Legend[] = [];
+  let url: string | null =
+    'https://api.scryfall.com/cards/search?q=' +
+    encodeURIComponent('t:legendary t:creature game:paper') +
+    '&unique=cards';
+  while (url) {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'ArcanaKin/1.0', Accept: 'application/json' },
+    });
+    if (res.status === 429) {
+      await new Promise((r) => setTimeout(r, 5000));
+      continue;
+    }
+    const body = (await res.json()) as {
+      data: ScryfallCard[];
+      has_more: boolean;
+      next_page?: string;
+    };
+    for (const c of body.data) {
+      const faces = c.card_faces ?? [c];
+      out.push({
+        name: c.name,
+        cmc: c.cmc,
+        typeLine: c.type_line,
+        oracleText: c.oracle_text ?? faces.map((f) => f.oracle_text ?? '').join('\n'),
+        power: c.power ?? faces[0]?.power ?? null,
+        toughness: c.toughness ?? faces[0]?.toughness ?? null,
+        keywords: c.keywords ?? [],
+        edhrecRank: c.edhrec_rank ?? null,
+      });
+    }
+    url = body.has_more ? (body.next_page ?? null) : null;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return out;
+}
+
+/** Mecânicas a vigiar (padrões no texto, sem o lembrete entre parênteses). */
+const MECHANICS: Record<string, RegExp> = {
+  'fichas (criar criaturas)':
+    /create (a|an|one|two|three|four|x|that many|\d+)[^.]*creature tokens?/,
+  'ganho de vida': /you gain (\d+|x|that much) life|lifelink/,
+  'paga por ganho de vida': /whenever you gain (one or more )?life/,
+  'tesouro/comida/pista': /\b(treasure|food|clue|blood) token/,
+  sacrifício: /sacrifice (a|another|an?|one or more) (creature|permanent|artifact|token)/,
+  'gatilho de morte': /whenever (a|another|one or more)[^.]*(creature|creatures)[^.]*(dies|die)/,
+  'terreno entra (landfall)': /whenever a land (you control )?enters|landfall/,
+  'mágicas (instantânea/feitiço)':
+    /whenever you cast (an|a) (instant|sorcery|noncreature)|instant or sorcery spell/,
+  artefatos: /artifacts? you control|whenever an artifact/,
+  encantamentos: /enchantments? you control|whenever you cast an enchantment/,
+  'criatura entra (ETB)': /whenever (a|another) (nontoken )?creature[^.]*enters/,
+  'piscar (blink)': /exile[^.]*(then )?return (it|that card|them)[^.]*battlefield/,
+  cemitério: /from your graveyard/,
+  'gatilho de ataque': /whenever [^.]* attacks/,
+  'dano de combate a jogador': /deals combat damage to (a|an opponent|a player)/,
+  'compra (gatilho)': /whenever you draw/,
+  'roubar (ganhar controle)': /gain control of/,
+  copiar: /copy (target|that|it)|token that'?s a copy/,
+  'equipamento/voltron': /equipment|equipped creature/,
+  tribal: /choose a creature type|other [a-z]+s you control|[a-z]+s you control get/,
+  'redução de custo': /costs? \{\d+\} less|costs? less to cast/,
+  'o Anel (the Ring tempts you)': /the ring tempts you/,
+  'provocar (goad)': /\bgoad/,
+  'monarca/iniciativa/masmorra': /monarch|initiative|venture into the dungeon/,
+};
+
+/** Nenhum sinal além de "ataca": o modelo não sabe o que a carta faz. */
+const blank = (c: Legend) => {
+  const f = cardFeatures({ ...c, arcanaTags: null, roles: [] });
+  return (
+    !f.answers.length &&
+    !f.damage.some((d) => d !== 'combat') &&
+    !f.evasive &&
+    !f.grantsEvasion &&
+    !f.overrun &&
+    !f.anthem &&
+    !f.extraCombat &&
+    !f.amplifier &&
+    !f.protectsEngine &&
+    !f.lifeDefense.some((x) => x !== 'blocker') &&
+    !f.recursion &&
+    !f.sacOutlet &&
+    !f.lock &&
+    !f.tutor &&
+    !f.counters &&
+    !f.counterBoost &&
+    !f.tokens &&
+    !f.repeatLifegain &&
+    !f.lifegainDrain &&
+    !f.ringTempts &&
+    !f.ramp &&
+    !f.draw
+  );
+};
+
+const legends = await fetchLegends();
+const text = (c: Legend) => (c.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
+const popular = (c: Legend) => c.edhrecRank !== null && c.edhrecRank <= 3000;
+print(
+  `lendárias: ${legends.length} · populares: ${legends.filter(popular).length} · em branco: ${legends.filter(blank).length}`,
+);
+print('mecânica | lendárias | populares | em branco | exemplos populares');
+const rows = Object.entries(MECHANICS)
+  .map(([name, re]) => {
+    const hit = legends.filter((c) => re.test(text(c)));
+    const pop = hit.filter(popular).sort((a, b) => a.edhrecRank! - b.edhrecRank!);
+    return {
+      name,
+      n: hit.length,
+      pop: pop.length,
+      blank: hit.filter(blank).length,
+      ex: pop.slice(0, 3).map((c) => c.name),
+    };
+  })
+  .sort((a, b) => b.pop - a.pop);
+for (const r of rows) print(`${r.name} | ${r.n} | ${r.pop} | ${r.blank} | ${r.ex.join('; ')}`);
