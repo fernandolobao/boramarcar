@@ -426,6 +426,119 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(bear, repeat(vault, 30)).peakDamage).toBeGreaterThan(base);
   });
 
+  it('sacrifício (altar, dano, custo), voltron, landfall, terrenos a mais e motor de mágica', () => {
+    const run = (c: SimCardInput, extra: SimCardInput[] = [], lands = 99) =>
+      simulateGoldfish(
+        {
+          commanders: [c],
+          library: [...extra, ...repeat(forest, lands - extra.length)],
+          engine: [c.name],
+        },
+        OPTIONS,
+      );
+    const card = (
+      name: string,
+      oracleText: string,
+      manaCost = '{G}',
+      typeLine = 'Enchantment',
+      more: Partial<SimCardInput> = {},
+    ): SimCardInput => ({
+      name,
+      manaCost,
+      cmc: parseManaCost(manaCost).generic + parseManaCost(manaCost).pips.length,
+      typeLine,
+      oracleText,
+      ...more,
+    });
+    const maker = creature('Maker Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of your upkeep, create two 1/1 green Saproling creature tokens.',
+    });
+    // Sacrificar fichas por dano (Tymaret, de graça): compensa com fichas sem poder (0/1)…
+    const tymaret = card(
+      'Tymaret',
+      '{1}{R}, Sacrifice another creature: This deals 2 damage to target player.',
+    );
+    const spawner = creature('Spawner Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of your upkeep, create two 0/1 colorless Eldrazi Spawn creature tokens.',
+    });
+    expect(run(spawner, repeat(tymaret, 20)).peakDamage).toBeGreaterThan(run(spawner).peakDamage);
+    // …mas não com 1/1 que atacam todo turno (2 de dano uma vez valem menos que 1 por turno):
+    // a vitória não atrasa. (O pico não serve aqui: quem vence antes tem pico menor.)
+    expect(run(maker, repeat(tymaret, 20)).goldTurn!).toBeLessThanOrEqual(run(maker).goldTurn!);
+    // Custo de sacrificar: sem criatura para sacrificar, Diabolic Intent não sai (o tutor não acha
+    // a peça do motor).
+    const piece = filler('Engine Piece', '{2}');
+    const intent = card(
+      'Intent',
+      'As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a card, put that card into your hand, then shuffle.',
+      '{1}',
+      'Sorcery',
+      { roles: ['tutor'] },
+    );
+    const lonely = creature('Lonely Commander', '{9}', 1);
+    const noFodder = simulateGoldfish(
+      {
+        commanders: [lonely],
+        library: [
+          ...repeat(forest, 38),
+          piece,
+          ...repeat(intent, 20),
+          ...Array.from({ length: 40 }, (_, i) => filler(`F ${i}`, '{9}')),
+        ],
+        engine: ['Engine Piece'],
+      },
+      OPTIONS,
+    );
+    const withFodder = simulateGoldfish(
+      {
+        commanders: [maker],
+        library: [
+          ...repeat(forest, 38),
+          piece,
+          ...repeat(intent, 20),
+          ...Array.from({ length: 40 }, (_, i) => filler(`F ${i}`, '{9}')),
+        ],
+        engine: ['Engine Piece'],
+      },
+      OPTIONS,
+    );
+    expect(withFodder.engineByTurn6).toBeGreaterThan(noFodder.engineByTurn6);
+    // Voltron: o equipamento vai para o comandante (dano de comandante mais rápido).
+    const bear = creature('Bear Commander', '{G}', 2);
+    const sword = card(
+      'Sword',
+      'Equipped creature gets +3/+3.\nEquip {2}',
+      '{2}',
+      'Artifact — Equipment',
+    );
+    expect(run(bear, repeat(sword, 20)).goldTurn!).toBeLessThan(run(bear).goldTurn!);
+    // Landfall que causa dano a cada terreno.
+    const koth = card(
+      'Koth',
+      'Landfall — Whenever a land you control enters, this deals 1 damage to each opponent.',
+    );
+    expect(run(bear, repeat(koth, 15)).peakDamage).toBeGreaterThanOrEqual(run(bear).peakDamage + 3);
+    // Terrenos a mais por turno adiantam um comandante caro (mais terrenos por turno).
+    const big = creature('Big Commander', '{6}{G}', 7);
+    const azusa = card(
+      'Azusa',
+      'You may play two additional lands on each of your turns.',
+      '{2}{G}',
+      'Legendary Creature',
+      { power: '0', toughness: '3' },
+    );
+    expect(run(big, repeat(azusa, 10), 99).engineTurn!).toBeLessThan(run(big).engineTurn!);
+    // Motor de mágica: +1 no time a cada mágica.
+    const balmor = creature('Balmor Commander', '{G}', 1, {
+      oracleText:
+        'Whenever you cast an instant or sorcery spell, creatures you control get +1/+0 until end of turn.',
+    });
+    const spark = card('Spark', 'Scry 1.', '{G}', 'Sorcery');
+    expect(run(balmor, repeat(spark, 40)).peakDamage).toBeGreaterThan(run(balmor).peakDamage);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
