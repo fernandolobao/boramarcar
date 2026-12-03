@@ -390,27 +390,44 @@ export function scoreArcana(
   const sources = Math.min(input.library.length, lands + cheapAccel.length);
   const size = input.library.length;
   const goodHand = size >= 7 ? atLeast(size, sources, 7, 2) - atLeast(size, sources, 7, 6) : 0;
+  // Correção de cor (decks de 2+ cores): terrenos que geram duas ou mais cores, qualquer cor,
+  // fetchlands e Urborg/Yavimaya. Monocolor não precisa.
+  const fixers = all.filter((c) => c.f.fixer);
+  const landTotal = all.filter((c) =>
+    c.card.typeLine.toLowerCase().split('//')[0]!.includes('land'),
+  ).length;
+  const fixing =
+    (input.colorIdentity?.length ?? 0) <= 1
+      ? 1
+      : ratio(fixers.length, Math.max(1, landTotal * 0.4));
   const consistency = axis('consistency', [
     {
       key: 'engineByTurn6',
       value: round2(simulation.engineByTurn6),
       score: simulation.engineByTurn6,
       // Motor "comandante": quase sempre pronto até o 6 (o comandante sempre entra); pesa pouco.
-      weight: commanderEngine ? 0.1 : 0.3,
+      weight: commanderEngine ? 0.1 : 0.25,
       cards: engine.cards,
     },
     {
       key: 'drawAndTutors',
       value: draws.length + tutors.length,
       score: ratio(draws.length + 3 * tutors.length, 40),
-      weight: commanderEngine ? 0.65 : 0.45,
+      weight: commanderEngine ? 0.55 : 0.4,
       cards: names([...tutors, ...draws]),
     },
     {
       key: 'openingHand',
       value: round2(goodHand),
       score: clamp01((goodHand - 0.6) / 0.35),
-      weight: 0.25,
+      weight: 0.2,
+    },
+    {
+      key: 'colorFixing',
+      value: round2(fixing),
+      score: fixing,
+      weight: 0.15,
+      cards: names(fixers),
     },
   ]);
 

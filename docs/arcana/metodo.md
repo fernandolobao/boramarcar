@@ -49,6 +49,23 @@ Junto com as fichas:
 - **"Comida ou Tesouro":** escolha, então conta uma ficha, a de maior valor para o plano.
 - **Gatilho na frase anterior** ("Whenever…. If…, you create"): também repete.
 
+## Outras mecânicas já modeladas
+
+| Mecânica                                | Exemplos                                                             | Sinal (`features.ts`)             | Na nota                                                 |
+| --------------------------------------- | -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------- |
+| Dano a cada ataque                      | Sanctum Seeker, Hellrider (por atacante), Arabella                   | `attackDrain`                     | Força: perda de vida a cada ataque                      |
+| Aristocratas                            | Blood Artist, Zulaport, com uma saída de sacrifício                  | `deathDrain`                      | As fichas do turno são sacrificadas e cada morte drena  |
+| Dano por mágica                         | Guttersnipe                                                          | `spellDrain`                      | Com ele em jogo, o deck conjura instantâneas e feitiços |
+| Lordes e anthems com o tamanho          | "Other Elf creatures you control get +1/+1", Goblin King, Elesh Norn | `anthemSize`                      | +N em cada criatura                                     |
+| Mana que cresce                         | Gaea's Cradle, Elvish Archdruid; Cabal Coffers                       | `dynamicMana`                     | Mana por criatura ou por terreno                        |
+| Terreno que vira criatura               | Mutavault, Lair of the Hydra                                         | `manland`                         | Ataca a partir do turno 4                               |
+| Correção de cor                         | Duals, Command Tower, fetchlands, Urborg/Yavimaya                    | `fixer`                           | Consistência (só em decks de 2+ cores)                  |
+| Cemitério                               | Flashback, escape, unearth…; Muldrotha                               | `recursion`, `selfMill`           | Resiliência                                             |
+| Compra por ataque ou dano a jogador     | Toski, Bident of Thassa                                              | `draw`                            | Consistência                                            |
+| Cartas preparadas (criatura // feitiço) | Emeritus of Woe // Demonic Tutor                                     | As duas faces vêm juntas no texto | O feitiço conta (tutor, ramp, recursão)                 |
+
+- **Simulação que não "vê" a mágica:** sem um pagador, ela não conjura mágicas sem efeito modelado. Por isso, o dano por mágica precisou de uma regra própria. Cuidado parecido vale para qualquer gatilho de "quando conjurar".
+
 ## Simulação (partidas solo)
 
 - **Ela só vê o que é modelado.** Se uma mecânica decide como o deck vence, ela precisa estar na simulação, senão o turno de ouro fica alto demais. Já modelado:
@@ -62,9 +79,7 @@ Junto com as fichas:
 - **Ainda não modelado:**
   - mana grátis e rituais;
   - habilidades de mana de comandantes (Kinnan, Urza);
-  - aristocratas (sacrifício com dreno por morte);
   - motores de compra por gatilho;
-  - dano a cada mágica;
   - "landfall" que causa dano.
 
   Por isso, turbo sem terrenos e mana de artefatos parecem mais lentos do que são.

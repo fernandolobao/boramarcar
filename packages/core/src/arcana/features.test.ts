@@ -265,4 +265,112 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
         .etb,
     ).toMatchObject({ countersEach: true });
   });
+
+  it('ataque, morte, mágicas, lordes, terrenos incomuns, cemitério e cartas preparadas', () => {
+    const f = (oracleText: string, extra: Partial<Parameters<typeof cardFeatures>[0]> = {}) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine: 'Creature', oracleText, ...extra });
+    // Dano a cada ataque: por atacante (gatilho por criatura) ou uma vez.
+    expect(
+      f('Whenever a Vampire you control attacks, each opponent loses 1 life and you gain 1 life.')
+        .attackDrain,
+    ).toEqual({ amount: 3, perAttacker: true });
+    expect(
+      f(
+        "Whenever a creature you control attacks, Hellrider deals 1 damage to the player or planeswalker it's attacking.",
+      ).attackDrain,
+    ).toEqual({ amount: 1, perAttacker: true });
+    expect(
+      f(
+        'Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is the number of creatures you control with power 2 or less.',
+      ).attackDrain,
+    ).toEqual({ amount: 6, perAttacker: false });
+    // Aristocratas e dano por mágica.
+    expect(
+      f(
+        'Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.',
+      ).deathDrain,
+    ).toBe(3);
+    expect(
+      f(
+        'Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.',
+      ).deathDrain,
+    ).toBe(1);
+    expect(
+      f(
+        'Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.',
+      ).spellDrain,
+    ).toBe(6);
+    // Lordes (com e sem "you control") e anthem com o tamanho.
+    expect(f('Other Elf creatures you control get +1/+1.').anthemSize).toBe(1);
+    expect(f('Other Goblin creatures get +1/+1 and have mountainwalk.')).toMatchObject({
+      anthem: true,
+      anthemSize: 1,
+    });
+    expect(f('Vigilance / Other creatures you control get +2/+2.').anthemSize).toBe(2);
+    expect(f('{2}{R}: Creatures you control get +1/+0 until end of turn.').anthemSize).toBe(0);
+    // Terrenos incomuns, raros e lendários.
+    const land = (oracleText: string, producedMana: string[] = []) =>
+      f(oracleText, { typeLine: 'Land', producedMana });
+    expect(land('{T}: Add {G} for each creature you control.').dynamicMana).toBe('creatures');
+    expect(land('{2}, {T}: Add {B} for each Swamp you control.').dynamicMana).toBe('lands');
+    expect(
+      land(
+        '{T}: Add {C}. / {1}: This land becomes a 2/2 creature with all creature types until end of turn.',
+      ).manland,
+    ).toBe(2);
+    expect(land('{T}: Add {U} or {R}.', ['U', 'R']).fixer).toBe(true);
+    expect(land("{T}: Add one mana of any color in your commander's color identity.").fixer).toBe(
+      true,
+    );
+    expect(land('Each land is a Swamp in addition to its other land types.').fixer).toBe(true);
+    expect(
+      land(
+        '{T}, Pay 1 life, Sacrifice this land: Search your library for a Forest or Island card, put it onto the battlefield, then shuffle.',
+      ).fixer,
+    ).toBe(true);
+    expect(land('({T}: Add {G}.)', ['G']).fixer).toBe(false);
+    // Cemitério: palavra-chave ou jogar/conjurar do cemitério.
+    expect(
+      f('Draw two cards, then discard two cards.', { keywords: ['Flashback'], typeLine: 'Sorcery' })
+        .recursion,
+    ).toBe(true);
+    expect(
+      f(
+        'During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard.',
+      ).recursion,
+    ).toBe(true);
+    // Compra por exílio (impulso) num gatilho de ataque.
+    expect(
+      f(
+        'Whenever Dragonhawk attacks, exile the top X cards of your library. You may play those cards until your next end step.',
+      ).draw,
+    ).toBe(true);
+    // Compra a cada dano de combate a jogador.
+    expect(
+      f('Whenever a creature you control deals combat damage to a player, draw a card.').draw,
+    ).toBe(true);
+    // Cartas preparadas (criatura // feitiço): o feitiço conta (tutor, ramp, recursão).
+    const prepared = (spell: string) =>
+      f(
+        `This creature enters prepared. (While it's prepared, you may cast a copy of its spell.)\n//\n${spell}`,
+        {
+          typeLine: 'Creature — Vampire Warlock // Sorcery',
+        },
+      );
+    expect(
+      prepared(
+        'Search your library for a card, put that card into your hand, then shuffle. You lose 2 life.',
+      ).tutor,
+    ).toBe(true);
+    expect(
+      prepared(
+        'Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.',
+      ).ramp,
+    ).toBe(true);
+    expect(
+      prepared(
+        'Put target creature card from a graveyard onto the battlefield under your control. You lose life equal to its mana value.',
+      ).recursion,
+    ).toBe(true);
+  });
 });

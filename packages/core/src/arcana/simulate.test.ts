@@ -357,6 +357,75 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(maker, repeat(season, 30)).peakDamage).toBeGreaterThan(noTremors + 2);
   });
 
+  it('ataque que drena, aristocratas, mágicas, lordes, mana por criatura e terrenos que atacam', () => {
+    const run = (c: SimCardInput, extra: SimCardInput[] = []) =>
+      simulateGoldfish(
+        {
+          commanders: [c],
+          library: [...extra, ...repeat(forest, 99 - extra.length)],
+          engine: [c.name],
+        },
+        OPTIONS,
+      );
+    const card = (
+      name: string,
+      oracleText: string,
+      manaCost = '{G}',
+      typeLine = 'Enchantment',
+      more: Partial<SimCardInput> = {},
+    ): SimCardInput => ({
+      name,
+      manaCost,
+      cmc: parseManaCost(manaCost).generic + parseManaCost(manaCost).pips.length,
+      typeLine,
+      oracleText,
+      ...more,
+    });
+    const bear = creature('Bear Commander', '{G}', 2);
+    const base = run(bear).peakDamage;
+    // Dano a cada ataque.
+    const seeker = card(
+      'Seeker',
+      'Whenever a creature you control attacks, each opponent loses 1 life.',
+    );
+    expect(run(bear, repeat(seeker, 20)).peakDamage).toBeGreaterThanOrEqual(base + 3);
+    // Lorde +2/+2.
+    const lord = card('Lord', 'Creatures you control get +2/+2.');
+    expect(run(bear, repeat(lord, 20)).peakDamage).toBeGreaterThanOrEqual(base + 2);
+    // Aristocratas: fichas sacrificadas drenam (com saída de sacrifício e quem drena).
+    const maker = creature('Maker Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of your upkeep, create two 1/1 green Saproling creature tokens.',
+    });
+    const altar = card('Altar', 'Sacrifice a creature: Add {C}{C}.', '{3}', 'Artifact', {
+      arcanaTags: ['sacrifice-outlet'],
+    });
+    const artist = card(
+      'Artist',
+      'Whenever a creature you control dies, each opponent loses 1 life.',
+    );
+    const noAristo = run(maker).peakDamage;
+    expect(run(maker, [...repeat(altar, 15), ...repeat(artist, 15)]).peakDamage).toBeGreaterThan(
+      noAristo,
+    );
+    // Dano por mágica (Guttersnipe) com feitiços na mão.
+    const snipe = creature('Snipe Commander', '{G}', 1, {
+      oracleText:
+        'Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.',
+    });
+    const spark = card('Spark', 'Scry 1.', '{G}', 'Sorcery');
+    expect(run(snipe, repeat(spark, 40)).peakDamage).toBeGreaterThanOrEqual(6);
+    // Terreno que vira criatura ataca.
+    const vault = card(
+      'Vault',
+      '{T}: Add {C}. / {1}: This land becomes a 2/2 creature until end of turn.',
+      '',
+      'Land',
+      { producedMana: ['C'] },
+    );
+    expect(run(bear, repeat(vault, 30)).peakDamage).toBeGreaterThan(base);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

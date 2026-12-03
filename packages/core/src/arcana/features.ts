@@ -17,6 +17,8 @@ export interface ArcanaCardInput {
   roles?: readonly string[] | null;
   /** `null`: tags ainda não consultadas (usa só o texto). */
   arcanaTags?: readonly string[] | null;
+  /** Cores de mana que a carta gera (Scryfall `produced_mana`): terrenos que corrigem cor. */
+  producedMana?: readonly string[] | null;
 }
 
 /** Tipos de ameaça que a carta responde (eixo de Interação). */
@@ -87,6 +89,23 @@ export interface CardFeatures {
     countersEach: boolean;
     lifegain: boolean;
   } | null;
+  /** Quanto as criaturas recebem (+N/+N) de um anthem ou lorde ("outros Elfos +1/+1"). */
+  anthemSize: number;
+  /** Perda de vida dos oponentes a cada ataque (por atacante, quando o gatilho é por criatura). */
+  attackDrain: { amount: number; perAttacker: boolean } | null;
+  /** Perda de vida dos oponentes a cada criatura que morre (Blood Artist, Zulaport). */
+  deathDrain: number;
+  /** Perda de vida dos oponentes a cada instantânea/feitiço conjurado (Guttersnipe). */
+  spellDrain: number;
+  /**
+   * Mana que cresce: "adicione {G} para cada criatura/Elfo" (`creatures`) ou "para cada
+   * Pântano/terreno" (`lands`).
+   */
+  dynamicMana: 'creatures' | 'lands' | null;
+  /** Terreno que vira criatura (Mutavault): o poder quando anima (0 = não anima). */
+  manland: number;
+  /** Terreno que corrige cor: gera duas ou mais cores, qualquer cor, ou muda o tipo dos terrenos. */
+  fixer: boolean;
   /** Protege as peças do plano (dar proteção/indestrutível/hexproof, mudar alvo, anular). */
   protectsEngine: boolean;
   lifeDefense: ArcanaLifeDefense[];
@@ -151,6 +170,50 @@ const ARTIFACT_TOKEN_PATTERNS: Record<ArtifactTokenKind, RegExp> = {
 
 /** Gatilho ou habilidade que se repete a cada turno (inclui landfall e {T}:). */
 const REPEATS = /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)/;
+
+const GRAVEYARD_KEYWORDS = [
+  'Flashback',
+  'Escape',
+  'Unearth',
+  'Retrace',
+  'Jump-start',
+  'Disturb',
+  'Embalm',
+  'Eternalize',
+  'Dredge',
+  'Encore',
+  'Aftermath',
+  'Scavenge',
+];
+
+/** +N/+N de anthem ou lorde ("other Elf creatures you control get +1/+1", Elesh Norn +2/+2). */
+function anthemSizeOf(text: string, tagged: boolean): number {
+  const m = text.match(
+    /(?:other )?(?:[a-z]+ )?(?:creatures|[a-z]+s)(?: you control)? get \+(\d+)\/\+\d+(?! until)/,
+  );
+  if (m) return Number(m[1]);
+  return tagged ? 1 : 0;
+}
+
+/** Perda de vida a cada ataque ("whenever … attacks, … each opponent loses N"). */
+function attackDrainOf(text: string): CardFeatures['attackDrain'] {
+  const clause = text.match(/whenever ([^.,]*) attacks?,[^.]*/)?.[0];
+  if (!clause) return null;
+  const n = (s: string | undefined) => (s === 'x' ? 2 : Number(s ?? 1));
+  const each = clause.match(
+    /(deals (\d+|x) damage to each opponent|each opponent loses (\d+|x) life)/,
+  );
+  const defending = clause.match(
+    /(deals (\d+|x) damage to (the )?(defending player|player or planeswalker it'?s attacking|player it'?s attacking)|defending player loses (\d+|x) life)/,
+  );
+  const amount = each ? 3 * n(each[2] ?? each[3]) : defending ? n(defending[2] ?? defending[5]) : 0;
+  if (!amount) return null;
+  // "Sempre que um Vampiro que você controla atacar": por atacante; "sempre que este atacar": um.
+  const perAttacker = /\b(a|another|each) [^.]*(you control|creature)/.test(
+    clause.split('attack')[0]!,
+  );
+  return { amount, perAttacker };
+}
 
 /** Gatilho de criatura entrando (o que acontece a cada criatura que entra). */
 function etbOf(text: string): CardFeatures['etb'] {
@@ -360,7 +423,12 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /(equipped|enchanted|target) creature[^.]*\b(gains?|ha(s|ve))\b[^.]*double strike/.test(text),
     extraCombat: tag('extra-combat') || /additional combat phase/.test(text),
     overrun: tag('overrun'),
-    anthem: tag('anthem') || /creatures you control get \+\d/.test(text),
+    anthem:
+      tag('anthem') ||
+      // Lordes antigos não dizem "you control" ("Other Goblin creatures get +1/+1").
+      /(creatures|[a-z]+s) you control get \+\d(?![^.]*until end of turn)|other [a-z]+ creatures get \+\d/.test(
+        text,
+      ),
     amplifier:
       /(deals|it deals) (double|triple|that much damage plus)/.test(text) ||
       /\bdamage[^.]*is doubled\b/.test(text),
@@ -377,9 +445,17 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
           ? 'one'
           : null,
     counterBoost: /\+1\/\+1 counters? would be (put|placed)/.test(text),
-    recursion: tag('recursion') || role('recursion'),
+    // Cemitério: recursão pela tag, por palavra-chave (flashback, escape, unearth…) ou por
+    // jogar/conjurar do cemitério (Muldrotha, Ramunap).
+    recursion:
+      tag('recursion') ||
+      role('recursion') ||
+      GRAVEYARD_KEYWORDS.some((k) => has(keywords, k)) ||
+      /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
+        text,
+      ),
     sacOutlet: tag('sacrifice-outlet'),
-    selfMill: tag('self-mill'),
+    selfMill: tag('self-mill') || /\bmill (a|one|two|three|four|five|x|\d+) cards?\b/.test(text),
     lock,
     tutor,
     tokens: tokensOf(text),
@@ -430,14 +506,56 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
         }
       : null,
     etb: etbOf(text),
+    anthemSize: anthemSizeOf(text, tag('anthem')),
+    attackDrain: attackDrainOf(text),
+    // "Sempre que esta ou outra criatura morrer, cada oponente perde N" (Zulaport, Blood Artist).
+    deathDrain: (() => {
+      const m = text.match(
+        /whenever [^.]*creatures?[^.]*\bdies?\b[^.]*(each opponent|target player|target opponent) loses (\d+|x)/,
+      );
+      if (!m) return 0;
+      const n = m[2] === 'x' ? 2 : Number(m[2]);
+      return m[1] === 'each opponent' ? 3 * n : n;
+    })(),
+    spellDrain: (() => {
+      const m = text.match(
+        /whenever you cast (an|a) (instant|sorcery|instant or sorcery|noncreature) spell[^.]*deals (\d+) damage to each opponent/,
+      );
+      return m ? 3 * Number(m[3]) : 0;
+    })(),
+    dynamicMana: /add [^.]*for each (creature|[a-z]+ creature|[a-z]+) you control/.test(text)
+      ? /for each (swamp|forest|island|mountain|plains|land)\b/.test(text)
+        ? 'lands'
+        : 'creatures'
+      : null,
+    manland: (() => {
+      if (!front.includes('land')) return 0;
+      const m = text.match(/becomes an? (\d+|x)\/(\d+|x)[^.]*creature/);
+      return m ? (m[1] === 'x' ? 3 : Number(m[1])) : 0;
+    })(),
+    fixer:
+      front.includes('land') &&
+      ((card.producedMana ?? []).filter((c) => c !== 'C').length >= 2 ||
+        /one mana of any color|add \{[wubrg]\} or \{[wubrg]\}|each land is an? /.test(text) ||
+        /search your library for an? [^.]*(\bor\b|basic land)/.test(text)),
     // O Anel saqueia; Pista, Sangue, Junk e Shard compram ou filtram.
     draw:
       role('draw') ||
+      // Compra por exílio ("exile the top N cards… you may play/cast them": Etali, Dragonhawk).
+      /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
+        text,
+      ) ||
+      // Compra a cada ataque ou dano de combate a jogador (Toski, Bident of Thassa).
+      /(attacks?|deals combat damage to (a|an opponent|a player))[^.]*\bdraw (a|one|two) cards?/.test(
+        text,
+      ) ||
       /the ring tempts you/.test(text) ||
       /create[^.]*\b(clue|blood|junk|shard) tokens?|\binvestigate\b/.test(text),
     // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
     ramp:
       role('ramp') ||
+      // Buscar terreno para o campo (Rampant Growth, Cultivate), também pelo texto.
+      /search your library for [^.]*land cards?[^.]*onto the battlefield/.test(text) ||
       /create[^.]*\b(treasure|gold|powerstone|lander) tokens?|create[^.]*land tokens?|eldrazi (spawn|scion)/.test(
         text,
       ) ||
