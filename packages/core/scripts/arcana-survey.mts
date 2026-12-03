@@ -6,6 +6,7 @@
  * no topo da tabela com "em branco" alto é o próximo sinal a modelar (ver docs/arcana/metodo.md).
  *
  *   pnpm --filter @boramarcar/core arcana:survey
+ *   pnpm --filter @boramarcar/core arcana:survey -- --branco "gatilho de ataque"
  *
  * Só leitura no Scryfall (sem dados pessoais); respeita o limite de pedidos.
  */
@@ -169,7 +170,10 @@ const blank = (c: Legend) => {
     !f.landfall &&
     !f.extraLands &&
     !f.spellPump &&
-    !f.spellCopy
+    !f.spellCopy &&
+    !f.spellPumpSelf &&
+    !f.attackPump &&
+    !f.equippedDoubleStrike
   );
 };
 
@@ -194,3 +198,16 @@ const rows = Object.entries(MECHANICS)
   })
   .sort((a, b) => b.pop - a.pop);
 for (const r of rows) print(`${r.name} | ${r.n} | ${r.pop} | ${r.blank} | ${r.ex.join('; ')}`);
+
+// `-- --branco "<mecânica>"`: os textos das lendárias em branco daquela mecânica (as populares
+// primeiro), para achar o padrão que falta.
+const which = process.argv.indexOf('--branco');
+if (which > 0) {
+  const re = MECHANICS[process.argv[which + 1] as keyof typeof MECHANICS];
+  if (!re) throw new Error(`Mecânica desconhecida: ${process.argv[which + 1]}`);
+  const list = legends
+    .filter((c) => re.test(text(c)) && blank(c))
+    .sort((a, b) => (a.edhrecRank ?? 1e9) - (b.edhrecRank ?? 1e9));
+  for (const c of list.slice(0, 25))
+    print(`\n# ${c.name} (${c.edhrecRank ?? '-'})\n${text(c).replace(/\n/g, ' / ')}`);
+}

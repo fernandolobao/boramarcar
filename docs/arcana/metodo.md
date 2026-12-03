@@ -10,6 +10,7 @@ O que aprendemos ajustando o Bracket Arcana com decks reais (dez/2026). Vale par
    - **Não guarde no repositório a lista de um usuário:** use uma pública equivalente.
 3. **Rode o levantamento das lendárias:** `pnpm --filter @boramarcar/core arcana:survey`. Ele mostra, por mecânica, quantos comandantes a usam, quantos são populares e em quantos o modelo não vê nada.
    - **O próximo sinal a modelar** é o que tem muitos populares **e** muitos "em branco".
+   - **Para achar o padrão que falta**, liste os textos das lendárias em branco de uma mecânica: `pnpm --filter @boramarcar/core arcana:survey -- --branco "gatilho de ataque"`. Modele o que se repete em várias cartas; efeito de uma carta só fica de fora.
    - **O levantamento lê só o texto:** sem as tags do Tagger, o "em branco" exagera. Use-o para comparar mecânicas entre si, não como número absoluto.
 
 ## Classificadores (o que cada carta faz)
@@ -69,6 +70,11 @@ Junto com as fichas:
 | Landfall                                | Koth (dano), Bristly Bill (+1/+1), Aesi (compra), Dal R'El (mana)                                   | `landfall`                        | A cada terreno que entra (jogada, busca, terreno-ficha)                  |
 | Terrenos a mais                         | Azusa (2), Aesi (1)                                                                                 | `extraLands`                      | Mais de um terreno por turno                                             |
 | Motor de mágica                         | Balmor (+1/+0 no time), Aziza (cópia)                                                               | `spellPump`, `spellCopy`          | +N no time a cada mágica; cópias contam em dobro                         |
+| Bônus por mágica na própria criatura    | Prowess, Veyran, Shantotto ("+X/+0" ≈ 2)                                                            | `spellPumpSelf`                   | +N na criatura a cada mágica do turno                                    |
+| Bônus ao atacar                         | Ruby ("whenever ~ attacks, ~ gets +2/+2")                                                           | `attackPump`                      | +N quando ataca                                                          |
+| Golpe duplo para equipada/encantada     | Halvar, Reyav                                                                                       | `equippedDoubleStrike`            | A criatura que carrega os equipamentos bate duas vezes                   |
+| Compra ao conjurar um tipo de mágica    | Sram (Aura, Equipamento, Veículo)                                                                   | `draw`                            | Consistência                                                             |
+| Volta quando morre                      | Athreos, Yedora, Meren                                                                              | `recursion`                       | Resiliência                                                              |
 
 - **Sacrifício é uma escolha, não um reflexo.** Uma ficha 1/1 viva bate turno após turno, então trocá-la por 2 de dano piora a partida. A simulação só sacrifica se o que o sacrifício rende for pelo menos o que a ficha causaria atacando (~3 turnos do poder dela); 0/1 sempre compensa.
 - **Um sacrifício paga uma habilidade.** Cada criatura sacrificada serve de custo para uma saída só (a melhor; as de {T}, uma vez por turno cada). Já os pagamentos por morte (Blood Artist) disparam em todos.

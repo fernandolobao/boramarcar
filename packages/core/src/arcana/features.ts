@@ -123,6 +123,12 @@ export interface CardFeatures {
   extraLands: number;
   /** A cada instantânea/feitiço: +N de poder no time até o fim do turno (Balmor, prowess em massa). */
   spellPump: number;
+  /** A cada instantânea/feitiço, a própria criatura ganha +N (prowess, Veyran, Shantotto). */
+  spellPumpSelf: number;
+  /** Ao atacar, a própria criatura ganha +N (Ruby; "whenever ~ attacks, ~ gets +N/+N"). */
+  attackPump: number;
+  /** A criatura equipada ou encantada ganha golpe duplo (Halvar, Reyav). */
+  equippedDoubleStrike: boolean;
   /** Copia instantâneas/feitiços (Aziza, Bill Potts): cada mágica conta duas vezes. */
   spellCopy: boolean;
   /** Protege as peças do plano (dar proteção/indestrutível/hexproof, mudar alvo, anular). */
@@ -515,6 +521,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       GRAVEYARD_KEYWORDS.some((k) => has(keywords, k)) ||
       /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
         text,
+      ) ||
+      // Volta quando morre (Athreos, Yedora) ou escolhe uma criatura no cemitério (Meren).
+      /creature you (control|own) dies, (you may )?return it|target creature card in your graveyard[^.]*\. [^.]*return it/.test(
+        text,
       ),
     // Saída de sacrifício pela tag ou pelo texto ("Sacrifice a creature: …").
     sacOutlet:
@@ -623,8 +633,27 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       const m = text.match(
         /whenever you cast an? (instant or sorcery|noncreature) spell[^.]*creatures you control get \+(\d+)\/\+\d+/,
       );
-      return m ? Number(m[2]) : 0;
+      if (m) return Number(m[2]);
+      return /creatures you control have prowess/.test(text) ? 1 : 0;
     })(),
+    spellPumpSelf: (() => {
+      if (has(keywords, 'Prowess')) return 1;
+      const m = text.match(
+        /whenever you cast (or copy )?an? (instant or sorcery|noncreature|instant|sorcery) spell[^.]*\b(this creature|[a-z',-]+(?: [a-z',-]+)?) gets \+(\d+|x)\/\+\d+/,
+      );
+      if (!m || /target creature|creatures you control/.test(m[0])) return 0;
+      // "+X/+0, onde X é o custo da mágica": uns 2 em média.
+      return m[4] === 'x' ? 2 : Number(m[4]);
+    })(),
+    attackPump: (() => {
+      const m = text.match(
+        /whenever [^,.]* attacks[^,.]*, (it|this creature|[a-z',-]+) gets \+(\d+)\/\+\d+ until end of turn/,
+      );
+      return m && !/creatures you control|another|each/.test(m[0]) ? Number(m[2]) : 0;
+    })(),
+    equippedDoubleStrike:
+      /(enchanted or equipped|equipped or enchanted)[^.]*(have|gains?) double strike/.test(text) ||
+      /that's enchanted or equipped attacks, that creature gains double strike/.test(text),
     // A cópia pode vir na frase seguinte ("If you do, copy that spell": Aziza).
     spellCopy:
       /whenever you cast an? (instant or sorcery|instant|sorcery) spell[^\n]*copy (that|it)/.test(
@@ -642,6 +671,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
         text,
       ) ||
+      // Compra ao conjurar certo tipo de mágica (Sram: Aura, Equipamento ou Veículo).
+      /whenever you cast an? [a-z, ]*spell, draw a card/.test(text) ||
       // Compra ao sacrificar (Ayara) ou a cada terreno (Aesi).
       /sacrifice [^:\n]*:[^\n]*\bdraw (a|one|two) cards?/.test(text) ||
       /(landfall —|whenever a land (you control )?enters)[^.]*\b(draw a card|you may draw)/.test(
