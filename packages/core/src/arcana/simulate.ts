@@ -720,6 +720,15 @@ function playGame(
     let biggest = 0;
     let attackers = 0;
     let turnCommander = 0;
+    /** Poder que cresce com o que está em jogo (Adeline: criaturas; Lumra: terrenos). */
+    const dynamicPowerOf = (p: Permanent) => {
+      const dyn = p.card.f.dynamicPower;
+      if (!dyn) return 0;
+      const counted = dyn.count
+        ? battlefield.filter((q) => q !== p && q.card.typeLine.includes(dyn.count!)).length
+        : 0;
+      return dyn.per * counted + dyn.plus;
+    };
     let revealDamage = 0;
     const revealTribe = battlefield.find((p) => p.card.f.revealDrain)?.card.f.revealDrain ?? null;
     // Voltron: equipamentos e auras (em jogo desde antes) vão para o comandante, se ataca; senão
@@ -745,7 +754,8 @@ function playGame(
         (p.counters ?? 0) +
         (p === carrier ? attach : 0) +
         p.card.f.spellPumpSelf * spellCasts +
-        p.card.f.attackPump;
+        p.card.f.attackPump +
+        dynamicPowerOf(p);
       if (base <= 0 && overrun === 0 && anthems === 0) continue;
       const power = Math.max(0, base + anthems + anthemCreatures - sizeOf(p) + overrun);
       const hits =
@@ -832,7 +842,9 @@ function playGame(
         }
       }
     }
-    turnDamage += events.deaths * deathDrain;
+    // Teysa: cada gatilho de morte dispara duas vezes.
+    const deathTimes = battlefield.some((p) => p.card.f.deathDouble) ? 2 : 1;
+    turnDamage += events.deaths * deathDrain * deathTimes;
     // Ganho de vida que drena: cada fonte de ganho de vida recorrente é um evento no turno, e
     // cada evento faz os oponentes perderem o que as cartas de "sempre que você ganhar vida" dão.
     const gainEvents =

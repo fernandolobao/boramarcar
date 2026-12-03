@@ -48,6 +48,14 @@ export interface CardFeatures {
   tapsBlockers: boolean;
   /** Toma o controle de uma criatura do oponente a cada combate, desvirada e com ímpeto (Edea). */
   stealAttacker: boolean;
+  /**
+   * Poder que cresce com o que está em jogo: "+N para cada X que você controla" (`per`, `count` = o
+   * tipo, no singular), "poder igual ao número de X" e um valor fixo estimado (`plus`: "maior
+   * custo entre os artefatos" ≈ 3).
+   */
+  dynamicPower: { count: string | null; per: number; plus: number } | null;
+  /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
+  deathDouble: boolean;
   doubleStrike: boolean;
   extraCombat: boolean;
   overrun: boolean;
@@ -385,6 +393,21 @@ function tokensOf(text: string): CardFeatures['tokens'] {
 /** Palavras-chave de coleção que compram ou dão cartas a mais (contam como compra). */
 const CARD_ADVANTAGE_KEYWORDS = ['Connive', 'Explore', 'Discover', 'Cascade', 'Seek'];
 
+/** Poder variável (ver `CardFeatures.dynamicPower`). Equipamentos e auras ficam com `attachBonus`. */
+function dynamicPowerOf(text: string, front: string): CardFeatures['dynamicPower'] {
+  if (/equipment|aura/.test(front)) return null;
+  // Plural irregular: "Elves" → "elve" → "elf".
+  const singular = (noun: string) => noun.replace(/ve$/, 'f');
+  const equal = text.match(
+    /power (?:and toughness are each|is) equal to the number of (?:other )?([a-z]+?)s? you control/,
+  );
+  if (equal) return { count: singular(equal[1]!), per: 1, plus: 0 };
+  if (/power (?:and toughness are each|is) equal to the greatest mana value among/.test(text))
+    return { count: null, per: 0, plus: 3 };
+  const each = text.match(/gets \+(\d+)\/\+\d+ for each (?:other )?([a-z]+?)s? you control/);
+  return each ? { count: singular(each[2]!), per: Number(each[1]), plus: 0 } : null;
+}
+
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
@@ -543,6 +566,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /creatures (your opponents control|defending player controls|target player controls) (can't block|don't untap)/.test(
         text,
       ),
+    dynamicPower: dynamicPowerOf(text, front),
+    deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
+      text,
+    ),
     stealAttacker:
       /\b(whenever|at the beginning of)\b[^.]*gain control of target creature[^.]*until end of turn\. untap (it|that creature)/.test(
         text,
@@ -616,6 +643,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // Vínculo, "sempre que…/no início… você ganha vida", ou Comida criada de novo a cada turno.
     repeatLifegain:
       (has(keywords, 'Lifelink') ||
+        // Vínculo dado ao time ou às fichas (Teysa, Odric).
+        /(creatures|creature tokens|[a-z]+s) you control (have|gain)[^.]*\blifelink\b/.test(text) ||
         // O ganho é o efeito (depois da vírgula), não a condição ("sempre que você ganhar vida").
         /\b(whenever|at the beginning of)\b[^.]*,[^.]*\byou gain (\d+|x|that much)? ?life\b/.test(
           text,

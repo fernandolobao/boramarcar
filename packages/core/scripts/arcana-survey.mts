@@ -183,7 +183,11 @@ const blank = (c: Legend) => {
     !f.manaBoost &&
     !f.combatDouble &&
     !f.revealDrain &&
-    f.dynamicMana !== 'power'
+    f.dynamicMana !== 'power' &&
+    !f.tapsBlockers &&
+    !f.stealAttacker &&
+    !f.dynamicPower &&
+    !f.deathDouble
   );
 };
 
