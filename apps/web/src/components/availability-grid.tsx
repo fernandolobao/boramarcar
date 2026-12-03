@@ -36,6 +36,17 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   const format = useFormatter();
   const { run, error, pending } = useApiAction();
   const [active, setActive] = useState<[number, number]>([0, 0]); // [hora, dia]
+  // Atualização otimista: a célula muda no toque (num celular com rede lenta, refazer a página
+  // levava ~2,5 s e parecia que o toque não tinha funcionado). Quando os dados novos chegam do
+  // servidor, vale o servidor; se o pedido falha, a célula volta e o erro aparece.
+  const [optimistic, setOptimistic] = useState<Map<string, 'once' | 'none'>>(() => new Map());
+  const [seenGrid, setSeenGrid] = useState(grid);
+  if (seenGrid !== grid) {
+    setSeenGrid(grid);
+    setOptimistic(new Map());
+  }
+  const mineOf = (dayIndex: number, hourIndex: number) =>
+    optimistic.get(`${dayIndex}:${hourIndex}`) ?? grid.cells[dayIndex]![hourIndex]!.mine;
   const cellRefs = useRef<(HTMLButtonElement | null)[][]>([]);
   /** Toque terminado que ainda não virou clique (diagnóstico). */
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,15 +122,26 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
     if (tapTimer.current) clearTimeout(tapTimer.current);
     tapTimer.current = null;
     const cell = grid.cells[dayIndex]![hourIndex]!;
-    if (cell.mine === 'weekly') return;
+    const mine = mineOf(dayIndex, hourIndex);
+    if (mine === 'weekly') return;
     if (pending) diag('clique com outro pedido em andamento');
+    const key = `${dayIndex}:${hourIndex}`;
+    const next = mine === 'none' ? 'once' : 'none';
+    // O otimista só entra quando o pedido sai de fato (um segundo toque com outro no ar é
+    // ignorado pelo useApiAction e não deve mudar a célula).
     void run(async () => {
+      setOptimistic((m) => new Map(m).set(key, next));
       try {
         return await api(`/api/v1/groups/${groupId}/availability/range`, {
           method: 'PUT',
-          body: { start: cell.start, end: cell.end, available: cell.mine === 'none' },
+          body: { start: cell.start, end: cell.end, available: mine === 'none' },
         });
       } catch (error) {
+        setOptimistic((m) => {
+          const copy = new Map(m);
+          copy.delete(key);
+          return copy;
+        });
         diag('pedido falhou', {
           status: error instanceof ApiError ? error.status : null,
           code: error instanceof ApiError ? error.code : String(error),
@@ -209,7 +231,15 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                 </th>
                 {grid.days.map((day, dayIndex) => {
                   const cell = grid.cells[dayIndex]![hourIndex]!;
-                  const count = cell.userIds.length;
+                  const mine = mineOf(dayIndex, hourIndex);
+                  // Contagem com o toque ainda não confirmado pelo servidor (±1 da própria pessoa).
+                  const count =
+                    cell.userIds.length +
+                    (cell.mine === 'none' && mine !== 'none'
+                      ? 1
+                      : cell.mine !== 'none' && mine === 'none'
+                        ? -1
+                        : 0);
                   const full = count >= minPlayers;
                   const isActive = active[0] === hourIndex && active[1] === dayIndex;
                   const label = t('cellLabel', {
@@ -225,9 +255,9 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                       ? ` (${cell.userIds.map((id) => names.get(id) ?? id).join(', ')})`
                       : '',
                     mine: t(
-                      cell.mine === 'once'
+                      mine === 'once'
                         ? 'cellMineOnce'
-                        : cell.mine === 'weekly'
+                        : mine === 'weekly'
                           ? 'cellMineWeekly'
                           : 'cellMineNone',
                     ),
@@ -241,8 +271,8 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                         type="button"
                         tabIndex={isActive ? 0 : -1}
                         aria-label={label}
-                        aria-pressed={cell.mine !== 'none'}
-                        aria-disabled={cell.mine === 'weekly' || pending}
+                        aria-pressed={mine !== 'none'}
+                        aria-disabled={mine === 'weekly' || pending}
                         title={label}
                         onFocus={() => setActive([hourIndex, dayIndex])}
                         onKeyDown={(e) => onKeyDown(e, hourIndex, dayIndex)}
@@ -283,13 +313,11 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                             : count
                               ? 'bg-brand-100 text-brand-700 dark:bg-brand-700/40 dark:text-brand-100'
                               : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-400',
-                          cell.mine !== 'none'
-                            ? 'ring-2 ring-ink-900 ring-inset dark:ring-ink-100'
-                            : '',
+                          mine !== 'none' ? 'ring-2 ring-ink-900 ring-inset dark:ring-ink-100' : '',
                         ].join(' ')}
                       >
                         <span aria-hidden="true">{count || ''}</span>
-                        {cell.mine === 'weekly' && <span aria-hidden="true">↻</span>}
+                        {mine === 'weekly' && <span aria-hidden="true">↻</span>}
                       </button>
                     </td>
                   );

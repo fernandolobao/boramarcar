@@ -206,4 +206,33 @@ describe('AvailabilityGrid', () => {
     expect(captureMessage).not.toHaveBeenCalled();
     other.remove();
   });
+
+  it('a célula muda no toque, antes de o servidor responder; se o pedido falha, volta', async () => {
+    // Quinta, 19h: a Bia está (1); a Ana (quem usa) não.
+    const thursday = () =>
+      screen
+        .getAllByRole('button')
+        .find(
+          (b) =>
+            /quinta-feira/i.test(b.getAttribute('aria-label') ?? '') &&
+            /19h/.test(b.getAttribute('aria-label') ?? ''),
+        )!;
+    let release: (r: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (release = resolve))),
+    );
+    renderGrid();
+    expect(thursday().getAttribute('aria-pressed')).toBe('false');
+    expect(thursday().textContent).toBe('1');
+    fireEvent.click(thursday());
+    // Ainda sem resposta do servidor: já aparece marcada, com a própria pessoa na contagem.
+    await waitFor(() => expect(thursday().getAttribute('aria-pressed')).toBe('true'));
+    expect(thursday().textContent).toBe('2');
+    // O servidor recusa: a célula volta e o erro aparece.
+    release(Response.json({ error: { code: 'forbidden', message: 'x' } }, { status: 403 }));
+    await waitFor(() => expect(thursday().getAttribute('aria-pressed')).toBe('false'));
+    expect(thursday().textContent).toBe('1');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
 });

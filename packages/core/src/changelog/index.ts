@@ -292,6 +292,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In your collection, the cards show up on the first screen. On phones, the top tabs show when there are more to the side.',
   },
   {
+    date: '2026-12-03',
+    pt: 'Na grade de disponibilidade, a célula muda na hora em que você toca, sem esperar a página atualizar (no celular, parecia que o toque não tinha funcionado).',
+    en: 'In the availability grid, a cell changes as soon as you tap it, without waiting for the page to refresh (on phones it looked like the tap had not worked).',
+  },
+  {
     date: '2026-11-26',
     pt: 'Na mesa de testes, "Ver carta" explica as palavras-chave da carta e leva ao glossário e à lição; a trilha "Aprender a jogar" termina com um convite para praticar sozinho.',
     en: 'On the playtest table, "View card" explains the card’s keywords and links to the glossary and the lesson; the "Learn to play" path ends with an invitation to practice on your own.',
