@@ -535,4 +535,72 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).recursion,
     ).toBe(true);
   });
+
+  it('mecânicas de coleção, habilidades ativadas e desencadeadas (texto real)', () => {
+    const f = (oracleText: string, extra: Partial<Parameters<typeof cardFeatures>[0]> = {}) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine: 'Legendary Creature', oracleText, ...extra });
+    // Amass: um Exército que cresce a cada gatilho (Saruman).
+    expect(
+      f("Whenever you cast a noncreature spell, amass Orcs X, where X is that spell's mana value.")
+        .tokens,
+    ).toEqual({ count: 1, power: 2, repeat: true });
+    // Connive, explore, discover, cascade e seek contam como compra.
+    for (const k of ['Connive', 'Explore', 'Discover', 'Cascade', 'Seek'])
+      expect(f('', { keywords: [k] }).draw, k).toBe(true);
+    // Melee: +1 ao atacar.
+    expect(f('Melee', { keywords: ['Melee'] }).attackPump).toBe(1);
+    // Habilidade de virar que compra (Loran) e constellation que compra.
+    expect(f('{T}: You and target opponent each draw a card.').draw).toBe(true);
+    expect(f('Constellation — Whenever an enchantment you control enters, draw a card.').draw).toBe(
+      true,
+    );
+    // Mana igual ao maior poder (Selvala, Marwyn) e Kinnan.
+    expect(
+      f(
+        '{G}, {T}: Add X mana in any combination of colors, where X is the greatest power among creatures you control.',
+      ).dynamicMana,
+    ).toBe('power');
+    expect(f("{T}: Add an amount of {G} equal to Marwyn's power.").dynamicMana).toBe('power');
+    expect(
+      f(
+        'Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.',
+      ).manaBoost,
+    ).toBe(true);
+    // Xenagos: +X/+X igual ao poder, a cada combate.
+    expect(
+      f(
+        "At the beginning of combat on your turn, another target creature you control gains haste and gets +X/+X until end of turn, where X is that creature's power.",
+      ).combatDouble,
+    ).toBe(true);
+  });
+
+  it('Yuriko, marcadores no próprio nome (Baylen) e bônus de equipamento por quantidade', () => {
+    const f = (name: string, oracleText: string, typeLine = 'Legendary Creature') =>
+      cardFeatures({ name, cmc: 3, typeLine, oracleText });
+    expect(
+      f(
+        "Yuriko, the Tiger's Shadow",
+        "Whenever a Ninja you control deals combat damage to a player, reveal the top card of your library and put that card into your hand. Each opponent loses life equal to that card's mana value.",
+      ).revealDrain,
+    ).toBe('ninja');
+    expect(
+      f(
+        'Baylen, the Haymaker',
+        'Tap four untapped tokens you control: Put three +1/+1 counters on Baylen. It gains trample until end of turn.',
+      ).counters,
+    ).toBe('one');
+    const gear = (oracleText: string) => f('Gear', oracleText, 'Artifact — Equipment');
+    expect(
+      gear('Equipped creature gets +1/+1 for each land you control.\nEquip {7}').attachBonus,
+    ).toBe(5);
+    expect(
+      gear('Equipped creature gets +1/+1 for each color among permanents you control.').attachBonus,
+    ).toBe(3);
+    expect(
+      gear(
+        "Equipped creature has base power and toughness 7/7 and can't be blocked by creatures with power 2 or less.",
+      ).attachBonus,
+    ).toBe(4);
+    expect(gear('Equipped creature has double strike.\nEquip {2}').equippedDoubleStrike).toBe(true);
+  });
 });

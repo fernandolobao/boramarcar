@@ -73,12 +73,16 @@ export interface ArcanaResult {
  * Consistência).
  */
 export const ARCANA_CUTS: Record<ArcanaAxis, readonly number[]> = {
-  speed: [0.06, 0.12, 0.18, 0.24, 0.3, 0.37, 0.46, 0.53, 0.68],
+  // 7–9 subiram em 03/12/2026: com os 30 decks médios mais jogados (bracket 3), a maioria caía
+  // em 8–9, junto do cEDH.
+  speed: [0.06, 0.12, 0.18, 0.24, 0.3, 0.42, 0.5, 0.57, 0.68],
   power: [0.2, 0.3, 0.4, 0.5, 0.6, 0.68, 0.75, 0.82, 0.9],
   interaction: [0.12, 0.2, 0.28, 0.36, 0.46, 0.56, 0.66, 0.76, 0.86],
   protection: [0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.82],
   resilience: [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
-  consistency: [0.2, 0.27, 0.33, 0.4, 0.5, 0.58, 0.66, 0.72, 0.8],
+  // O 7 subiu (0,58 → 0,63) em 03/12/2026: motor "comandante", mão inicial e correção de cor já
+  // davam ~0,62 a qualquer pré-construído; o 7 pede compra e tutores acima disso.
+  consistency: [0.2, 0.27, 0.33, 0.4, 0.5, 0.63, 0.66, 0.72, 0.8],
 };
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
@@ -121,7 +125,11 @@ export const decisiveCombos = (combos: readonly ComboInfo[] | undefined) =>
     );
 
 /** O motor: o do dono; senão combo que vence; comandante central; rota de vitória principal. */
-export function detectEngine(input: ArcanaDeckInput, cards: readonly Analyzed[]): ArcanaEngine {
+export function detectEngine(
+  input: ArcanaDeckInput,
+  cards: readonly Analyzed[],
+  { skipCombo = false }: { skipCombo?: boolean } = {},
+): ArcanaEngine {
   if (input.engineOverride?.length)
     return { cards: [...input.engineOverride], source: 'owner', mode: 'all', combos: [] };
 
@@ -131,7 +139,7 @@ export function detectEngine(input: ArcanaDeckInput, cards: readonly Analyzed[])
   const winning = decisiveCombos(input.combos);
   const tutors = cards.filter((c) => c.f.tutor).length;
   const comboDeck = winning.some((c) => c.cards.length <= 2) || tutors >= COMBO_TUTORS;
-  if (winning.length && comboDeck)
+  if (winning.length && comboDeck && !skipCombo)
     return { cards: [...winning[0]!.cards], source: 'combo', mode: 'all', combos: winning };
 
   const commanderNames = input.commanders.map((c) => c.name);
@@ -195,19 +203,34 @@ export function scoreArcana(
   const nonLand = all.filter(
     (c) => !c.card.typeLine.toLowerCase().split('//')[0]!.includes('land'),
   );
-  const engine = detectEngine(input, all);
-  const simulation = simulateGoldfish(
-    {
-      commanders: input.commanders,
-      library: input.library,
-      engine: engine.cards,
-      engineMode: engine.mode,
-      // Motor de combo: qualquer combo decisivo completo vale (e vence).
-      engineSets: engine.combos.map((c) => c.cards),
-      colorIdentity: input.colorIdentity,
-    },
-    { games: options.games ?? 2000, seed: options.seed ?? 1 },
-  );
+  const simulate = (engine: ArcanaEngine) =>
+    simulateGoldfish(
+      {
+        commanders: input.commanders,
+        library: input.library,
+        engine: engine.cards,
+        engineMode: engine.mode,
+        // Motor de combo: qualquer combo decisivo completo vale (e vence).
+        engineSets: engine.combos.map((c) => c.cards),
+        colorIdentity: input.colorIdentity,
+      },
+      { games: options.games ?? 2000, seed: options.seed ?? 1 },
+    );
+  let engine = detectEngine(input, all);
+  let simulation = simulate(engine);
+  // Combo que nunca fica pronto nas partidas simuladas não é o plano do deck: aparece na lista
+  // (deck médio, uma dupla que "cai" junto), mas o deck não o monta. Então o motor é o comandante
+  // ou a rota de vitória; o combo segue contando como rota extra (Força e Resiliência).
+  // Com muitos tutores, o deck é montado para o combo; se a simulação não o monta (mana grátis,
+  // turbo sem terrenos), o limite é dela, e o motor continua sendo o combo.
+  const tutorCount = all.filter((c) => c.f.tutor).length;
+  if (engine.source === 'combo' && simulation.engineTurn === null && tutorCount < COMBO_TUTORS) {
+    const fallback = detectEngine(input, all, { skipCombo: true });
+    if (fallback.source !== 'none') {
+      engine = fallback;
+      simulation = simulate(engine);
+    }
+  }
   const winCombos = decisiveCombos(input.combos);
 
   // Velocidade. A simulação não vê tudo do cEDH (rituais, mana grátis, habilidades de mana do
@@ -256,8 +279,9 @@ export function scoreArcana(
   const reachTop = reachCards.slice(0, 12).map(reachOf);
   if (winCombos.length) reachTop.unshift(1);
   const reach = reachTop.slice(0, 12).reduce((n, r) => n + r, 0) / 12;
+  // A nota usa o dano em vida equivalente (dano de comandante ≈ 1,9); o número mostrado é o real.
   // Combo decisivo: o golpe é do tamanho do jogo.
-  const burst = Math.max(ratio(simulation.peakDamage, 100), winCombos.length ? 0.85 : 0);
+  const burst = Math.max(ratio(simulation.peakWeighted, 100), winCombos.length ? 0.85 : 0);
   const power = axis('power', [
     { key: 'burst', value: simulation.peakDamage, score: burst, weight: 0.4 },
     {
@@ -270,7 +294,7 @@ export function scoreArcana(
     {
       key: 'pressure',
       value: round2(simulation.damagePerTurn),
-      score: ratio(simulation.damagePerTurn, 50),
+      score: ratio(simulation.damagePerTurnWeighted, 50),
       weight: 0.3,
     },
   ]);
