@@ -305,7 +305,23 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Commander, Brawl e Oathbreaker: terrenos, ramp, compra, remoção, board wipes e curva.',
               'Formatos de 60 cartas (Standard, Pioneer, Modern, Pauper…): terrenos (22 a 26), curva, interação (remoção e board wipes) e consistência (mágicas em 3 ou 4 cópias).',
               'Draft e Sealed (40 cartas): terrenos (16 a 18), curva, interação e criaturas (15 a 17).',
-              'Toque num item da nota para ver o cálculo e as cartas que contam. A análise tem abas: "Visão geral" (nota e validação), "Mana" (curva, cores e base de mana), "Mão inicial", "Funções" (e sugestões) e "Bracket".',
+              'Toque num item da nota para ver o cálculo e as cartas que contam. A análise tem abas: "Visão geral" (nota e validação), "Mana" (curva, cores e base de mana), "Mão inicial", "Funções" (e sugestões), "Bracket" e, em Commander, "Bracket Arcana".',
+            ],
+          },
+          {
+            id: 'bracket-arcana',
+            question: 'O que é o Bracket Arcana?',
+            intro: [
+              'No site, em decks de Commander, a aba "Bracket Arcana" da análise complementa o bracket oficial com seis notas de 1 a 10 sobre como o deck joga e como é jogar contra ele.',
+            ],
+            steps: [
+              'Velocidade: quando o plano acontece. Força: o tamanho dos golpes e se eles passam. Interação: quanto o deck responde.',
+              'Proteção: do motor e dos pontos de vida. Resiliência: quão difícil é desligar o plano. Consistência: com que frequência o plano acontece.',
+              'Abra cada nota em "Como chegamos aqui" para ver os números e as cartas que contam.',
+              'Em "Motor do deck" aparecem as peças que fazem o plano acontecer. Se você é dono do deck e discorda, toque em "Ajustar motor", marque as cartas e toque em "Salvar motor"; para desfazer, "Voltar ao automático".',
+            ],
+            notes: [
+              'É uma estimativa pela lista: lemos o texto das cartas e simulamos milhares de partidas sem oponentes. Não substitui a conversa sobre o bracket antes do jogo. Na primeira vez, o cálculo pode levar alguns segundos.',
             ],
           },
           {
@@ -766,7 +782,23 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Commander, Brawl and Oathbreaker: lands, ramp, card draw, removal, board wipes and curve.',
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
-              'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions) and "Bracket".',
+              'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions), "Bracket" and, in Commander, "Arcana Bracket".',
+            ],
+          },
+          {
+            id: 'bracket-arcana',
+            question: 'What is the Arcana Bracket?',
+            intro: [
+              'On the website, in Commander decks, the analysis "Arcana Bracket" tab complements the official bracket with six scores from 1 to 10 on how the deck plays and what it is like to play against it.',
+            ],
+            steps: [
+              'Speed: when the plan happens. Power: how big the hits are and whether they land. Interaction: how much the deck answers.',
+              'Protection: of the engine and the life total. Resilience: how hard it is to shut the plan down. Consistency: how often the plan happens.',
+              'Open each score under "How we got here" to see the numbers and which cards count.',
+              'Under "Deck engine" you see the pieces that make the plan happen. If you own the deck and disagree, tap "Adjust engine", mark the cards and tap "Save engine"; to undo, "Back to automatic".',
+            ],
+            notes: [
+              'It is an estimate from the list: we read the card text and simulate thousands of games with no opponents. It does not replace the bracket talk before the game. The first time, the calculation can take a few seconds.',
             ],
           },
           {

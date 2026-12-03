@@ -117,6 +117,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Welcoming newcomers: the night recap celebrates a first game with the group, and the dashboard greets people who just joined.',
   },
   {
+    date: '2026-12-03',
+    pt: 'Bracket Arcana: no site, nos decks de Commander, uma aba nova dá seis notas de 1 a 10 (velocidade, força, interação, proteção, resiliência e consistência), explica cada uma e mostra o motor do deck.',
+    en: 'Arcana Bracket: on the website, in Commander decks, a new tab gives six scores from 1 to 10 (speed, power, interaction, protection, resilience and consistency), explains each one and shows the deck engine.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Caixas de marcar e interruptores com a cara do ArcanaKin, com um ✓ visível no app; a lista de escolha alinha com os campos e botões ao lado, e o selo Foil da coleção fica sobre a imagem da carta.',
     en: 'Checkboxes and switches now look like ArcanaKin, with a visible ✓ in the app; pick lists line up with the fields and buttons next to them, and the collection’s Foil tag sits on the card image.',
