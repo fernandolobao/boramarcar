@@ -83,7 +83,14 @@ const MECHANICS: Record<string, RegExp> = {
     /create (a|an|one|two|three|four|x|that many|\d+)[^.]*creature tokens?/,
   'ganho de vida': /you gain (\d+|x|that much) life|lifelink/,
   'paga por ganho de vida': /whenever you gain (one or more )?life/,
-  'tesouro/comida/pista': /\b(treasure|food|clue|blood) token/,
+  'tesouro/ouro (mana de uma vez)': /\b(treasure|gold) tokens?|eldrazi (spawn|scion)/,
+  'terreno-ficha/powerstone (fonte de mana)': /\b(planet|powerstone) tokens?|land tokens?/,
+  comida: /\bfood tokens?/,
+  'pista/sangue/junk/shard (compra)': /\b(clue|blood|junk|shard) tokens?|\binvestigate\b/,
+  'mutagen/papel/map (+1/+1)': /\b(mutagen|role|map) tokens?/,
+  incubator: /incubator|\bincubate\b/,
+  'multiplicador de fichas':
+    /tokens? would be created under your control|would create one or more tokens/,
   sacrifício: /sacrifice (a|another|an?|one or more) (creature|permanent|artifact|token)/,
   'gatilho de morte': /whenever (a|another|one or more)[^.]*(creature|creatures)[^.]*(dies|die)/,
   'terreno entra (landfall)': /whenever a land (you control )?enters|landfall/,
@@ -98,7 +105,7 @@ const MECHANICS: Record<string, RegExp> = {
   'dano de combate a jogador': /deals combat damage to (a|an opponent|a player)/,
   'compra (gatilho)': /whenever you draw/,
   'roubar (ganhar controle)': /gain control of/,
-  copiar: /copy (target|that|it)|token that'?s a copy/,
+  'copiar (fichas-cópia)': /token that'?s a copy/,
   'equipamento/voltron': /equipment|equipped creature/,
   tribal: /choose a creature type|other [a-z]+s you control|[a-z]+s you control get/,
   'redução de custo': /costs? \{\d+\} less|costs? less to cast/,
@@ -132,7 +139,11 @@ const blank = (c: Legend) => {
     !f.lifegainDrain &&
     !f.ringTempts &&
     !f.ramp &&
-    !f.draw
+    !f.draw &&
+    !f.artifactTokens &&
+    !f.tokenDoubler &&
+    !f.copies &&
+    !f.etb
   );
 };
 

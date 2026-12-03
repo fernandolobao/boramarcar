@@ -257,7 +257,7 @@ export function scoreArcana(
   if (winCombos.length) reachTop.unshift(1);
   const reach = reachTop.slice(0, 12).reduce((n, r) => n + r, 0) / 12;
   // Combo decisivo: o golpe é do tamanho do jogo.
-  const burst = Math.max(ratio(simulation.peakDamage, 60), winCombos.length ? 0.85 : 0);
+  const burst = Math.max(ratio(simulation.peakDamage, 100), winCombos.length ? 0.85 : 0);
   const power = axis('power', [
     { key: 'burst', value: simulation.peakDamage, score: burst, weight: 0.4 },
     {
@@ -270,7 +270,7 @@ export function scoreArcana(
     {
       key: 'pressure',
       value: round2(simulation.damagePerTurn),
-      score: ratio(simulation.damagePerTurn, 30),
+      score: ratio(simulation.damagePerTurn, 50),
       weight: 0.3,
     },
   ]);

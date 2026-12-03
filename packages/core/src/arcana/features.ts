@@ -63,6 +63,30 @@ export interface CardFeatures {
   lifegainDrain: number;
   /** "The Ring tempts you" (O Senhor dos Anéis): o Portador do Anel ganha evasão, saque e dreno. */
   ringTempts: boolean;
+  /**
+   * Fichas de artefato e de terreno que a carta cria, por tipo, e se de novo a cada turno:
+   * Tesouro (1 mana), Comida (ganhar 3 de vida), Sangue (descartar e comprar), Mutagen (um
+   * marcador +1/+1), Pista (comprar) e Planeta (terreno-ficha que gera mana).
+   */
+  artifactTokens: ArtifactTokens | null;
+  /**
+   * Multiplica as fichas que você cria: `double` ("o dobro", Doubling Season, Parallel Lives) e
+   * `plus` (mais uma ficha de um tipo a cada criação: Peregrin → Comida, Donatello → Mutagen).
+   */
+  tokenDoubler: { double: boolean; plus: ArtifactTokenKind | null } | null;
+  /** Cria fichas que são cópias de criaturas (Helm of the Host, Kiki-Jiki), uma vez ou por turno. */
+  copies: { repeat: boolean } | null;
+  /**
+   * Gatilho de criatura entrando ("sempre que uma criatura entrar"): dano a cada oponente por
+   * criatura (Impact Tremors), dano igual ao poder (Terror of the Peaks), marcador em cada
+   * criatura (Cathars' Crusade) ou ganho de vida (Soul Warden).
+   */
+  etb: {
+    damageEach: number;
+    powerDamage: boolean;
+    countersEach: boolean;
+    lifegain: boolean;
+  } | null;
   /** Protege as peças do plano (dar proteção/indestrutível/hexproof, mudar alvo, anular). */
   protectsEngine: boolean;
   lifeDefense: ArcanaLifeDefense[];
@@ -90,6 +114,92 @@ const EVASIVE_KEYWORDS = [
 
 const has = (list: readonly string[] | null | undefined, item: string) =>
   (list ?? []).includes(item);
+
+/**
+ * Fichas que não são criatura, agrupadas pelo que fazem no jogo:
+ * - `mana`: mana de uma vez (Tesouro, Ouro, Eldrazi Spawn/Scion);
+ * - `source`: fonte de mana permanente (Planeta e outros terrenos-ficha, Powerstone, mana rock);
+ * - `land`: busca um terreno básico (Lander);
+ * - `food`: ganha 3 de vida (Comida);
+ * - `grow`: um +1/+1 numa criatura (Mutagen, papéis/Roles, Map);
+ * - `draw`: compra ou filtra (Pista/investigar, Sangue, Junk, Shard);
+ * - `incubator`: vira uma criatura com os marcadores (soma do poder).
+ */
+export type ArtifactTokenKind = 'mana' | 'source' | 'land' | 'food' | 'grow' | 'draw';
+export type ArtifactTokens = Record<ArtifactTokenKind, number> & {
+  incubator: number;
+  repeat: boolean;
+};
+
+/** Ordem de valor para o plano, quando a carta dá uma escolha ("Comida ou Tesouro"). */
+const ARTIFACT_TOKEN_KINDS: ArtifactTokenKind[] = [
+  'mana',
+  'source',
+  'land',
+  'food',
+  'grow',
+  'draw',
+];
+const ARTIFACT_TOKEN_PATTERNS: Record<ArtifactTokenKind, RegExp> = {
+  mana: /\b(treasure|gold)\b|eldrazi (spawn|scion)/,
+  source: /\b(planet|powerstone)\b|land tokens?|manalith/,
+  land: /\blander\b/,
+  food: /\bfood\b/,
+  grow: /\b(mutagen|role|map) tokens?/,
+  draw: /\b(clue|blood|junk|shard)\b|\binvestigate\b/,
+};
+
+/** Gatilho ou habilidade que se repete a cada turno (inclui landfall e {T}:). */
+const REPEATS = /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)/;
+
+/** Gatilho de criatura entrando (o que acontece a cada criatura que entra). */
+function etbOf(text: string): CardFeatures['etb'] {
+  const m = text.match(
+    /whenever (a|another|one or more)( other)? (nontoken )?creatures? (you control )?enters?[^.]*/,
+  );
+  if (!m) return null;
+  const clause = m[0];
+  const damage = clause.match(/deals (\d+) damage to each opponent/);
+  const etb = {
+    damageEach: damage ? Number(damage[1]) * 3 : 0,
+    powerDamage: /damage equal to (that creature's|its) power/.test(clause),
+    countersEach: /\+1\/\+1 counter on each creature/.test(clause),
+    lifegain: /you gain (\d+|x) life/.test(clause),
+  };
+  return etb.damageEach || etb.powerDamage || etb.countersEach || etb.lifegain ? etb : null;
+}
+
+/** Fichas que não são criatura (por efeito), e se de novo a cada turno. */
+function artifactTokensOf(text: string): ArtifactTokens | null {
+  const counts = Object.fromEntries(ARTIFACT_TOKEN_KINDS.map((k) => [k, 0])) as Record<
+    ArtifactTokenKind,
+    number
+  >;
+  let incubator = 0;
+  let repeat = false;
+  let any = false;
+  const sentences = text.split(/[.\n]/);
+  for (const [i, sentence] of sentences.entries()) {
+    if (!/\bcreate\b|\binvestigate\b|\bincubate\b/.test(sentence)) continue;
+    const number = sentence.match(/create (a|an|one|two|three|four|five|x|that many|\d+)\b/);
+    const count = Math.min(number ? (NUMBER_WORDS[number[1]!] ?? (Number(number[1]) || 1)) : 1, 10);
+    // "Create an Incubator token with N +1/+1 counters" ou a palavra-chave "incubate N".
+    const incubated =
+      sentence.match(/incubator token with (a|one|two|three|four|five|x|\d+) \+1\/\+1 counters?/) ??
+      sentence.match(/\bincubate (one|two|three|four|five|x|\d+)\b/);
+    const kinds = ARTIFACT_TOKEN_KINDS.filter((k) => ARTIFACT_TOKEN_PATTERNS[k].test(sentence));
+    if (!kinds.length && !incubated) continue;
+    // "ou" (escolha): conta uma ficha, a de maior valor para o plano (mana primeiro).
+    for (const k of / or /.test(sentence) ? kinds.slice(0, 1) : kinds) counts[k] += count;
+    if (incubated)
+      incubator += count * (NUMBER_WORDS[incubated[1]!] ?? (Number(incubated[1]) || 1));
+    any = true;
+    // O gatilho fica na mesma frase ("Landfall — Whenever…, create") ou na anterior
+    // ("Whenever an opponent draws…. If…, you create"; "At the beginning…, choose — • Create").
+    if (REPEATS.test(sentence) || REPEATS.test(sentences[i - 1] ?? '')) repeat = true;
+  }
+  return any ? { ...counts, incubator, repeat } : null;
+}
 
 const NUMBER_WORDS: Record<string, number> = {
   a: 1,
@@ -275,12 +385,19 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     tokens: tokensOf(text),
     // Vínculo, "sempre que…/no início… você ganha vida", ou Comida criada de novo a cada turno.
     repeatLifegain:
-      has(keywords, 'Lifelink') ||
-      // O ganho é o efeito (depois da vírgula), não a condição ("sempre que você ganhar vida").
-      /\b(whenever|at the beginning of)\b[^.]*,[^.]*\byou gain (\d+|x|that much)? ?life\b/.test(
+      (has(keywords, 'Lifelink') ||
+        // O ganho é o efeito (depois da vírgula), não a condição ("sempre que você ganhar vida").
+        /\b(whenever|at the beginning of)\b[^.]*,[^.]*\byou gain (\d+|x|that much)? ?life\b/.test(
+          text,
+        ) ||
+        // Comida (não "Comida ou Tesouro": aí conta o Tesouro).
+        /\b(whenever|at the beginning of)\b[^.]*create (a|one|two|\d+) food tokens?(?! or)/.test(
+          text,
+        )) &&
+      // Ganho por criatura que entra conta em `etb` (um evento por criatura, não por turno).
+      !/whenever (a|another|one or more)( other)? (nontoken )?creatures? (you control )?enters?[^.]*you gain/.test(
         text,
-      ) ||
-      /\b(whenever|at the beginning of)\b[^.]*create (a|one|two|\d+) food tokens?/.test(text),
+      ),
     lifegainDrain: /whenever you gain (one or more )?life[^.]*each opponent loses/.test(text)
       ? 3
       : /whenever you gain (one or more )?life[^.]*(target opponent|target player)[^.]*loses/.test(
@@ -292,11 +409,38 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
           : 1
         : 0,
     ringTempts: /the ring tempts you/.test(text),
-    draw: role('draw') || /the ring tempts you/.test(text),
+    artifactTokens: artifactTokensOf(text),
+    tokenDoubler:
+      /tokens? would be created under your control|would create one or more tokens/.test(text)
+        ? {
+            double: /twice that many/.test(text),
+            // "Mais uma ficha de um tipo" a cada criação (Peregrin: Comida; Donatello: Mutagen).
+            plus:
+              ARTIFACT_TOKEN_KINDS.find((k) => {
+                const m = text.match(/(plus|and) (a|an|an additional) ([a-z]+) token/);
+                return m ? ARTIFACT_TOKEN_PATTERNS[k].test(`${m[3]} tokens`) : false;
+              }) ?? null,
+          }
+        : null,
+    copies: /token that'?s a copy of/.test(text)
+      ? {
+          repeat: /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*token that'?s a copy/.test(
+            text,
+          ),
+        }
+      : null,
+    etb: etbOf(text),
+    // O Anel saqueia; Pista, Sangue, Junk e Shard compram ou filtram.
+    draw:
+      role('draw') ||
+      /the ring tempts you/.test(text) ||
+      /create[^.]*\b(clue|blood|junk|shard) tokens?|\binvestigate\b/.test(text),
     // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
     ramp:
       role('ramp') ||
-      /create[^.]*\btreasure token/.test(text) ||
+      /create[^.]*\b(treasure|gold|powerstone|lander) tokens?|create[^.]*land tokens?|eldrazi (spawn|scion)/.test(
+        text,
+      ) ||
       /spells? (you cast )?costs? \{\d+\} less|costs? \{\d+\} less to cast/.test(text),
   };
 }

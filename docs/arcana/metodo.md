@@ -26,11 +26,35 @@ O que aprendemos ajustando o Bracket Arcana com decks reais (dez/2026). Vale par
 - **Buscar terreno não é tutor:** fetchland diz "Forest or Island card", não "basic land".
 - **Teste cada sinal novo em cartas reais** das fixtures (`__fixtures__/cards.json`) e procure também **falsos positivos**: revise a saída em todas as cartas, não só nas do teste.
 
+## Fichas: classifique pelo efeito, não pelo nome
+
+Há dezenas de tipos de ficha (o Scryfall lista 52 que não são criatura). Para o Bracket Arcana, o que importa é **o que cada uma faz no jogo**. Agrupe pelo efeito (`ArtifactTokenKind` em `features.ts`):
+
+| Efeito                     | Fichas                                                          | Na simulação                                  |
+| -------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| `mana`: mana de uma vez    | Tesouro, Ouro, Eldrazi Spawn/Scion                              | Mana no turno; se a fonte repete, todo turno  |
+| `source`: fonte permanente | Planeta e outros terrenos-ficha, Powerstone, mana rock em ficha | Um terreno a mais, a partir do turno seguinte |
+| `land`: busca terreno      | Lander                                                          | Um terreno a mais, no turno seguinte          |
+| `food`: ganha 3 de vida    | Comida                                                          | Evento de ganho de vida (alimenta o dreno)    |
+| `grow`: um +1/+1           | Mutagen, papéis (Roles), Map                                    | Marcador na maior criatura                    |
+| `draw`: compra ou filtra   | Pista e investigar, Sangue, Junk, Shard                         | Compra (Consistência)                         |
+| `incubator`                | Incubator e incubate N                                          | Criatura N/N no turno seguinte                |
+
+Junto com as fichas:
+
+- **Multiplicadores:** "o dobro" (Doubling Season, Parallel Lives) dobra tudo. "Mais uma ficha de tal tipo" (Peregrin, Donatello) soma uma a cada criação.
+- **Cópias:** Helm of the Host e Kiki-Jiki copiam a maior criatura, com ímpeto.
+- **Gatilhos de criatura entrando:** cada criatura, ficha ou cópia que entra dispara dano, marcadores ou vida. Por isso fichas e cópias valem mais com eles.
+- **Um tipo novo de ficha** (cada coleção traz um): leia a definição no texto de lembrete da carta e encaixe num grupo. Só crie um grupo se o efeito for novo.
+- **"Comida ou Tesouro":** escolha, então conta uma ficha, a de maior valor para o plano.
+- **Gatilho na frase anterior** ("Whenever…. If…, you create"): também repete.
+
 ## Simulação (partidas solo)
 
 - **Ela só vê o que é modelado.** Se uma mecânica decide como o deck vence, ela precisa estar na simulação, senão o turno de ouro fica alto demais. Já modelado:
   - marcadores +1/+1 que crescem e os que aumentam marcadores;
-  - fichas;
+  - fichas de criatura e de artefato (todos os grupos acima), multiplicadores e cópias;
+  - gatilhos de criatura entrando (dano, marcadores, vida);
   - dreno por ganho de vida;
   - o Anel;
   - veneno, dano de comandante e combo decisivo;
@@ -52,6 +76,7 @@ O que aprendemos ajustando o Bracket Arcana com decks reais (dez/2026). Vale par
 - **Combo só vira o motor em deck de combo:** um combo decisivo de 2 cartas, ou 4 ou mais tutores. Um combo de 3 cartas que "aparece" num deck de criaturas é rota extra, não o plano.
 - **"Infinito" no Spellbook** (mana, storm, compra) é como os combos de cEDH aparecem. Conta como decisivo, mas não vira o motor sozinho.
 - **Quando o motor é o comandante**, "quando o motor fica pronto" é só "quando o comandante entra". Pese pouco os indicadores que dependem disso (turno do motor, motor até o turno 6).
+- **Quando um efeito novo aumenta o dano de muitos decks**, explosão e pressão podem saturar (todos no teto). Suba os tetos e reveja os cortes: o teste de calibração confere que a Força continua espalhada.
 - **Mana conta, pesada pelo custo:** custo 0–1 vale mais que 2, e 2 vale mais que 3. Na mão inicial, ramp barato conta como fonte de mana; o cEDH troca terreno por mana rápida.
 
 ## Calibração

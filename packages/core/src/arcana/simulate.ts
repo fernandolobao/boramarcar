@@ -9,7 +9,12 @@
  * criaturas que já estavam em jogo (ou com ímpeto) atacam; alvo 120 de vida (três oponentes),
  * 30 marcadores de veneno ou 21 de dano de comandante.
  */
-import { cardFeatures, type ArcanaCardInput, type CardFeatures } from './features';
+import {
+  cardFeatures,
+  type ArcanaCardInput,
+  type ArtifactTokenKind,
+  type CardFeatures,
+} from './features';
 
 export interface SimCardInput extends ArcanaCardInput {
   manaCost?: string | null;
@@ -251,6 +256,18 @@ const tokenCard = (power: number): Prepared => {
   }
   return token;
 };
+/** Terreno-ficha (Planeta, Powerstone, Lander, mana rock em ficha): mana de qualquer cor. */
+let LAND_TOKEN: Prepared | null = null;
+const landToken = (): Prepared =>
+  (LAND_TOKEN ??= prepare(
+    {
+      name: 'Terreno-ficha',
+      cmc: 0,
+      typeLine: 'Token Land',
+      producedMana: ['W', 'U', 'B', 'R', 'G'],
+    },
+    [],
+  ));
 /** Teto de criaturas em jogo (fichas): evita contas sem fim em decks que criam muitas. */
 const MAX_CREATURES = 60;
 
@@ -316,10 +333,67 @@ function playGame(
   let commanderDamage = 0;
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
-  const addTokens = (tokens: NonNullable<CardFeatures['tokens']>, turn: number) => {
+  /** O que entrou e o que se ganhou neste turno (gatilhos de entrada e de ganho de vida). */
+  const events = { entered: 0, enteredPower: 0, gains: 0, grow: 0 };
+  /** Multiplicadores de fichas em jogo: o dobro (2, 4…) e as fichas a mais por criação. */
+  const doublers = () => {
+    let factor = 1;
+    const plus: ArtifactTokenKind[] = [];
+    for (const p of battlefield) {
+      if (!p.card.f.tokenDoubler) continue;
+      if (p.card.f.tokenDoubler.double) factor = Math.min(factor * 2, 4);
+      if (p.card.f.tokenDoubler.plus) plus.push(p.card.f.tokenDoubler.plus);
+    }
+    return { factor, plus };
+  };
+  const enter = (power: number) => {
+    events.entered += 1;
+    events.enteredPower += Math.max(0, power);
+  };
+  const addCreatureTokens = (count: number, power: number, sinceTurn: number) => {
     const room = MAX_CREATURES - battlefield.filter((p) => p.card.isCreature).length;
-    for (let k = 0; k < Math.min(tokens.count, room); k++)
-      battlefield.push({ card: tokenCard(tokens.power), sinceTurn: turn, commander: false });
+    for (let k = 0; k < Math.min(count, room); k++) {
+      battlefield.push({ card: tokenCard(power), sinceTurn, commander: false });
+      enter(power);
+    }
+  };
+  // Pool de mana do turno (definido a cada turno; fichas de mana entram nele).
+  let pool: string[][] = [];
+  const ANY_COLOR = ['W', 'U', 'B', 'R', 'G', 'C'];
+  /** Efeito de fichas que não são criatura (ver `ArtifactTokenKind`). */
+  const applyArtifactTokens = (kind: ArtifactTokenKind, n: number, turn: number) => {
+    if (n <= 0) return;
+    if (kind === 'mana') for (let k = 0; k < n; k++) pool.push(ANY_COLOR);
+    else if (kind === 'source' || kind === 'land')
+      for (let k = 0; k < n; k++)
+        battlefield.push({ card: landToken(), sinceTurn: turn + 1, commander: false });
+    else if (kind === 'food') events.gains += n;
+    else if (kind === 'grow') events.grow += n;
+    else hand.push(...deck.splice(0, Math.min(n, 3)));
+  };
+  const createArtifactTokens = (
+    tokens: NonNullable<CardFeatures['artifactTokens']>,
+    turn: number,
+  ) => {
+    const { factor, plus } = doublers();
+    for (const kind of ['mana', 'source', 'land', 'food', 'grow', 'draw'] as const)
+      applyArtifactTokens(kind, tokens[kind] * factor, turn);
+    if (tokens.incubator) addCreatureTokens(factor, tokens.incubator, turn + 1);
+    // "Mais uma ficha" (Peregrin, Donatello): uma por criação.
+    for (const kind of plus) applyArtifactTokens(kind, 1, turn);
+  };
+  const addTokens = (tokens: NonNullable<CardFeatures['tokens']>, turn: number) => {
+    const { factor, plus } = doublers();
+    addCreatureTokens(tokens.count * factor, tokens.power, turn);
+    for (const kind of plus) applyArtifactTokens(kind, 1, turn);
+  };
+  /** Ficha que é cópia da maior criatura em jogo (com ímpeto: ataca já). */
+  const copyBiggest = (turn: number) => {
+    const creatures = battlefield.filter((p) => p.card.isCreature);
+    if (!creatures.length) return;
+    const best = Math.max(...creatures.map((c) => (c.card.f.power ?? 0) + (c.counters ?? 0)));
+    const { factor } = doublers();
+    addCreatureTokens(factor, best, turn - 1);
   };
   let engineTurn: number | null = null;
   let peak = 0;
@@ -357,11 +431,19 @@ function playGame(
     }
 
     // Mana do turno: fontes desviradas (criaturas e terrenos virados só no turno seguinte).
-    const pool: string[][] = [];
+    pool = [];
+    Object.assign(events, { entered: 0, enteredPower: 0, gains: 0, grow: 0 });
     for (const p of battlefield) {
       if (!p.card.source) continue;
       const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
       if (ready) for (let k = 0; k < p.card.source.amount; k++) pool.push(p.card.source.colors);
+    }
+
+    // Fichas de "a cada turno" que não são criatura (Tesouro, Comida, Pista…): antes de conjurar,
+    // para a mana valer no turno.
+    for (const source of [...battlefield]) {
+      if (source.card.f.artifactTokens?.repeat && source.sinceTurn < turn)
+        createArtifactTokens(source.card.f.artifactTokens, turn);
     }
 
     let overrun = 0;
@@ -379,8 +461,12 @@ function playGame(
         if (card.source && !card.isCreature && !card.isLand && !card.source.entersTapped)
           for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);
       } else played.add(card.name);
+      if (card.isCreature) enter(card.f.power ?? 0);
       // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
       if (card.f.tokens && !card.f.tokens.repeat) addTokens(card.f.tokens, turn);
+      if (card.f.artifactTokens && !card.f.artifactTokens.repeat)
+        createArtifactTokens(card.f.artifactTokens, turn);
+      if (card.f.copies && !card.f.copies.repeat) copyBiggest(turn);
       if (card.fetchLands) {
         for (let k = 0; k < card.fetchLands.battlefield + card.fetchLands.hand; k++) {
           const i = deck.findIndex((c) => c.isLand && !c.source?.entersTapped);
@@ -464,12 +550,35 @@ function playGame(
     for (const source of [...battlefield]) {
       if (source.card.f.tokens?.repeat && source.sinceTurn <= turn)
         addTokens(source.card.f.tokens, turn);
+      // Cópias de novo a cada turno (Helm of the Host, Kiki-Jiki).
+      if (source.card.f.copies?.repeat && source.sinceTurn <= turn) copyBiggest(turn);
     }
 
     // Marcadores +1/+1: cada fonte põe de novo a cada turno (em cada criatura ou na maior);
     // quem aumenta os marcadores (Hardened Scales, High Score…) dobra.
     const boost = battlefield.some((p) => p.card.f.counterBoost) ? 2 : 1;
     const creatures = battlefield.filter((p) => p.card.isCreature);
+    // Gatilhos de criatura entrando: dano por criatura (Impact Tremors), dano igual ao poder
+    // (Terror of the Peaks), marcador em cada criatura (Cathars' Crusade) e ganho de vida.
+    let etbDamage = 0;
+    for (const p of battlefield) {
+      const etb = p.card.f.etb;
+      if (!etb || p.sinceTurn > turn || !events.entered) continue;
+      etbDamage += etb.damageEach * events.entered;
+      if (etb.powerDamage) etbDamage += events.enteredPower;
+      if (etb.countersEach)
+        for (const c of creatures) c.counters = (c.counters ?? 0) + boost * events.entered;
+      if (etb.lifegain) events.gains += events.entered;
+    }
+    // Um +1/+1 de Mutagen, papéis (Roles) e Map vai para a maior criatura.
+    if (events.grow && creatures.length) {
+      const top = creatures.reduce((a, b) =>
+        (b.card.f.power ?? 0) + (b.counters ?? 0) > (a.card.f.power ?? 0) + (a.counters ?? 0)
+          ? b
+          : a,
+      );
+      top.counters = (top.counters ?? 0) + events.grow * boost;
+    }
     for (const source of battlefield) {
       if (source.sinceTurn > turn || !source.card.f.counters || !creatures.length) continue;
       if (source.card.f.counters === 'each') {
@@ -516,16 +625,16 @@ function playGame(
     if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
     // Ganho de vida que drena: cada fonte de ganho de vida recorrente é um evento no turno, e
     // cada evento faz os oponentes perderem o que as cartas de "sempre que você ganhar vida" dão.
-    const gainEvents = battlefield.filter(
-      (p) => p.card.f.repeatLifegain && p.sinceTurn <= turn,
-    ).length;
+    const gainEvents =
+      battlefield.filter((p) => p.card.f.repeatLifegain && p.sinceTurn <= turn).length +
+      events.gains;
     const drainPerGain = battlefield.reduce((n, p) => n + p.card.f.lifegainDrain, 0);
     turnDamage += gainEvents * drainPerGain;
     // O Anel: cada carta que tenta, uma vez por turno; da 4ª tentação em diante, o Portador do
     // Anel que causa dano de combate faz cada oponente perder 3.
     ringTempts += battlefield.filter((p) => p.card.f.ringTempts && p.sinceTurn <= turn).length;
     if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
-    turnDamage += burn * amplify;
+    turnDamage += burn * amplify + etbDamage;
     damage += turnDamage;
     peak = Math.max(peak, turnDamage);
     if (engineTurn !== null || !sets.length) {
