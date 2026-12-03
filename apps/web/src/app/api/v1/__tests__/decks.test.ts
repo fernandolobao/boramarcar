@@ -214,7 +214,7 @@ describe('API v1 — decks', () => {
     expect(res.body!.deck.name).toBe('Do Arena');
   });
 
-  it('edita cartas, exporta, sincroniza com a origem e sugere nomes', async () => {
+  it('edita cartas (desvincula da origem), exporta, sincroniza e sugere nomes', async () => {
     const owner = await createTestUser(testState.db!, { name: 'Editor' });
     asUser(owner);
     stubExternalApis();
@@ -258,13 +258,30 @@ describe('API v1 — decks', () => {
       'Commander\n1 Omnath, Locus of Mana\n\nDeck\n26 Forest\n4 Forest #proxy\n1 Sol Ring\n\nSideboard\n1 Carta Fantasma\n',
     );
 
-    // Sincroniza pela origem (Archidekt): Carta Fantasma sai; proxies de Forest ficam.
-    const synced = await call(sync.POST, { method: 'POST', params: { deckId }, body: {} });
-    expect(synced.body).toMatchObject({ removed: ['Carta Fantasma'], added: [], changed: [] });
+    // A lista mudou aqui: o deck saiu do vínculo com o Archidekt (sincronizar desfaria as
+    // mudanças). Pela origem não dá mais; colar a lista continua valendo.
     const detail = await call(deck.GET, { params: { deckId } });
-    expect(
-      detail.body!.deck.lines.find((l: { name: string }) => l.name === 'Forest'),
-    ).toMatchObject({ quantity: 30, proxies: 4 });
+    expect(detail.body!.deck.sourceUrl).toBeNull();
+    expect(detail.body!.deck.source).toBe('archidekt');
+    expect((await call(sync.POST, { method: 'POST', params: { deckId }, body: {} })).status).toBe(
+      400,
+    );
+
+    // Deck importado e não alterado: continua sincronizando pela origem.
+    const untouched = await call(decks.POST, {
+      method: 'POST',
+      body: { kind: 'url', url: 'https://archidekt.com/decks/42/omnath' },
+    });
+    const untouchedId = untouched.body!.deck.id as string;
+    const synced = await call(sync.POST, {
+      method: 'POST',
+      params: { deckId: untouchedId },
+      body: {},
+    });
+    expect(synced.status).toBe(200);
+    expect((await call(deck.GET, { params: { deckId: untouchedId } })).body!.deck.sourceUrl).toBe(
+      'https://archidekt.com/decks/42',
+    );
 
     // Lista colada (ex.: Moxfield bloqueado).
     const pasted = await call(sync.POST, {
@@ -272,7 +289,9 @@ describe('API v1 — decks', () => {
       params: { deckId },
       body: { text: 'Commander\n1 Omnath, Locus of Mana\n\nDeck\n10 Forest' },
     });
-    expect(pasted.body).toMatchObject({ removed: ['Sol Ring'], changed: ['Forest'] });
+    // A Carta Fantasma (adicionada aqui) também sai: o deck não sincronizou mais pela origem.
+    expect(pasted.body).toMatchObject({ changed: ['Forest'] });
+    expect([...pasted.body!.removed].sort()).toEqual(['Carta Fantasma', 'Sol Ring']);
 
     const outsider = await createTestUser(testState.db!, { name: 'Fora' });
     asUser(outsider);

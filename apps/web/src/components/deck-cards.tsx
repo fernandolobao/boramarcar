@@ -9,6 +9,7 @@ import {
   type DeckBoard,
 } from '@boramarcar/core';
 import Image from 'next/image';
+import { useConfirmUnlink } from './deck-source-link';
 import { HoloLayers } from './holo-effects';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -522,6 +523,7 @@ const SAVE_DELAY_MS = 700;
 function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
   const t = useTranslations('decks');
   const { run, error, pending } = useApiAction();
+  const confirmUnlink = useConfirmUnlink();
   const id = useId();
   const group = tile.group;
   const isFoil = tile.finish === 'foil';
@@ -540,21 +542,24 @@ function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
       return;
     }
     setStatus('');
-    void run(
-      () =>
-        api(`/api/v1/decks/${deckId}/lines`, {
-          method: 'PUT',
-          body: {
-            name: group.name,
-            board: group.board,
-            quantity: q,
-            proxies: p,
-            scryfallId: group.scryfallId,
-            foils: f,
-          },
-        }),
-      () => setStatus(message),
-    );
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/lines`, {
+            method: 'PUT',
+            body: {
+              name: group.name,
+              board: group.board,
+              quantity: q,
+              proxies: p,
+              scryfallId: group.scryfallId,
+              foils: f,
+            },
+          }),
+        () => setStatus(message),
+      );
+    });
   };
   /** Esta carta com `n` cópias (e `px` proxies, só na carta comum); a outra fica como está. */
   const setThis = (n: number, px: number, message: string) =>
@@ -709,6 +714,7 @@ function AddCardForm({
   const t = useTranslations('decks');
   const ti = useTranslations('analysis.identity');
   const { run, error, pending } = useApiAction();
+  const confirmUnlink = useConfirmUnlink();
   const [name, setName] = useState('');
   const [board, setBoard] = useState<DeckBoard>('mainboard');
   const [quantity, setQuantity] = useState<number | null>(1);
@@ -738,25 +744,33 @@ function AddCardForm({
     const copies = quantity ?? 0;
     if (!name.trim() || copies < 1) return;
     setStatus('');
-    void run(
-      () =>
-        // Cópias novas entram na edição padrão (pilha própria), não numa edição já trocada.
-        api<{ found: boolean; line: { name: string } }>(`/api/v1/decks/${deckId}/lines`, {
-          method: 'POST',
-          body: { name: name.trim(), board: target, quantity: copies, proxies: proxy ? copies : 0 },
-        }),
-      (result) => {
-        setStatus(
-          result.found
-            ? t('cardAdded', { name: result.line.name })
-            : t('cardAddedNotFound', { name: result.line.name }),
-        );
-        setName('');
-        setQuantity(1);
-        setProxy(false);
-        setWarning(null);
-      },
-    );
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          // Cópias novas entram na edição padrão (pilha própria), não numa edição já trocada.
+          api<{ found: boolean; line: { name: string } }>(`/api/v1/decks/${deckId}/lines`, {
+            method: 'POST',
+            body: {
+              name: name.trim(),
+              board: target,
+              quantity: copies,
+              proxies: proxy ? copies : 0,
+            },
+          }),
+        (result) => {
+          setStatus(
+            result.found
+              ? t('cardAdded', { name: result.line.name })
+              : t('cardAddedNotFound', { name: result.line.name }),
+          );
+          setName('');
+          setQuantity(1);
+          setProxy(false);
+          setWarning(null);
+        },
+      );
+    });
   };
 
   return (
@@ -781,6 +795,7 @@ function AddCardForm({
         <div className="sm:col-span-3 lg:col-span-5">
           <CardScanButton
             onAdd={async (cards) => {
+              if (!(await confirmUnlink())) return;
               // Soma às cópias que já existem da mesma carta, edição e board (a linha é gravada
               // inteira: total, proxies e foils).
               const current = new Map<

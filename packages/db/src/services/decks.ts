@@ -1780,20 +1780,38 @@ export async function getPublicDeckPreview(db: Database, deckId: string) {
 function tracked<I extends { deckId: string; userId: string }, R>(
   change: (db: Database, input: I) => Promise<R>,
   kind: 'edit' | 'sync',
+  options: { unlinks?: boolean } = {},
 ) {
   return async (db: Database, input: I): Promise<R> => {
     await requireOwnedDeck(db, input.deckId, input.userId);
     await ensureDeckBaseline(db, input.deckId);
     const result = await change(db, input);
+    // Lista alterada aqui: o deck deixa de seguir a origem (Moxfield/Archidekt).
+    if (options.unlinks) await unlinkDeckSource(db, input.deckId);
     await recordDeckVersion(db, input.deckId, kind);
     return result;
   };
 }
 
+/**
+ * Desvincula o deck da origem (link do Moxfield/Archidekt): depois de alterar a lista no
+ * ArcanaKin, sincronizar com a origem desfaria as mudanças, então o link sai (pedido do dono,
+ * 03/12/2026). A lista colada continua valendo para atualizar. Retorna se havia vínculo.
+ */
+export async function unlinkDeckSource(db: Database, deckId: string): Promise<boolean> {
+  const rows = await db
+    .update(decks)
+    .set({ sourceUrl: null, sourceId: null })
+    .where(and(eq(decks.id, deckId), sql`${decks.sourceUrl} is not null`))
+    .returning({ id: decks.id });
+  return rows.length > 0;
+}
+
+// Proxy não muda a lista (a sincronização mantém os proxies): não desvincula.
 export const setDeckCardProxy = tracked(setDeckCardProxyUntracked, 'edit');
-export const setDeckLine = tracked(setDeckLineUntracked, 'edit');
-export const moveDeckCard = tracked(moveDeckCardUntracked, 'edit');
-export const moveLinePrint = tracked(moveLinePrintUntracked, 'edit');
+export const setDeckLine = tracked(setDeckLineUntracked, 'edit', { unlinks: true });
+export const moveDeckCard = tracked(moveDeckCardUntracked, 'edit', { unlinks: true });
+export const moveLinePrint = tracked(moveLinePrintUntracked, 'edit', { unlinks: true });
 export const syncDeckCards = tracked(syncDeckCardsUntracked, 'sync');
 
 /** Deck novo (à mão): a primeira versão do histórico. */

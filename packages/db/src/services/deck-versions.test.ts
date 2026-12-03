@@ -4,7 +4,7 @@ import type { Database } from '../client';
 import { decks } from '../schema';
 import { createTestDb, createTestUser } from '../testing';
 import { listDeckVersions, restoreDeckVersion } from './deck-versions';
-import { createDeck, setDeckLine } from './decks';
+import { createDeck, saveImportedDeck, setDeckCardProxy, setDeckLine } from './decks';
 
 let db: Database;
 let close: () => Promise<void>;
@@ -171,5 +171,60 @@ describe('histórico do deck', () => {
       userId: owner.id,
     });
     expect(await lineOf(withCards!.id)).toEqual(['Sol Ring×1']);
+  });
+});
+
+describe('deck importado alterado aqui: desvincula da origem', () => {
+  const imported = async (ownerId: string) => {
+    const deck = await saveImportedDeck(db, {
+      ownerId,
+      deck: {
+        name: 'Do Moxfield',
+        source: 'moxfield',
+        sourceId: 'abc',
+        sourceUrl: 'https://www.moxfield.com/decks/abc',
+        entries: [{ name: 'Sol Ring', quantity: 1, board: 'mainboard' }],
+      },
+      cards: [sol, signet],
+    });
+    return deck;
+  };
+  const sourceOf = async (deckId: string) =>
+    (await db.query.decks.findFirst({ where: (t, { eq }) => eq(t.id, deckId) }))!;
+
+  it('proxy mantém o vínculo; mudar a lista desvincula (link e id saem)', async () => {
+    const owner = await createTestUser(db, { name: 'Dona' });
+    const deck = await imported(owner.id);
+    const [line] = await getDeckLines(deck.id);
+    await setDeckCardProxy(db, {
+      deckId: deck.id,
+      userId: owner.id,
+      deckCardId: line!.id,
+      isProxy: true,
+    });
+    expect((await sourceOf(deck.id)).sourceUrl).toBe('https://www.moxfield.com/decks/abc');
+
+    await setDeckLine(db, {
+      deckId: deck.id,
+      userId: owner.id,
+      board: 'mainboard',
+      name: 'Arcane Signet',
+      quantity: 1,
+      proxies: 0,
+      card: signet,
+    });
+    const after = await sourceOf(deck.id);
+    expect(after.sourceUrl).toBeNull();
+    expect(after.sourceId).toBeNull();
+    // A origem continua registrada (de onde veio), só não sincroniza mais.
+    expect(after.source).toBe('moxfield');
+  });
+
+  it('voltar a uma versão também desvincula', async () => {
+    const owner = await createTestUser(db, { name: 'Dono' });
+    const deck = await imported(owner.id);
+    const [first] = await listDeckVersions(db, { deckId: deck.id, userId: owner.id });
+    await restoreDeckVersion(db, { deckId: deck.id, userId: owner.id, versionId: first!.id });
+    expect((await sourceOf(deck.id)).sourceUrl).toBeNull();
   });
 });

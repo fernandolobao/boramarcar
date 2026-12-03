@@ -134,7 +134,11 @@ export async function restoreDeckVersion(
         })),
       );
     }
-    await tx.update(decks).set({ updatedAt: new Date() }).where(eq(decks.id, input.deckId));
+    // Voltar a uma versão muda a lista aqui: o deck deixa de seguir a origem.
+    await tx
+      .update(decks)
+      .set({ updatedAt: new Date(), sourceUrl: null, sourceId: null })
+      .where(eq(decks.id, input.deckId));
   });
   await syncCollectionFromDecks(db, input.userId);
   await recordDeckVersion(db, input.deckId, 'restore', { restoredFrom: version.id });

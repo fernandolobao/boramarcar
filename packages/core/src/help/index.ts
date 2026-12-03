@@ -280,6 +280,9 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Cole o link do Archidekt ou, no caso do Moxfield (que bloqueia a leitura automática), copie a lista em texto e cole.',
               'Confira o nome e a visibilidade (só você, o grupo ou público) e salve. O app mostra o deck; editar continua no site.',
             ],
+            notes: [
+              'Deck importado pelo link continua ligado à origem: "Atualizar pelo Moxfield/Archidekt" traz as mudanças de lá. Se você mudar a lista aqui (cartas, quantidades, edições ou seções, colar uma lista ou voltar uma versão), o ArcanaKin avisa antes e desvincula o deck do link, para a sincronização não desfazer suas mudanças. Marcar proxy não desvincula.',
+            ],
           },
           {
             id: 'edicao-carta',
@@ -737,6 +740,9 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'On the website, open Decks and tap "Import".',
               'Paste the Archidekt link or, for Moxfield (which blocks automatic reading), copy the list as text and paste it.',
               'Check the name and visibility (only you, the group or public) and save. The app shows the deck; editing stays on the website.',
+            ],
+            notes: [
+              'A deck imported by link stays tied to its source: "Update from Moxfield/Archidekt" brings the changes from there. If you change the list here (cards, quantities, printings or sections, pasting a list or going back to a version), ArcanaKin warns you first and unlinks the deck, so syncing does not undo your changes. Marking proxies does not unlink.',
             ],
           },
           {
