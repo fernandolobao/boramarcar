@@ -563,7 +563,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   if (isCreature && (power ?? 0) > 0) damage.push('combat');
   if (
     tag('burn') ||
-    /deals? (\d+|x|that much) damage to (any target|each opponent|target (player|opponent))/.test(
+    /deals? (\d+|x|that much) damage to (any target|each opponent|each player|target (player|opponent))/.test(
+      text,
+    ) ||
+    // "Dano igual ao poder… a qualquer alvo" (Fling, Terror of the Peaks).
+    /deals? damage equal to [^.]* to (any target|each opponent|each player|target (player|opponent))/.test(
       text,
     )
   )
@@ -601,6 +605,27 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     tag('protects-creature') ||
     tag('protects-permanent') ||
     /(gains?|ha(s|ve)) (hexproof|indestructible|shroud|protection)/.test(text) ||
+    // O efeito pode vir depois de outros ("has haste and shroud": Lightning Greaves).
+    /(equipped|enchanted) creature (gets [^.]*and )?(gains?|ha(s|ve))\b[^.]*\b(hexproof|indestructible|shroud|protection from)\b/.test(
+      text,
+    ) ||
+    /(target creature you control|creatures you control|target permanent you control|permanents you control)[^.]*\b(gains?|ha(s|ve))\b[^.]*\b(hexproof|indestructible|shroud|protection from)\b/.test(
+      text,
+    ) ||
+    // Piscar: exilar algo seu e devolver (Ephemerate, Cloudshift, Ghostly Flicker).
+    /exile [^.]*target [^.]*you (control|own)[^.]*(,|\.) (then )?return (it|that card|them|those cards|the exiled cards?)\b/.test(
+      text,
+    ) ||
+    // Sair de fase (Clever Concealment), voltar quando morre (Feign Death), undying/persist dado.
+    /\bphases? out\b/.test(text) ||
+    /(when|whenever) (that|this|enchanted|equipped|target) creature dies[^.]*return (it|that card) to the battlefield|when this creature dies, return it to the battlefield/.test(
+      text,
+    ) ||
+    /gains? (undying|persist)\b/.test(text) ||
+    has(keywords, 'Umbra armor') ||
+    has(keywords, 'Totem armor') ||
+    // Redirecionar (Spellskite).
+    /change the target of target spell or ability to/.test(text) ||
     /choose new targets for target spell/.test(text) ||
     /your opponents can't cast spells[^.]*during your turn|during your turn, your opponents can't/.test(
       text,
@@ -714,6 +739,19 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /return enchanted creature card to the battlefield|(dies|put into exile), return (that card|it) to the battlefield/.test(
         text,
       ) ||
+      // Conjurar do cemitério dado por outra carta (Underworld Breach, Snapcaster), pôr no topo do
+      // grimório (Mystic Sanctuary, Academy Ruins), buscar no "grimório e/ou cemitério" (Finale of
+      // Devastation) e todos os cemitérios (Living Death).
+      /(cards? in your graveyard (has|have|gains?) (escape|flashback|retrace|jump-start))|(target [^.]*card in your graveyard gains (flashback|escape))/.test(
+        text,
+      ) ||
+      /\b(put|return) [^.]*\bcards? from (your|a|all|target player's) graveyards? (onto the battlefield|on top of|into|to)/.test(
+        text,
+      ) ||
+      /search your (library and\/or graveyard|graveyard and\/or library)/.test(text) ||
+      /exiles? all creature cards from (all|their) graveyards[^.]*\. [^.]*onto the battlefield/.test(
+        text,
+      ) ||
       // "… card com mana value 3 … from your graveyard" (Sun Titan) e "escolha cartas no seu
       // cemitério … devolva" (Victimize).
       /return [^.]*\bcards?\b[^.]* from your graveyard/.test(text) ||
@@ -729,7 +767,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // Saída de sacrifício pela tag ou pelo texto ("Sacrifice a creature: …").
     sacOutlet:
       tag('sacrifice-outlet') ||
-      /sacrifice (a|another) (creature|artifact|permanent|token)[^:.]*:/.test(text),
+      /sacrifice (a|an|another|one|two|three|x|any number of) (other )?[a-z ,]*?(creature|artifact|permanent|token)s?[^:.]*:/.test(
+        text,
+      ),
     selfMill: tag('self-mill') || /\bmill (a|one|two|three|four|five|x|\d+) cards?\b/.test(text),
     lock,
     tutor,

@@ -126,6 +126,8 @@ type Signal = {
   label: string;
   truth: (t: Truth) => boolean;
   text: (f: CardFeatures, c: Card) => boolean;
+  /** Só as cartas que contam para este sinal. */
+  only?: (c: Card) => boolean;
 };
 const SIGNALS: Signal[] = [
   {
@@ -177,7 +179,9 @@ const SIGNALS: Signal[] = [
     key: 'tutor',
     label: 'tutor',
     truth: (t) => t.roles.includes('tutor') && !t.roles.includes('ramp'),
+    // Fetchlands são terreno (a busca de terreno é ramp no modelo).
     text: (f) => f.tutor,
+    only: nonLand,
   },
   {
     key: 'recursao',
@@ -189,7 +193,8 @@ const SIGNALS: Signal[] = [
     key: 'protecao',
     label: 'proteção',
     truth: (t) => t.tags.includes('protects-creature') || t.tags.includes('protects-permanent'),
-    text: (f) => f.protectsEngine,
+    // Contramágica protege o motor no modelo, de propósito; o Tagger não a chama de proteção.
+    text: (f, c) => f.protectsEngine && !/\bcounter target\b/i.test(c.oracleText),
   },
   {
     key: 'vida',
@@ -201,7 +206,8 @@ const SIGNALS: Signal[] = [
     key: 'dano',
     label: 'dano direto (burn)',
     truth: (t) => t.tags.includes('burn'),
-    text: (f) => f.damage.includes('direct') || f.damage.includes('drain'),
+    // Dreno é outro sinal no modelo; o "burn" do Tagger também inclui dano a criaturas (remoção).
+    text: (f) => f.damage.includes('direct'),
   },
   {
     key: 'evasao',
@@ -243,7 +249,7 @@ for (const s of SIGNALS) {
   const wrong: Card[] = [];
   for (const c of cards) {
     const t = truth[c.name];
-    if (!t) continue;
+    if (!t || (s.only && !s.only(c))) continue;
     const f = cardFeatures({ ...c, arcanaTags: null, roles: null });
     const yes = s.truth(t);
     const said = s.text(f, c);

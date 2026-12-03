@@ -875,4 +875,69 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       }).ramp,
     ).toBe(true);
   });
+
+  it('proteção, recursão, dano e saída de sacrifício pelo texto (concordância, 2ª rodada)', () => {
+    const f = (oracleText: string, typeLine = 'Instant', keywords: string[] = []) =>
+      cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText, keywords });
+    // Proteção: Greaves, piscar, sair de fase, voltar quando morre, umbra, redirecionar.
+    expect(
+      f('Equipped creature has haste and shroud.\nEquip {0}', 'Artifact — Equipment')
+        .protectsEngine,
+    ).toBe(true);
+    expect(
+      f(
+        "Exile target creature you control, then return it to the battlefield under its owner's control.",
+      ).protectsEngine,
+    ).toBe(true);
+    expect(f('Target creature you control phases out.').protectsEngine).toBe(true);
+    expect(
+      f(
+        'Until end of turn, target creature gains "When this creature dies, return it to the battlefield tapped under its owner\'s control."',
+      ).protectsEngine,
+    ).toBe(true);
+    expect(
+      f('Enchant creature\nEnchanted creature gets +2/+0 and has trample.', 'Enchantment — Aura', [
+        'Umbra armor',
+      ]).protectsEngine,
+    ).toBe(true);
+    expect(
+      f(
+        '{2}, {T}: Change the target of target spell or ability to this creature.',
+        'Artifact Creature',
+      ).protectsEngine,
+    ).toBe(true);
+    // Recursão: conjurar do cemitério dado, topo do grimório, grimório e/ou cemitério.
+    expect(f('Each nonland card in your graveyard has escape.', 'Enchantment').recursion).toBe(
+      true,
+    );
+    expect(
+      f(
+        'When this creature enters, target instant or sorcery card in your graveyard gains flashback until end of turn.',
+        'Creature',
+      ).recursion,
+    ).toBe(true);
+    expect(
+      f('{2}, {T}: Put target artifact card from your graveyard on top of your library.', 'Land')
+        .recursion,
+    ).toBe(true);
+    expect(
+      f(
+        'Search your library and/or graveyard for a creature card with mana value X or less and put it onto the battlefield.',
+        'Sorcery',
+      ).recursion,
+    ).toBe(true);
+    // Dano direto: "dano igual ao poder a qualquer alvo".
+    expect(
+      f(
+        "As an additional cost to cast this spell, sacrifice a creature.\nFling deals damage equal to the sacrificed creature's power to any target.",
+      ).damage,
+    ).toContain('direct');
+    // Saída: quantidade e plural ("sacrifique duas outras criaturas").
+    expect(
+      f(
+        '{T}, Sacrifice two other creatures: Any number of target players each lose 2 life and sacrifice a creature.',
+        'Creature',
+      ).sacOutlet,
+    ).toBe(true);
+  });
 });
