@@ -199,7 +199,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'modo-mesa',
             question: 'Como uso o modo mesa (contador de vida) durante o jogo?',
             steps: [
-              'No encontro, toque em "Começar uma partida", no destaque do modo mesa no topo (aparece a partir de 2 horas antes do início). Fora desse horário, o botão "Abrir modo mesa" fica em "Registrar partida".',
+              'No encontro, toque em "Começar uma partida", no destaque do modo mesa no topo da página.',
               'Escolha o tipo de jogo (a vida inicial já vem certa: 40 no Commander), marque quem está jogando e, se quiser, o deck de cada um. Toque em "Começar".',
               'Deite o celular no meio da mesa: cada um tem uma área do mesmo tamanho, virada para quem está daquele lado (com 3 ou 5 jogadores sobra um canto vazio, como um lugar livre na mesa). Toque para tirar ou somar 1 de vida, segure para 10.',
               'O botão do centro tem dado, moeda, sorteio de quem começa (o menu fecha e a área do sorteado brilha por alguns segundos), desfazer e trocar lugares. O botão de cada jogador abre, virados para ele, "Saiu do jogo" (morreu por outro motivo ou concedeu), o dano de cada comandante pelo nome, veneno e outros marcadores.',
@@ -660,7 +660,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'modo-mesa',
             question: 'How do I use table mode (life counter) during the game?',
             steps: [
-              'In the meetup, tap "Start a game" in the table mode highlight at the top (it shows from 2 hours before the start). Outside that window, the "Open table mode" button is under "Record game".',
+              'In the meetup, tap "Start a game" in the table mode highlight at the top of the page.',
               'Choose the game type (starting life is already right: 40 in Commander), mark who is playing and, optionally, each deck. Tap "Start".',
               'Lay the phone in the middle of the table: everyone gets an area of the same size, facing the person on that side (with 3 or 5 players one corner stays empty, like a free seat). Tap to lose or gain 1 life, hold for 10.',
               'The centre button has a die, a coin, a first-player draw (the menu closes and the chosen player’s area glows for a few seconds), undo and swap seats. Each player’s button opens, facing that player, "Out of the game" (died another way or conceded), damage from each commander by name, poison and other counters.',
