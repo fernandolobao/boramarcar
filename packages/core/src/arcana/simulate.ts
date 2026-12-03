@@ -164,6 +164,11 @@ interface Prepared {
   chapters: Prepared[] | null;
   /** Aventura: a mágica da outra face, com o custo dela (a carta é a criatura). */
   adventure: Prepared | null;
+  /**
+   * Carta que transforma (a face de trás não tem custo: Delver, Esika, Sephiroth): a face de trás,
+   * que o permanente vira depois de dois turnos seus em jogo (a condição real varia; aproximado).
+   */
+  back: Prepared | null;
 }
 
 const WORD_NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
@@ -277,7 +282,31 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     answerOnly: f.answers.length > 0 && f.damage.length === 0 && !f.ramp && !f.draw,
     chapters: type.includes('saga') ? sagaChapters(card, text, identity) : null,
     adventure: null,
+    back: transformBack(card, identity),
   };
+}
+
+/**
+ * Face de trás de uma carta que transforma: tem duas faces, a de trás sem custo e que não é
+ * terreno (MDFC tem custo nas duas faces ou um terreno atrás; aventura é tratada à parte).
+ */
+function transformBack(card: SimCardInput, identity: string[]): Prepared | null {
+  const back = card.faces?.length === 2 ? card.faces[1]! : null;
+  if (!back || back.manaCost || /\b(land|adventure)\b/i.test(back.typeLine)) return null;
+  return prepare(
+    {
+      name: card.name,
+      manaCost: card.faces![0]!.manaCost,
+      cmc: card.cmc,
+      typeLine: back.typeLine,
+      oracleText: back.oracleText,
+      // Poder da face de trás (cache antigo sem ele: herda o da frente).
+      power: /creature/i.test(back.typeLine) ? (back.power ?? card.power) : null,
+      toughness: back.toughness ?? card.toughness,
+      faces: null,
+    },
+    identity,
+  );
 }
 
 const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
@@ -785,6 +814,9 @@ function playGame(
       }
     };
 
+    // Cartas que transformam: depois de dois turnos seus em jogo, viram a face de trás (com o
+    // poder e os efeitos dela; o tempo em jogo continua, então ataca normalmente).
+    for (const p of battlefield) if (p.card.back && turn - p.sinceTurn >= 2) p.card = p.card.back;
     // Sagas: depois da compra, cada uma avança um capítulo; depois do último, é sacrificada.
     for (const p of [...battlefield]) {
       const chapters = p.card.chapters;

@@ -935,6 +935,41 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(giant(true)).engineTurn!).toBeLessThan(run(giant(false)).engineTurn!);
   });
 
+  it('carta que transforma vira a face de trás em jogo; MDFC (custo atrás) não', () => {
+    const delver = (backCost: string | null): SimCardInput => ({
+      name: 'Delver // Aberration',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Legendary Creature — Human Wizard // Legendary Creature — Human Insect',
+      oracleText: 'At the beginning of your upkeep, transform this creature.\n//\nFlying',
+      power: '1',
+      toughness: '1',
+      keywords: [],
+      faces: [
+        {
+          name: 'Delver',
+          manaCost: '{G}',
+          typeLine: 'Legendary Creature — Human Wizard',
+          oracleText: 'At the beginning of your upkeep, transform this creature.',
+          power: '1',
+          toughness: '1',
+        },
+        {
+          name: 'Aberration',
+          manaCost: backCost,
+          typeLine: 'Legendary Creature — Human Insect',
+          oracleText: 'Flying',
+          power: '5',
+          toughness: '2',
+        },
+      ],
+    });
+    const run = (c: SimCardInput) =>
+      simulateGoldfish({ commanders: [c], library: repeat(forest, 99), engine: [c.name] }, OPTIONS);
+    // Transforma (face de trás sem custo): bate 5 em vez de 1.
+    expect(run(delver(null)).peakDamage).toBeGreaterThan(run(delver('{3}{G}')).peakDamage);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
