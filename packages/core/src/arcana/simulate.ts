@@ -609,7 +609,11 @@ function playGame(
       -1,
     );
     // Com quem paga por mágica em jogo (Guttersnipe), o plano é conjurar instantâneas e feitiços.
-    if (battlefield.some((p) => p.card.f.spellDrain > 0 || p.card.f.spellPump > 0))
+    if (
+      battlefield.some(
+        (p) => p.card.f.spellDrain > 0 || p.card.f.spellPump > 0 || p.card.f.spellPumpSelf > 0,
+      )
+    )
       castGroup((c) => !c.isPermanent, 1);
     // Sem oponentes, o resto das permanentes também entra (artefatos, encantamentos…).
     castGroup((c) => !c.answerOnly && c.isPermanent, -1);
@@ -702,6 +706,7 @@ function playGame(
       .reduce((n, p) => n + p.card.f.attachBonus, 0);
     const canAttack = (p: Permanent) =>
       p.card.isCreature && (p.sinceTurn < turn || p.card.haste || anyHaste);
+    const equippedDoubleStrike = battlefield.some((p) => p.card.f.equippedDoubleStrike);
     const carrier = attach
       ? (battlefield.find((p) => p.commander && canAttack(p)) ??
         battlefield
@@ -711,10 +716,17 @@ function playGame(
     for (const p of battlefield) {
       if (!p.card.isCreature) continue;
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
-      const base = (p.card.f.power ?? 0) + (p.counters ?? 0) + (p === carrier ? attach : 0);
+      // Bônus próprios: por mágica do turno (prowess) e ao atacar (Ruby).
+      const base =
+        (p.card.f.power ?? 0) +
+        (p.counters ?? 0) +
+        (p === carrier ? attach : 0) +
+        p.card.f.spellPumpSelf * spellCasts +
+        p.card.f.attackPump;
       if (base <= 0 && overrun === 0 && anthems === 0) continue;
       const power = Math.max(0, base + anthems + anthemCreatures - sizeOf(p) + overrun);
-      const hits = (p.card.f.doubleStrike ? 2 : 1) * extraCombat;
+      const hits =
+        (p.card.f.doubleStrike || (p === carrier && equippedDoubleStrike) ? 2 : 1) * extraCombat;
       const dealt = power * hits * amplify;
       const lifeEquivalent = p.card.infect || poisonTeam ? dealt * POISON_PER_LIFE : dealt;
       turnDamage += lifeEquivalent;

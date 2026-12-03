@@ -480,4 +480,59 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
         .attachBonus,
     ).toBe(3);
   });
+
+  it('bônus por mágica e ao atacar, golpe duplo de equipamento, Sram e recursão (texto real)', () => {
+    const f = (oracleText: string, extra: Partial<Parameters<typeof cardFeatures>[0]> = {}) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine: 'Legendary Creature', oracleText, ...extra });
+    // Prowess (palavra-chave) e "~ gets +N" por mágica; "+X/+0" vale uns 2.
+    expect(f('Prowess', { keywords: ['Prowess'] }).spellPumpSelf).toBe(1);
+    expect(
+      f(
+        'Magecraft — Whenever you cast or copy an instant or sorcery spell, Veyran gets +1/+1 until end of turn.',
+      ).spellPumpSelf,
+    ).toBe(1);
+    expect(
+      f(
+        'Whenever you cast a noncreature spell, Shantotto gets +X/+0 until end of turn, where X is the amount of mana spent to cast that spell.',
+      ).spellPumpSelf,
+    ).toBe(2);
+    // Alvo qualquer não é a própria criatura (Livaan).
+    expect(
+      f(
+        "Whenever you cast a noncreature spell, target creature gets +X/+0 until end of turn, where X is that spell's mana value.",
+      ).spellPumpSelf,
+    ).toBe(0);
+    // "Outras criaturas têm prowess" é bônus no time (Bria).
+    expect(f('Prowess\nOther creatures you control have prowess.').spellPump).toBe(1);
+    // Ao atacar, a própria criatura cresce (Ruby).
+    expect(
+      f(
+        'Whenever Ruby attacks while you control a creature with power 4 or greater, Ruby gets +2/+2 until end of turn.',
+      ).attackPump,
+    ).toBe(2);
+    // Golpe duplo para a criatura equipada ou encantada (Halvar, Reyav).
+    expect(
+      f('Creatures you control that are enchanted or equipped have double strike.')
+        .equippedDoubleStrike,
+    ).toBe(true);
+    expect(
+      f(
+        "Whenever a creature you control that's enchanted or equipped attacks, that creature gains double strike until end of turn.",
+      ).equippedDoubleStrike,
+    ).toBe(true);
+    // Compra ao conjurar Aura/Equipamento (Sram); voltar quando morre (Athreos, Meren).
+    expect(f('Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.').draw).toBe(
+      true,
+    );
+    expect(
+      f(
+        'Whenever another creature you own dies, return it to your hand unless target opponent pays 3 life.',
+      ).recursion,
+    ).toBe(true);
+    expect(
+      f(
+        "At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield.",
+      ).recursion,
+    ).toBe(true);
+  });
 });

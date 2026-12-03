@@ -539,6 +539,55 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(balmor, repeat(spark, 40)).peakDamage).toBeGreaterThan(run(balmor).peakDamage);
   });
 
+  it('prowess e mágicas baratas, bônus ao atacar e golpe duplo de equipamento', () => {
+    const run = (c: SimCardInput, extra: SimCardInput[] = []) =>
+      simulateGoldfish(
+        {
+          commanders: [c],
+          library: [...extra, ...repeat(forest, 99 - extra.length)],
+          engine: [c.name],
+        },
+        OPTIONS,
+      );
+    const spark: SimCardInput = {
+      name: 'Spark',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Sorcery',
+      oracleText: 'Scry 1.',
+    };
+    // Prowess: a cada mágica do turno, +1 na própria criatura.
+    const monk = creature('Monk Commander', '{G}', 1, { keywords: ['Prowess'] });
+    expect(run(monk, repeat(spark, 40)).peakDamage).toBeGreaterThan(run(monk).peakDamage);
+    // Ao atacar, +2/+2 (Ruby).
+    const ruby = creature('Ruby Commander', '{G}', 1, {
+      oracleText: 'Whenever this creature attacks, it gets +2/+2 until end of turn.',
+    });
+    // (Um 1/1 sozinho nem vence no limite de turnos: compara o dano por turno.)
+    expect(run(ruby).damagePerTurn).toBeGreaterThan(
+      run(creature('Plain Commander', '{G}', 1)).damagePerTurn,
+    );
+    // Golpe duplo para a criatura equipada: o equipamento rende o dobro.
+    const sword: SimCardInput = {
+      name: 'Sword',
+      manaCost: '{2}',
+      cmc: 2,
+      typeLine: 'Artifact — Equipment',
+      oracleText: 'Equipped creature gets +3/+3.\nEquip {2}',
+    };
+    const halvar: SimCardInput = {
+      name: 'Halvar',
+      manaCost: '{2}',
+      cmc: 2,
+      typeLine: 'Enchantment',
+      oracleText: 'Creatures you control that are enchanted or equipped have double strike.',
+    };
+    const bear = creature('Bear Commander', '{G}', 2);
+    expect(run(bear, [...repeat(sword, 10), ...repeat(halvar, 10)]).goldTurn!).toBeLessThan(
+      run(bear, [...repeat(sword, 10), ...repeat(spark, 10)]).goldTurn!,
+    );
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
