@@ -68,6 +68,11 @@ export interface CardFeatures {
    */
   creatureMana: 'creatures' | 'tokens' | null;
   /**
+   * Artefatos que não dão mana viram fonte (Urza, Lord High Artificer: "tap an untapped artifact
+   * you control: add {U}"). Cor da mana gerada.
+   */
+  artifactMana: string | null;
+  /**
    * Moer o oponente: quantas cartas (`amount`; "metade do grimório" ≈ 40), se em cada oponente
    * (`each`) ou num só, e quando repete (`per`: a cada turno, por terreno que entra, por permanente
    * que entra; `null` = uma vez, ao conjurar).
@@ -810,6 +815,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       : /\bcreatures you control have "?\{t\}: add/.test(text)
         ? 'creatures'
         : null,
+    artifactMana:
+      /\btap an untapped artifact you control: add \{([wubrgc])\}/.exec(text)?.[1]?.toUpperCase() ??
+      null,
     mill: millOf(text),
     millBoost:
       /would mill one or more cards, they mill twice that many|mills? twice that many/.test(text)

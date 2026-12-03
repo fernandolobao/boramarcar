@@ -1119,6 +1119,14 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       f('Tokens you control have "{T}: Add {G}."\nChoose a Background', 'Legendary Creature')
         .creatureMana,
     ).toBe('tokens');
+    // Urza (texto real): artefatos que não dão mana viram fonte de {U}.
+    expect(
+      f(
+        'When Urza, Lord High Artificer enters, create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."\nTap an untapped artifact you control: Add {U}.\n{5}: Shuffle your library, then exile the top card. Until end of turn, you may play that card without paying its mana cost.',
+        'Legendary Creature — Human Artificer',
+      ).artifactMana,
+    ).toBe('U');
+    expect(f('{T}: Add {C}{C}.', 'Artifact').artifactMana).toBeNull();
   });
 
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {

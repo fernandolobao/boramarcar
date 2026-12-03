@@ -894,6 +894,34 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
   });
 
+  it('Urza: artefatos que não dão mana viram fonte de {U} e o motor sai antes', () => {
+    const urza = (text: string): SimCardInput =>
+      creature('Urza', '{2}{U}', 1, {
+        typeLine: 'Legendary Creature — Human Artificer',
+        oracleText: text,
+      });
+    const bauble: SimCardInput = {
+      name: 'Bauble',
+      manaCost: '{0}',
+      cmc: 0,
+      typeLine: 'Artifact',
+      oracleText: '',
+    };
+    const big = creature('Big', '{8}{U}', 9);
+    const run = (u: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [u],
+          library: [...repeat(bauble, 30), ...repeat(big, 10), ...repeat(island, 59)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    expect(run(urza('Tap an untapped artifact you control: Add {U}.')).engineTurn!).toBeLessThan(
+      run(urza('')).engineTurn ?? Infinity,
+    );
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
