@@ -219,8 +219,12 @@ const SIGNALS: Signal[] = [
     key: 'dano',
     label: 'dano direto (burn)',
     truth: (t) => t.tags.includes('burn'),
-    // Dreno é outro sinal no modelo; o "burn" do Tagger também inclui dano a criaturas (remoção).
-    text: (f) => f.damage.includes('direct'),
+    // Dreno é outro sinal no modelo; o "burn" do Tagger também inclui dano a criaturas, que o
+    // modelo conta como remoção (de uma ou de todas).
+    text: (f, c) =>
+      f.damage.includes('direct') ||
+      ((f.answers.includes('creature') || f.answers.includes('wide')) &&
+        /damage/i.test(c.oracleText)),
   },
   {
     key: 'evasao',
