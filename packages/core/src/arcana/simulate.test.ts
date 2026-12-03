@@ -657,6 +657,17 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(bear.peakDamage).toBe(3);
   });
 
+  it('tomar o controle de uma criatura a cada combate soma um atacante', () => {
+    const edea = creature('Edea Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of combat on your turn, gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.',
+    });
+    const plain = creature('Plain Commander', '{G}', 1);
+    const run = (c: SimCardInput) =>
+      simulateGoldfish({ commanders: [c], library: repeat(forest, 99), engine: [c.name] }, OPTIONS);
+    expect(run(edea).damagePerTurn).toBeGreaterThanOrEqual(run(plain).damagePerTurn + 2);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

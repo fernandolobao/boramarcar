@@ -775,6 +775,12 @@ function playGame(
       attackers += 1;
     }
     if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
+    // Edea, Loki: a cada combate, uma criatura do oponente ataca do nosso lado (poder 3 em média).
+    const stolen = battlefield.filter((p) => p.card.f.stealAttacker && p.sinceTurn < turn).length;
+    if (stolen) {
+      turnDamage += 3 * stolen * extraCombat * amplify;
+      attackers += stolen;
+    }
     // Xenagos: a cada combate, a maior criatura ganha +X/+X igual ao próprio poder.
     if (battlefield.some((p) => p.card.f.combatDouble))
       turnDamage += biggest * extraCombat * amplify;
