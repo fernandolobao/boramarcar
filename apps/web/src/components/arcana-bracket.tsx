@@ -254,6 +254,130 @@ function EngineEditor({
 }
 
 /**
+ * "Discorda de alguma nota?": eixo, se deveria ser mais alta ou mais baixa e um porquê opcional.
+ * Vai para quem administra (feedback do tipo `arcana`), com a nota vista e o motor.
+ */
+function ArcanaFeedback({
+  deckId,
+  axes,
+  engine,
+}: {
+  deckId: string;
+  axes: { axis: Axis; score: number }[];
+  engine: string[];
+}) {
+  const t = useTranslations('decks.arcana');
+  const id = useId();
+  const { run, error, pending } = useApiAction();
+  const [open, setOpen] = useState(false);
+  const [axis, setAxis] = useState<Axis>(axes[0]?.axis ?? 'speed');
+  const [direction, setDirection] = useState<'higher' | 'lower'>('higher');
+  const [comment, setComment] = useState('');
+  const [sent, setSent] = useState<Axis | null>(null);
+  const score = axes.find((a) => a.axis === axis)?.score ?? 1;
+  return (
+    <section className="space-y-2" aria-labelledby={`${id}-title`}>
+      <h3 id={`${id}-title`} className="section-title mb-0">
+        {t('feedbackTitle')}
+      </h3>
+      <p className="muted text-sm">{t('feedbackHint')}</p>
+      <p role="status" className="text-sm">
+        {sent ? t('feedbackSent', { axis: t(`axes.${sent}.name`) }) : ''}
+      </p>
+      <button
+        type="button"
+        className="btn-secondary"
+        aria-expanded={open}
+        aria-controls={`${id}-form`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Icon name="feedback" />
+        {t('feedbackOpen')}
+      </button>
+      {open && (
+        <form
+          id={`${id}-form`}
+          className="space-y-3 rounded-xl border border-line p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(
+              () =>
+                api(`/api/v1/decks/${deckId}/arcana/feedback`, {
+                  method: 'POST',
+                  body: { axis, direction, score, engine, comment: comment.trim() || null },
+                }),
+              () => {
+                setSent(axis);
+                setComment('');
+                setOpen(false);
+              },
+            );
+          }}
+        >
+          <div className="space-y-1">
+            <label htmlFor={`${id}-axis`} className="block text-sm font-medium">
+              {t('feedbackAxis')}
+            </label>
+            <select
+              id={`${id}-axis`}
+              className="select"
+              value={axis}
+              onChange={(e) => setAxis(e.target.value as Axis)}
+            >
+              {axes.map((a) => (
+                <option key={a.axis} value={a.axis}>
+                  {t(`axes.${a.axis}.name`)} ({t('scoreOf', { score: a.score })})
+                </option>
+              ))}
+            </select>
+          </div>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium">{t('feedbackDirection')}</legend>
+            {(['higher', 'lower'] as const).map((d) => (
+              <label key={d} className="flex min-h-6 items-center gap-2">
+                <input
+                  type="radio"
+                  name={`${id}-direction`}
+                  value={d}
+                  checked={direction === d}
+                  onChange={() => setDirection(d)}
+                />
+                {t(d === 'higher' ? 'feedbackHigher' : 'feedbackLower')}
+              </label>
+            ))}
+          </fieldset>
+          <div className="space-y-1">
+            <label htmlFor={`${id}-comment`} className="block text-sm font-medium">
+              {t('feedbackComment')}
+            </label>
+            <textarea
+              id={`${id}-comment`}
+              className="input min-h-20"
+              maxLength={1000}
+              aria-describedby={`${id}-comment-hint`}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+            <p id={`${id}-comment-hint`} className="muted text-sm">
+              {t('feedbackCommentHint')}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary" disabled={pending}>
+              {t('feedbackSend')}
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => setOpen(false)}>
+              {t('cancel')}
+            </button>
+          </div>
+          <FormError message={error} />
+        </form>
+      )}
+    </section>
+  );
+}
+
+/**
  * Bracket Arcana (atrás da flag `arcana-bracket`): seis notas de 1 a 10, o hexágono, o porquê de
  * cada nota (indicadores e cartas) e o motor do deck, com "ajustar" para o dono. Carrega quando a
  * aba é aberta (pode consultar o Scryfall Tagger na primeira vez).
@@ -435,6 +559,12 @@ export function ArcanaBracket({ deckId }: { deckId: string }) {
           ))}
         </ul>
       </section>
+
+      <ArcanaFeedback
+        deckId={deckId}
+        axes={result.axes.map((a) => ({ axis: a.axis, score: a.score }))}
+        engine={engine.cards}
+      />
     </div>
   );
 }

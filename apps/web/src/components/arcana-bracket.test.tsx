@@ -128,4 +128,40 @@ describe('Bracket Arcana (aba)', () => {
       expect(typeof label(messagesEn as typeof messages, key), `en: ${key}`).toBe('string');
     }
   });
+
+  it('"discorda de alguma nota?": escolhe o eixo e o sentido, envia e confirma, sem violações', async () => {
+    api.mockResolvedValueOnce(view(false)).mockResolvedValueOnce({ feedback: { id: 'f1' } });
+    const { container } = renderTab();
+    const open = await screen.findByRole('button', { name: 'Discordo de uma nota' });
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(open);
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(await violations(container)).toEqual([]);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Nota' }), {
+      target: { value: 'power' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Mais baixa' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Por quê? (opcional)' }), {
+      target: { value: 'Só ataca com o comandante.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    const power = view(false).arcana.result.axes.find((a) => a.axis === 'power')!.score;
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith('/api/v1/decks/d1/arcana/feedback', {
+        method: 'POST',
+        body: {
+          axis: 'power',
+          direction: 'lower',
+          score: power,
+          engine: view(false).arcana.result.engine.cards,
+          comment: 'Só ataca com o comandante.',
+        },
+      }),
+    );
+    expect(
+      (
+        await screen.findByText('Obrigado! Recebemos a sua opinião sobre a nota de Força.')
+      ).getAttribute('role'),
+    ).toBe('status');
+  });
 });

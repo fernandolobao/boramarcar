@@ -6,7 +6,8 @@ import { feedback, user } from '../schema';
 /**
  * Feedback do beta (8.4). Guardado para o dono do projeto ler e responder; some com a conta.
  */
-export const FEEDBACK_KINDS = ['problem', 'idea', 'other'] as const;
+/** `arcana`: discordância de uma nota do Bracket Arcana (vem da aba, não do formulário). */
+export const FEEDBACK_KINDS = ['problem', 'idea', 'other', 'arcana'] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export const FEEDBACK_PLATFORMS = ['web', 'ios', 'android'] as const;
 export type FeedbackPlatform = (typeof FEEDBACK_PLATFORMS)[number];

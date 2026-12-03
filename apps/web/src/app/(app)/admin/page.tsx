@@ -383,7 +383,7 @@ export default async function AdminPage({
                     {recent.map((f) => (
                       <li key={f.id} className="space-y-1 py-3">
                         <p className="text-sm font-semibold">
-                          {tf(`kinds.${f.kind as 'problem' | 'idea' | 'other'}`)}
+                          {tf(`kinds.${f.kind as 'problem' | 'idea' | 'other' | 'arcana'}`)}
                           {f.page && <span className="muted font-normal"> · {f.page}</span>}
                         </p>
                         <p className="whitespace-pre-line">{f.message}</p>

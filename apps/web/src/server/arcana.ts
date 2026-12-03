@@ -2,7 +2,9 @@ import 'server-only';
 import { deckFormatProfile, DomainError, type FetchLike } from '@boramarcar/core';
 import { runAfterResponse } from './background';
 import { scoreArcana, type ArcanaResult, type SimCardInput } from '@boramarcar/core/arcana';
-import { getDeckArcanaData, type Database } from '@boramarcar/db';
+import { createFeedback, getDeckArcanaData, type Database } from '@boramarcar/db';
+import ptBR from '../../messages/pt-BR.json';
+import { emailFeedback } from './feedback-email';
 import { ensureArcanaTags, ensureCardDetails } from './deck-analysis';
 import { canSeeArcana } from './features';
 
@@ -18,6 +20,67 @@ export interface ArcanaView {
 /** Só quem tem a flag `arcana-bracket` (por e-mail) vê o Bracket Arcana; a API confere também. */
 export async function requireArcana(user: { email: string }) {
   if (!(await canSeeArcana(user))) throw new DomainError('not_found', 'Recurso indisponível');
+}
+
+export const ARCANA_AXES_FEEDBACK = [
+  'speed',
+  'power',
+  'interaction',
+  'protection',
+  'resilience',
+  'consistency',
+] as const;
+
+/**
+ * "Discordo desta nota": quem vê o deck (e tem a flag) diz que um eixo deveria ser mais alto ou
+ * mais baixo. Vira um feedback do tipo `arcana` (aba Feedback do /admin e e-mail para quem
+ * administra), com o deck, a nota vista e o motor: cada discordância é um candidato a caso de
+ * calibração (docs/arcana/metodo.md).
+ */
+export async function sendArcanaFeedback(
+  db: Database,
+  user: { id: string; name: string; email: string },
+  input: {
+    deckId: string;
+    viewerIsAdmin?: boolean;
+    axis: (typeof ARCANA_AXES_FEEDBACK)[number];
+    direction: 'higher' | 'lower';
+    score: number;
+    engine: string[];
+    comment?: string | null;
+  },
+) {
+  await requireArcana(user);
+  // Acesso ao deck (quem não pode ver o deck recebe 404, sem os dados).
+  const { deck } = await getDeckArcanaData(db, {
+    deckId: input.deckId,
+    viewerId: user.id,
+    viewerIsAdmin: input.viewerIsAdmin,
+  });
+  const axisName = ptBR.decks.arcana.axes[input.axis].name;
+  const lines = [
+    `Bracket Arcana — deck "${deck.name}"`,
+    `${axisName}: nota ${input.score}/10, deveria ser ${input.direction === 'higher' ? 'mais alta' : 'mais baixa'}.`,
+    input.engine.length ? `Motor: ${input.engine.join(' + ')}` : 'Motor: (nenhum)',
+    ...(input.comment?.trim() ? ['', input.comment.trim()] : []),
+  ];
+  const saved = await createFeedback(db, {
+    userId: user.id,
+    kind: 'arcana',
+    message: lines.join('\n'),
+    page: `/decks/${deck.id}`,
+    platform: 'web',
+  });
+  runAfterResponse(() =>
+    emailFeedback({
+      kind: 'arcana',
+      message: saved.message,
+      page: saved.page,
+      platform: saved.platform,
+      from: { name: user.name, email: user.email },
+    }),
+  );
+  return { id: saved.id };
 }
 
 /**
