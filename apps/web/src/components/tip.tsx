@@ -87,37 +87,40 @@ export function TitleWithTip({
           className="flex items-start gap-3"
         >
           <Icon name="learn" className="mt-0.5 size-5 shrink-0 text-link" aria-hidden="true" />
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
-            <div className="min-w-0 flex-1">
+          {/* Texto com a largura toda; "Entendi" no fim, num rodapé (lê-se antes de dispensar). */}
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <div className="min-w-0">
               <h2 id={labelId} className="text-sm font-semibold">
                 {t('label')}
               </h2>
-              <p className="text-sm">{t(id)}</p>
+              <p className="mt-1 text-sm leading-relaxed">{t(id)}</p>
               <FormError message={error} />
             </div>
-            <button
-              type="button"
-              className="btn-secondary min-h-8 self-start px-3 text-sm"
-              aria-label={t('dismissLabel')}
-              disabled={pending}
-              onClick={() =>
-                saved
-                  ? close()
-                  : void run(
-                      () =>
-                        api('/api/v1/me/onboarding', {
-                          method: 'POST',
-                          body: { flag: `tip-${id}` },
-                        }),
-                      () => {
-                        setSaved(true);
-                        close();
-                      },
-                    )
-              }
-            >
-              {t('dismiss')}
-            </button>
+            <div className="flex justify-end border-t border-line pt-3">
+              <button
+                type="button"
+                className="btn-secondary min-h-8 px-3 text-sm"
+                aria-label={t('dismissLabel')}
+                disabled={pending}
+                onClick={() =>
+                  saved
+                    ? close()
+                    : void run(
+                        () =>
+                          api('/api/v1/me/onboarding', {
+                            method: 'POST',
+                            body: { flag: `tip-${id}` },
+                          }),
+                        () => {
+                          setSaved(true);
+                          close();
+                        },
+                      )
+                }
+              >
+                {t('dismiss')}
+              </button>
+            </div>
           </div>
         </section>
       </HelpPopover>
