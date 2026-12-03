@@ -894,6 +894,25 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
   });
 
+  it('peça de combo usada no cemitério conta na mão (não precisa ser conjurada)', () => {
+    const ooze = creature('Ooze', '{2}{G}', 2);
+    // Caro demais para conjurar até o limite: só serve no cemitério.
+    const druid = creature('Druid', '{20}{G}', 0);
+    const run = (graveyardPieces: string[]) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(ooze, 12), ...repeat(druid, 12), ...repeat(forest, 75)],
+          engine: [],
+          engineSets: [['Ooze', 'Druid']],
+          graveyardPieces,
+        },
+        OPTIONS,
+      );
+    expect(run([]).engineTurn).toBeNull();
+    expect(run(['Druid']).engineTurn).not.toBeNull();
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
