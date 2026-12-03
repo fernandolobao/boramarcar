@@ -73,7 +73,7 @@ export interface ArcanaResult {
  * Consistência).
  */
 export const ARCANA_CUTS: Record<ArcanaAxis, readonly number[]> = {
-  speed: [0.04, 0.08, 0.13, 0.2, 0.28, 0.38, 0.47, 0.55, 0.65],
+  speed: [0.06, 0.12, 0.18, 0.24, 0.3, 0.37, 0.46, 0.53, 0.68],
   power: [0.2, 0.3, 0.4, 0.5, 0.6, 0.68, 0.75, 0.82, 0.9],
   interaction: [0.12, 0.2, 0.28, 0.36, 0.46, 0.56, 0.66, 0.76, 0.86],
   protection: [0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.82],
@@ -106,6 +106,9 @@ interface Analyzed {
 
 const EXPLICIT_WIN = /win the game|lose the game|infinite (damage|lifeloss)/i;
 
+/** Tutores a partir dos quais um combo de 3+ peças vira o motor (o deck consegue achá-las). */
+export const COMBO_TUTORS = 4;
+
 /** Combos decisivos, do de menos peças ao de mais (no empate, o que vence explicitamente). */
 export const decisiveCombos = (combos: readonly ComboInfo[] | undefined) =>
   (combos ?? [])
@@ -122,8 +125,13 @@ export function detectEngine(input: ArcanaDeckInput, cards: readonly Analyzed[])
   if (input.engineOverride?.length)
     return { cards: [...input.engineOverride], source: 'owner', mode: 'all', combos: [] };
 
+  // Combo só vira motor quando o deck é de combo: um combo decisivo de 2 cartas, ou tutores para
+  // achar as peças. Um combo de 3 cartas que "aparece" num deck de criaturas é rota extra (conta
+  // em Força e Resiliência), não o plano.
   const winning = decisiveCombos(input.combos);
-  if (winning.length)
+  const tutors = cards.filter((c) => c.f.tutor).length;
+  const comboDeck = winning.some((c) => c.cards.length <= 2) || tutors >= COMBO_TUTORS;
+  if (winning.length && comboDeck)
     return { cards: [...winning[0]!.cards], source: 'combo', mode: 'all', combos: winning };
 
   const commanderNames = input.commanders.map((c) => c.name);
@@ -203,12 +211,16 @@ export function scoreArcana(
   const winCombos = decisiveCombos(input.combos);
 
   // Velocidade. A simulação não vê tudo do cEDH (rituais, mana grátis, habilidades de mana do
-  // comandante): a densidade de mana rápida (custo 0 ou 1) completa.
-  const fastMana = nonLand.filter((c) => {
+  // comandante): a densidade de ramp e mana extra (pesada pelo custo) completa.
+  // Ramp e mana extra (pedras, elfos, rituais, buscar terreno), pesados pelo custo: quanto mais
+  // barato, mais adianta (custo 0–1 vale 1; 2 vale 0,6; 3 vale 0,35; mais caro, 0,15).
+  const accel = nonLand.filter((c) => {
     const text = (c.card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
-    const makesMana = /\badd \{|\badd (one|two|three) mana/.test(text);
-    return makesMana && c.card.cmc <= 1;
+    return c.f.ramp || /\badd \{|\badd (one|two|three) mana/.test(text);
   });
+  const accelWeight = (cmc: number) => (cmc <= 1 ? 1 : cmc <= 2 ? 0.6 : cmc <= 3 ? 0.35 : 0.15);
+  const accelScore = accel.reduce((n, c) => n + accelWeight(c.card.cmc), 0);
+  const cheapAccel = accel.filter((c) => c.card.cmc <= 2);
   const commanderEngine = engine.source === 'commander';
   const speed = axis('speed', [
     {
@@ -226,11 +238,11 @@ export function scoreArcana(
       weight: commanderEngine ? 0.6 : 0.45,
     },
     {
-      key: 'fastMana',
-      value: fastMana.length,
-      score: ratio(fastMana.length, 16),
+      key: 'ramp',
+      value: accel.length,
+      score: ratio(accelScore, 14),
       weight: 0.3,
-      cards: names(fastMana),
+      cards: names(accel),
     },
   ]);
 
@@ -375,7 +387,7 @@ export function scoreArcana(
   const lands = input.library.filter((c) =>
     c.typeLine.toLowerCase().split('//')[0]!.includes('land'),
   ).length;
-  const sources = Math.min(input.library.length, lands + fastMana.length);
+  const sources = Math.min(input.library.length, lands + cheapAccel.length);
   const size = input.library.length;
   const goodHand = size >= 7 ? atLeast(size, sources, 7, 2) - atLeast(size, sources, 7, 6) : 0;
   const consistency = axis('consistency', [

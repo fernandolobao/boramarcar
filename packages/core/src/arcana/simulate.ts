@@ -236,6 +236,8 @@ interface Permanent {
   card: Prepared;
   sinceTurn: number;
   commander: boolean;
+  /** Marcadores +1/+1 acumulados (decks de marcadores crescem a cada turno). */
+  counters?: number;
 }
 
 interface GameOutcome {
@@ -427,6 +429,24 @@ function playGame(
     // Motor pronto?
     if (engineTurn === null && sets.length && missingEngine().length === 0) engineTurn = turn;
 
+    // Marcadores +1/+1: cada fonte põe de novo a cada turno (em cada criatura ou na maior);
+    // quem aumenta os marcadores (Hardened Scales, High Score…) dobra.
+    const boost = battlefield.some((p) => p.card.f.counterBoost) ? 2 : 1;
+    const creatures = battlefield.filter((p) => p.card.isCreature);
+    for (const source of battlefield) {
+      if (source.sinceTurn > turn || !source.card.f.counters || !creatures.length) continue;
+      if (source.card.f.counters === 'each') {
+        for (const c of creatures) c.counters = (c.counters ?? 0) + boost;
+      } else {
+        const biggest = creatures.reduce((a, b) =>
+          (b.card.f.power ?? 0) + (b.counters ?? 0) > (a.card.f.power ?? 0) + (a.counters ?? 0)
+            ? b
+            : a,
+        );
+        biggest.counters = (biggest.counters ?? 0) + boost;
+      }
+    }
+
     // Combate.
     const anthems = battlefield.filter((p) => p.card.f.anthem && !p.card.isCreature).length;
     const anthemCreatures = battlefield.filter((p) => p.card.f.anthem && p.card.isCreature).length;
@@ -441,7 +461,7 @@ function playGame(
     for (const p of battlefield) {
       if (!p.card.isCreature) continue;
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
-      const base = p.card.f.power ?? 0;
+      const base = (p.card.f.power ?? 0) + (p.counters ?? 0);
       if (base <= 0 && overrun === 0 && anthems === 0) continue;
       const power = Math.max(
         0,

@@ -45,6 +45,13 @@ export interface CardFeatures {
   anthem: boolean;
   /** Multiplica ou soma dano (Torbran, Fiery Emancipation). */
   amplifier: boolean;
+  /**
+   * Marcadores +1/+1 que a carta põe de novo a cada turno (ataque, gatilho): em cada criatura
+   * (`each`, ex.: proliferar, "on each creature you control") ou numa só (`one`).
+   */
+  counters: 'each' | 'one' | null;
+  /** Aumenta os marcadores +1/+1 postos (Hardened Scales, High Score…). */
+  counterBoost: boolean;
   /** Protege as peças do plano (dar proteção/indestrutível/hexproof, mudar alvo, anular). */
   protectsEngine: boolean;
   lifeDefense: ArcanaLifeDefense[];
@@ -214,6 +221,17 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /\bdamage[^.]*is doubled\b/.test(text),
     protectsEngine,
     lifeDefense,
+    counters:
+      /\bproliferate\b/.test(text) ||
+      /\+1\/\+1 counters? on (each|all)\b/.test(text) ||
+      /on each (other )?(creature|of those creatures|[a-z]+ you control)/.test(text)
+        ? 'each'
+        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|it|this creature|that creature|equipped|enchanted)/.test(
+              text,
+            ) && /\b(whenever|at the beginning|\{t\}|attacks)\b/.test(text)
+          ? 'one'
+          : null,
+    counterBoost: /\+1\/\+1 counters? would be (put|placed)/.test(text),
     recursion: tag('recursion') || role('recursion'),
     sacOutlet: tag('sacrifice-outlet'),
     selfMill: tag('self-mill'),

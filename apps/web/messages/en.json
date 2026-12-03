@@ -717,7 +717,7 @@
       "indicators": {
         "engineTurn": "Engine ready (simulation median)",
         "goldTurn": "Win without interaction, the goldfish turn (median)",
-        "fastMana": "Fast mana (cost 0 or 1)",
+        "ramp": "Ramp and extra mana (the cheaper, the faster)",
         "burst": "Burst: the most damage in a turn",
         "reach": "Reach: the kind of damage, from easiest to hardest to block",
         "pressure": "Pressure: average damage per turn after the engine",

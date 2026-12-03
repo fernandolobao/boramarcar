@@ -37,7 +37,7 @@ interface ArcanaView {
 type IndicatorKey =
   | 'engineTurn'
   | 'goldTurn'
-  | 'fastMana'
+  | 'ramp'
   | 'burst'
   | 'reach'
   | 'pressure'
@@ -73,7 +73,7 @@ const KIND: Record<string, 'turn' | 'percent' | 'count' | 'damage'> = {
 function Hexagon({ axes, label }: { axes: { name: string; score: number }[]; label: string }) {
   const size = 280;
   const center = size / 2;
-  const radius = 92;
+  const radius = 104;
   const point = (i: number, value: number) => {
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
     const r = (radius * value) / 10;
@@ -83,8 +83,8 @@ function Hexagon({ axes, label }: { axes: { name: string; score: number }[]; lab
   return (
     <svg
       // Margem dos lados para os rótulos (nome e nota) caberem sem corte.
-      viewBox={`-80 0 ${size + 160} ${size}`}
-      className="mx-auto w-full max-w-sm"
+      viewBox={`-56 -6 ${size + 112} ${size + 12}`}
+      className="mx-auto w-full"
       aria-hidden="true"
       data-testid="arcana-hexagon"
     >
@@ -114,7 +114,7 @@ function Hexagon({ axes, label }: { axes: { name: string; score: number }[]; lab
       />
       {axes.map((a, i) => {
         const [x, y] = point(i, a.score);
-        const [lx, ly] = point(i, 12.6);
+        const [lx, ly] = point(i, 11.9);
         return (
           <g key={a.name}>
             <circle cx={x} cy={y} r={4} className="fill-primary stroke-surface" strokeWidth={2}>
@@ -296,7 +296,7 @@ export function ArcanaBracket({ deckId }: { deckId: string }) {
     <div className="space-y-6">
       <p className="muted text-sm">{t('intro')}</p>
 
-      <div className="grid items-center gap-6 md:grid-cols-[minmax(0,18rem)_1fr]">
+      <div className="grid items-center gap-6 md:grid-cols-2">
         <Hexagon
           label={t('hexagonLabel')}
           axes={result.axes.map((a) => ({ name: axisName(a.axis), score: a.score }))}

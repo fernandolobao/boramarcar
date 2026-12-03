@@ -52,6 +52,26 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expectSignals('Torbran, Thane of Red Fell', { amplifier: true });
     expectSignals('Fiery Emancipation', { amplifier: true });
     expectSignals("Rogue's Passage", { grantsEvasion: true });
+    // Marcadores +1/+1 que crescem a cada turno (o plano dos decks de marcadores).
+    expect(
+      cardFeatures({
+        name: 'Heroes in a Half Shell',
+        cmc: 5,
+        typeLine: 'Legendary Creature — Mutant Ninja Turtle',
+        oracleText:
+          'Whenever one or more Mutants, Ninjas, and/or Turtles you control deal combat damage to a player, put a +1/+1 counter on each of those creatures and draw a card.',
+      }).counters,
+    ).toBe('each');
+    expect(
+      cardFeatures({
+        name: 'Hardened Scales',
+        cmc: 1,
+        typeLine: 'Enchantment',
+        oracleText:
+          'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.',
+      }).counterBoost,
+    ).toBe(true);
+    expectSignals('Grizzly Bears', { counters: null, counterBoost: false });
     // Equipamento: dá golpe duplo e atropelar à criatura equipada.
     expectSignals('Embercleave', { grantsEvasion: true, doubleStrike: true });
     // Tags que enganam: a ave do Swan Song é do oponente; Mãe das Runas só dá proteção.

@@ -231,6 +231,32 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(all.engineTurn!).toBeGreaterThanOrEqual(9);
   });
 
+  it('marcadores +1/+1 crescem a cada turno (e dobram com quem aumenta marcadores)', () => {
+    const grower = creature('Counter Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of your end step, put a +1/+1 counter on each creature you control.',
+    });
+    const plain = creature('Plain Commander', '{G}', 1);
+    const scales: SimCardInput = {
+      name: 'Scales',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Enchantment',
+      oracleText:
+        'If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead.',
+    };
+    const run = (c: SimCardInput, extra: SimCardInput[] = []) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...extra, ...repeat(forest, 99 - extra.length)], engine: [] },
+        OPTIONS,
+      );
+    expect(run(plain).peakDamage).toBe(1);
+    // Cresce: o maior golpe passa de 1 e a vitória (dano de comandante) vem antes.
+    expect(run(grower).peakDamage).toBeGreaterThan(5);
+    expect(run(grower).goldTurn!).toBeLessThan(run(plain).goldTurn ?? 99);
+    expect(run(grower, repeat(scales, 30)).goldTurn!).toBeLessThanOrEqual(run(grower).goldTurn!);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
