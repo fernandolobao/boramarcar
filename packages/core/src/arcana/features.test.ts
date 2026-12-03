@@ -940,4 +940,39 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).sacOutlet,
     ).toBe(true);
   });
+
+  it('ramp e evasão pelo texto (concordância, 3ª rodada)', () => {
+    const f = (oracleText: string, typeLine = 'Sorcery') =>
+      cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
+    expect(f('You may play an additional land this turn.\nDraw a card.').ramp).toBe(true);
+    expect(
+      f('Whenever an Island is tapped for mana, its controller adds an additional {U}.', 'Instant')
+        .ramp,
+    ).toBe(true);
+    expect(
+      f('You may put a land card from your hand onto the battlefield.', 'Enchantment').ramp,
+    ).toBe(true);
+    expect(f('Return all land cards from your graveyard to the battlefield tapped.').ramp).toBe(
+      true,
+    );
+    expect(
+      f(
+        '{T}: Add an amount of {G} equal to the greatest power among creatures you control.',
+        'Creature',
+      ).ramp,
+    ).toBe(true);
+    // Fichas voadoras e "não podem bloquear criaturas com…".
+    expect(
+      f(
+        'At the beginning of your upkeep, you lose 1 life and create a 1/1 black Faerie Rogue creature token with flying.',
+        'Enchantment',
+      ).grantsEvasion,
+    ).toBe(true);
+    expect(
+      f(
+        "Creatures your opponents control can't block creatures with power equal to or less than this creature's power.",
+        'Creature',
+      ).tapsBlockers,
+    ).toBe(true);
+  });
 });

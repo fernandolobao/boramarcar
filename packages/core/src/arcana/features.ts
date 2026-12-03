@@ -594,6 +594,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
         text,
       )) ||
+    // Fichas voadoras (Bitterblossom, Talrand, Shark Typhoon): dano que passa por cima.
+    /create [^.]*creature tokens? with flying/.test(text) ||
     // Criatura que dá evasão ao time inteiro (Surrak, Nylea: "other creatures you control have
     // trample").
     /(other )?creatures you control (have|gain) [^.]*\b(flying|trample|menace)\b|(other )?creatures you control can't be blocked/.test(
@@ -676,7 +678,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /\btap (up to )?(two|three|four|five|x|\d+) target creatures/.test(text) ||
       /creatures (your opponents control|defending player controls|target player controls) (can't block|don't untap)/.test(
         text,
-      ),
+      ) ||
+      // "Não podem bloquear criaturas com poder menor que…" (Champion of Lambholt).
+      /creatures your opponents control can't block creatures with/.test(text),
     dynamicPower: dynamicPowerOf(text, front),
     deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
       text,
@@ -992,8 +996,24 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /search your library for [^.]*(land|forest|island|swamp|mountain|plains)[^.]*cards?[^.]*onto the battlefield/.test(
         text,
       ) ||
-      // Aura que dá mana a mais no terreno (Wild Growth, Utopia Sprawl).
-      /tapped for mana, its controller adds an additional/.test(text) ||
+      // Mana a mais quando um terreno é virado (Wild Growth, High Tide, Crypt Ghast) ou mana que
+      // cresce (Cabal Coffers, Selvala).
+      /tapped for mana, (its controller )?adds? (an additional|one additional|that much)/.test(
+        text,
+      ) ||
+      /causes you to add [^.]*, add an additional/.test(text) ||
+      /\badd [^.]*for each [a-z ]+ you control|\badd (x mana|an amount of \{[wubrgc]\})/.test(
+        text,
+      ) ||
+      // Terrenos a mais (Explore, Azusa), da mão para o campo (Spelunking) ou de volta do
+      // cemitério (Splendid Reclamation).
+      /play (an|two|three) additional lands?/.test(text) ||
+      /put (a|up to (one|two)|any number of) land cards? from your hand onto the battlefield/.test(
+        text,
+      ) ||
+      /return (all|up to (one|two|three|x)|target)? ?land cards? from your graveyard (to|onto) the battlefield/.test(
+        text,
+      ) ||
       /create[^.]*\b(treasure|gold|powerstone|lander) tokens?|create[^.]*land tokens?|eldrazi (spawn|scion)/.test(
         text,
       ) ||

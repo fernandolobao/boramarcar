@@ -120,7 +120,11 @@ for (let i = 0; i < pending.length; i += 150) {
 // 3. Cada sinal: o gabarito (tag/função) e o que o texto diz.
 // Como a nota usa: aceleração só de mágicas (terreno que dá mana não é ramp).
 const nonLand = (c: Card) => !c.typeLine.toLowerCase().split('//')[0]!.includes('land');
-const accel = (c: Card) => nonLand(c) && /\badd \{|\badd (one|two|three) mana/i.test(c.oracleText);
+// Como a nota: sem a face de terreno de uma carta de duas faces (Fell the Profane // Fell Mire).
+const accel = (c: Card) =>
+  nonLand(c) &&
+  !/\/\/.*\bland\b/i.test(c.typeLine) &&
+  /\badd \{|\badd (one|two|three) mana/i.test(c.oracleText);
 type Signal = {
   key: string;
   label: string;
@@ -172,7 +176,9 @@ const SIGNALS: Signal[] = [
     key: 'ramp',
     label: 'ramp',
     truth: (t) => t.roles.includes('ramp'),
-    text: (f, c) => nonLand(c) && (f.ramp || accel(c)),
+    text: (f, c) => f.ramp || accel(c),
+    // Terreno que dá mana não é ramp para a nota (só mágicas, dos dois lados).
+    only: nonLand,
   },
   // Busca de terreno é ramp para o modelo (o Tagger também a chama de tutor).
   {
@@ -213,7 +219,15 @@ const SIGNALS: Signal[] = [
     key: 'evasao',
     label: 'evasão',
     truth: (t) => t.tags.includes('evasion'),
-    text: (f) => f.evasive || f.grantsEvasion,
+    // Atropelar sozinho é evasão para o modelo (o dano passa), não para o Tagger.
+    text: (f, c) =>
+      (f.evasive || f.grantsEvasion || f.tapsBlockers) &&
+      !(
+        /trample/i.test(c.oracleText) &&
+        !/flying|menace|can't be blocked|can't block|shadow|fear|intimidate|horsemanship|skulk|walk\b/i.test(
+          c.oracleText,
+        )
+      ),
   },
   {
     key: 'anthem',

@@ -136,4 +136,33 @@ describe('Bracket Arcana: notas', () => {
     expect(of(some)).toBeGreaterThan(of(none) + 0.3);
     expect(scoreArcana(input(base), { games: 100 })).toEqual(none);
   });
+
+  it('mágica com terreno atrás (Fell the Profane // Fell Mire) não conta como aceleração', () => {
+    const mdfc: SimCardInput = {
+      name: 'Fell the Profane // Fell Mire',
+      manaCost: '{2}{B}{B}',
+      cmc: 4,
+      typeLine: 'Instant // Land',
+      oracleText:
+        "Destroy target creature or planeswalker.\nAs this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {B}.",
+    };
+    const plain: SimCardInput = {
+      ...mdfc,
+      name: 'Plain Removal',
+      typeLine: 'Instant',
+      oracleText: 'Destroy target creature or planeswalker.',
+    };
+    const ramp = (card: SimCardInput) =>
+      scoreArcana(
+        {
+          commanders: [vanillaCommander],
+          library: [...repeat(forest, 40), ...repeat(card, 59)],
+          colorIdentity: ['B'],
+        },
+        { games: 20 },
+      )
+        .axes.find((a) => a.axis === 'speed')!
+        .indicators.find((i) => i.key === 'ramp')!.value;
+    expect(ramp(mdfc)).toBe(ramp(plain));
+  });
 });

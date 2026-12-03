@@ -239,7 +239,10 @@ export function scoreArcana(
   // barato, mais adianta (custo 0–1 vale 1; 2 vale 0,6; 3 vale 0,35; mais caro, 0,15).
   const accel = nonLand.filter((c) => {
     const text = (c.card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
-    return c.f.ramp || /\badd \{|\badd (one|two|three) mana/.test(text);
+    // Mágica com um terreno atrás (Fell the Profane // Fell Mire): o "{T}: Add" é da face de
+    // terreno, que é a jogada de terreno do turno, não ramp.
+    const landBack = /\/\/.*\bland\b/i.test(c.card.typeLine);
+    return c.f.ramp || (!landBack && /\badd \{|\badd (one|two|three) mana/.test(text));
   });
   const accelWeight = (cmc: number) => (cmc <= 1 ? 1 : cmc <= 2 ? 0.6 : cmc <= 3 ? 0.35 : 0.15);
   const accelScore = accel.reduce((n, c) => n + accelWeight(c.card.cmc), 0);
