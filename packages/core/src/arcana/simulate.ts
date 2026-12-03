@@ -141,6 +141,11 @@ interface Prepared {
   poisonTeam: boolean;
   /** Só responde ameaças (fica na mão no goldfish). */
   answerOnly: boolean;
+  /**
+   * Saga: o efeito de cada capítulo, como uma mágica de graça (I ao entrar, II no turno
+   * seguinte…; depois do último, a saga é sacrificada). `null` se não for saga.
+   */
+  chapters: Prepared[] | null;
 }
 
 const WORD_NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
@@ -222,13 +227,39 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     overrunBonus: f.overrun ? (pump && pump[1] !== 'x' ? Number(pump[1]) : 3) : 0,
     poisonTeam: f.overrun && f.damage.includes('poison') && !isCreature,
     answerOnly: f.answers.length > 0 && f.damage.length === 0 && !f.ramp && !f.draw,
+    chapters: type.includes('saga') ? sagaChapters(card, text, identity) : null,
   };
 }
 
-/** Paga um custo com as unidades de mana disponíveis (cada uma = cores que ela pode ser). */
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
+
+/** Capítulos de uma saga ("I — …", "II, III — …"), cada um como uma mágica de graça. */
+function sagaChapters(card: SimCardInput, text: string, identity: string[]): Prepared[] | null {
+  const effects: string[] = [];
+  for (const line of text.split('\n')) {
+    const m = line.match(/^((?:i|ii|iii|iv|v|vi)(?:, (?:i|ii|iii|iv|v|vi))*) — (.+)$/);
+    if (!m) continue;
+    for (const roman of m[1]!.split(', ')) effects[ROMAN[roman]! - 1] = m[2]!;
+  }
+  if (!effects.length) return null;
+  return Array.from({ length: effects.length }, (_, i) =>
+    prepare(
+      {
+        name: `${card.name} (${i + 1})`,
+        manaCost: '',
+        cmc: 0,
+        typeLine: 'Sorcery',
+        oracleText: effects[i] ?? '',
+      },
+      identity,
+    ),
+  );
+}
+
 /** Tamanho do custo (genérico + símbolos coloridos), para comparar custos alternativos. */
 const costSize = (cost: Cost) => cost.generic + cost.pips.length;
 
+/** Paga um custo com as unidades de mana disponíveis (cada uma = cores que ela pode ser). */
 function pay(cost: Cost, pool: string[][]): number[] | null {
   if (cost.generic + cost.pips.length > pool.length) return null;
   const used = new Set<number>();
@@ -603,11 +634,18 @@ function playGame(
           for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);
       } else {
         played.add(card.name);
-        if (card.f.mill && card.f.mill.per === null)
-          milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : 1);
         events.spells += 1;
       }
       if (card.isCreature) enter(card.f.power ?? 0);
+      // Saga: o capítulo I agora (os outros, um por turno); o texto inteiro não conta junto.
+      resolve(card.chapters ? card.chapters[0]! : card);
+      return true;
+    };
+
+    /** Efeitos ao conjurar/entrar (e de cada capítulo de saga). */
+    const resolve = (card: Prepared) => {
+      if (card.f.mill && card.f.mill.per === null)
+        milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : 1);
       // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
       if (card.f.tokens && !card.f.tokens.repeat) addTokens(card.f.tokens, turn);
       if (card.f.artifactTokens && !card.f.artifactTokens.repeat)
@@ -634,7 +672,6 @@ function playGame(
       burn += card.burn;
       overrun += card.overrunBonus;
       poisonTeam ||= card.poisonTeam;
-      return true;
     };
 
     const missingEngine = () => {
@@ -663,6 +700,15 @@ function playGame(
         }
       }
     };
+
+    // Sagas: depois da compra, cada uma avança um capítulo; depois do último, é sacrificada.
+    for (const p of [...battlefield]) {
+      const chapters = p.card.chapters;
+      if (!chapters || p.sinceTurn >= turn) continue;
+      const index = turn - p.sinceTurn;
+      if (index < chapters.length) resolve(chapters[index]!);
+      if (index >= chapters.length - 1) battlefield.splice(battlefield.indexOf(p), 1);
+    }
 
     castGroup(
       (c) => !c.answerOnly && (c.f.ramp || !!c.fetchLands) && (!!c.source || !!c.fetchLands),

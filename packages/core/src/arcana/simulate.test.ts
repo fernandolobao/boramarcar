@@ -773,6 +773,37 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(repeat(bruvac, 20)).peakDamage).toBeGreaterThan(plain.peakDamage);
   });
 
+  it('saga: cada capítulo acontece no seu turno (History of Benalia faz dois cavaleiros)', () => {
+    const saga = (oracleText: string): SimCardInput => ({
+      name: 'History of Benalia',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Enchantment — Saga',
+      oracleText,
+    });
+    const benalia = saga(
+      '(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn.',
+    );
+    // A mesma carta, mas sem capítulos: só uma ficha.
+    const once = {
+      ...benalia,
+      typeLine: 'Enchantment',
+      oracleText:
+        'When this enchantment enters, create a 2/2 white Knight creature token with vigilance.',
+    };
+    const commander = creature('Plain Commander', '{G}', 1);
+    const run = (card: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [commander],
+          library: [...repeat(card, 30), ...repeat(forest, 69)],
+          engine: [commander.name],
+        },
+        OPTIONS,
+      );
+    expect(run(benalia).damagePerTurn).toBeGreaterThan(run(once).damagePerTurn);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
