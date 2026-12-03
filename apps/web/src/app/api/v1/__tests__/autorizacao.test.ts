@@ -49,6 +49,7 @@ const r = {
   comparison: await import('../decks/[deckId]/comparison/route'),
   analysis: await import('../decks/[deckId]/analysis/route'),
   arcana: await import('../decks/[deckId]/arcana/route'),
+  arcanaFeedback: await import('../decks/[deckId]/arcana/feedback/route'),
   deckVersions: await import('../decks/[deckId]/versions/route'),
   deckRestore: await import('../decks/[deckId]/versions/[versionId]/restore/route'),
   deckCard: await import('../decks/[deckId]/cards/[cardId]/route'),
@@ -415,6 +416,13 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
     'PUT',
     () => ({ deckId: ids[key]! }),
     { cards: null },
+  ],
+  [
+    `"discordo desta nota" do Bracket Arcana (${key})`,
+    r.arcanaFeedback.POST as Handler,
+    'POST',
+    () => ({ deckId: ids[key]! }),
+    { axis: 'speed', direction: 'higher', score: 5, engine: [] },
   ],
   [`histórico (${key})`, r.deckVersions.GET as Handler, 'GET', () => ({ deckId: ids[key]! })],
   [

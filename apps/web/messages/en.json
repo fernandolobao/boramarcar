@@ -756,7 +756,18 @@
       "engineChosen": "{count, plural, =0 {No cards chosen} one {# card chosen} other {# cards chosen}}",
       "engineSave": "Save engine",
       "engineAuto": "Back to automatic",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "feedbackTitle": "Disagree with a score?",
+      "feedbackHint": "Tell us which score looks wrong for this deck. It goes to the people who run ArcanaKin and helps tune the Arcana Bracket.",
+      "feedbackOpen": "I disagree with a score",
+      "feedbackAxis": "Score",
+      "feedbackDirection": "It should be",
+      "feedbackHigher": "Higher",
+      "feedbackLower": "Lower",
+      "feedbackComment": "Why? (optional)",
+      "feedbackCommentHint": "E.g.: the deck wins on turn 6 with the commander combo.",
+      "feedbackSend": "Send",
+      "feedbackSent": "Thanks! We got your opinion on the {axis} score."
     },
     "unlink": {
       "title": "Unlink from {source}?",
@@ -2071,7 +2082,8 @@
     "kinds": {
       "problem": "Something didn't work",
       "idea": "Idea or suggestion",
-      "other": "Something else"
+      "other": "Something else",
+      "arcana": "Arcana Bracket score"
     },
     "message": "Message",
     "messageHint": "If it's a problem, say what you tried to do and what happened.",

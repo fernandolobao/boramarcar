@@ -756,7 +756,18 @@
       "engineChosen": "{count, plural, =0 {Nenhuma carta escolhida} one {# carta escolhida} other {# cartas escolhidas}}",
       "engineSave": "Salvar motor",
       "engineAuto": "Voltar ao automático",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "feedbackTitle": "Discorda de alguma nota?",
+      "feedbackHint": "Conte qual nota parece errada para este deck. Isso chega para quem cuida do ArcanaKin e ajuda a ajustar o Bracket Arcana.",
+      "feedbackOpen": "Discordo de uma nota",
+      "feedbackAxis": "Nota",
+      "feedbackDirection": "Ela deveria ser",
+      "feedbackHigher": "Mais alta",
+      "feedbackLower": "Mais baixa",
+      "feedbackComment": "Por quê? (opcional)",
+      "feedbackCommentHint": "Ex.: o deck vence no turno 6 com o combo do comandante.",
+      "feedbackSend": "Enviar",
+      "feedbackSent": "Obrigado! Recebemos a sua opinião sobre a nota de {axis}."
     },
     "unlink": {
       "title": "Desvincular do {source}?",
@@ -2071,7 +2082,8 @@
     "kinds": {
       "problem": "Algo não funcionou",
       "idea": "Ideia ou sugestão",
-      "other": "Outro assunto"
+      "other": "Outro assunto",
+      "arcana": "Nota do Bracket Arcana"
     },
     "message": "Mensagem",
     "messageHint": "Se for um problema, diga o que você tentou fazer e o que aconteceu.",
