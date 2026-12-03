@@ -1150,4 +1150,29 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       selfMill: true,
     });
   });
+
+  it('monarca, iniciativa e provocar (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Creature') =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText });
+    expect(
+      f(
+        'When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.',
+      ),
+    ).toMatchObject({ monarch: true, draw: true });
+    expect(f('When this creature enters, you take the initiative.')).toMatchObject({
+      monarch: true,
+      draw: true,
+    });
+    expect(
+      f(
+        "Whenever a creature you control deals combat damage to a player, choose one —\n• Goad target creature that player controls.\n• Exile the top card of that player's library.",
+        'Legendary Creature',
+      ).goad,
+    ).toEqual({ repeat: true, all: false });
+    expect(f("Goad all creatures you don't control.", 'Sorcery')).toMatchObject({
+      goad: { repeat: false, all: true },
+      lifeDefense: expect.arrayContaining(['pillowfort']),
+    });
+    expect(f('Flying').goad).toBeNull();
+  });
 });

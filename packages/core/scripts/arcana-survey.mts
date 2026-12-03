@@ -205,7 +205,9 @@ const blank = (c: Legend) => {
     !f.etbDouble &&
     !f.creatureMana &&
     !f.mill &&
-    !f.millBoost
+    !f.millBoost &&
+    !f.monarch &&
+    !f.goad
   );
 };
 
