@@ -894,6 +894,31 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
   });
 
+  it('redutor de custo em jogo (criaturas custam {2} a menos) adianta o motor', () => {
+    const reducer = (text: string): SimCardInput => ({
+      name: 'Reducer',
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Enchantment',
+      oracleText: text,
+    });
+    const big = creature('Big', '{7}{G}', 8);
+    const run = (r: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [r],
+          library: [...repeat(big, 10), ...repeat(forest, 89)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    expect(
+      run(reducer('Creature spells you cast cost {2} less to cast.')).engineTurn!,
+    ).toBeLessThan(
+      run(reducer('Instant and sorcery spells you cast cost {2} less to cast.')).engineTurn!,
+    );
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
