@@ -171,7 +171,14 @@ const SIGNALS: Signal[] = [
     truth: (t) => t.tags.includes('graveyard-hate'),
     text: (f) => f.answers.includes('graveyard'),
   },
-  { key: 'compra', label: 'compra', truth: (t) => t.roles.includes('draw'), text: (f) => f.draw },
+  // Compra que pesa na nota é a de mágicas (terreno com ciclagem é outra coisa).
+  {
+    key: 'compra',
+    label: 'compra',
+    truth: (t) => t.roles.includes('draw'),
+    text: (f) => f.draw,
+    only: nonLand,
+  },
   {
     key: 'ramp',
     label: 'ramp',
