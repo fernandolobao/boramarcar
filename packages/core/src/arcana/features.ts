@@ -41,6 +41,13 @@ export interface CardFeatures {
   evasive: boolean;
   /** Dá evasão a outras criaturas (ex.: Rogue's Passage). */
   grantsEvasion: boolean;
+  /**
+   * Vira os bloqueadores ou os impede de bloquear (Sleep, Staff of Domination, "can't block"): o
+   * ataque do time passa, como evasão.
+   */
+  tapsBlockers: boolean;
+  /** Toma o controle de uma criatura do oponente a cada combate, desvirada e com ímpeto (Edea). */
+  stealAttacker: boolean;
   doubleStrike: boolean;
   extraCombat: boolean;
   overrun: boolean;
@@ -408,6 +415,14 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     (!card.arcanaTags && destroysOrExiles.test(text) && /creature/.test(text))
   )
     answers.push('creature');
+  // Atordoar por muito tempo é quase remoção: 2+ marcadores de atordoamento ou "não desvira
+  // enquanto…" (Spider-Woman, T'Pol).
+  else if (
+    /tap target creature[^.]*(\. (that creature|it)\b[^.]*)?(and put (two|three|\d+) stun counters|can't become untapped|doesn't untap)/.test(
+      text,
+    )
+  )
+    answers.push('creature');
   if (
     tag('sweeper') ||
     (!card.arcanaTags && /\b(destroy|exile|return) all\b|each creature/.test(text))
@@ -462,8 +477,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     isCreature &&
     (EVASIVE_KEYWORDS.some((k) => has(keywords, k)) || /this creature can't be blocked/.test(text));
   const grantsEvasion =
-    !isCreature &&
-    /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
+    (!isCreature &&
+      /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
+        text,
+      )) ||
+    // Criatura que dá evasão ao time inteiro (Surrak, Nylea: "other creatures you control have
+    // trample").
+    /(other )?creatures you control (have|gain) [^.]*\b(flying|trample|menace)\b|(other )?creatures you control can't be blocked/.test(
       text,
     );
 
@@ -515,17 +535,39 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     power,
     evasive,
     grantsEvasion,
+    tapsBlockers:
+      /\btap all (other )?(nonland permanents|creatures|permanents) (your opponents control|defending player controls|target player controls|target opponent controls|an opponent controls)/.test(
+        text,
+      ) ||
+      /\btap (up to )?(two|three|four|five|x|\d+) target creatures/.test(text) ||
+      /creatures (your opponents control|defending player controls|target player controls) (can't block|don't untap)/.test(
+        text,
+      ),
+    stealAttacker:
+      /\b(whenever|at the beginning of)\b[^.]*gain control of target creature[^.]*until end of turn\. untap (it|that creature)/.test(
+        text,
+      ),
     doubleStrike:
       has(keywords, 'Double strike') ||
       /(equipped|enchanted|target) creature[^.]*\b(gains?|ha(s|ve))\b[^.]*double strike/.test(text),
     extraCombat: tag('extra-combat') || /additional combat phase/.test(text),
-    overrun: tag('overrun'),
+    // Overrun pela tag ou pelo texto: bônus no time que cresce com o número de atacantes ou da
+    // tribo (Jazal, Ashcoat).
+    overrun:
+      tag('overrun') ||
+      /creatures you control get \+x\/\+x until end of turn, where x is the number of/.test(text) ||
+      /other [a-z]+s you control get \+x\/\+x until end of turn, where x is the number of/.test(
+        text,
+      ),
     anthem:
       tag('anthem') ||
       // Lordes antigos não dizem "you control" ("Other Goblin creatures get +1/+1").
       /(creatures|[a-z]+s) you control get \+\d(?![^.]*until end of turn)|other [a-z]+ creatures get \+\d/.test(
         text,
-      ),
+      ) ||
+      // Tribo escolhida (Morophon) e "+X/+X" fixo, sem "até o fim do turno" (Jodah).
+      /creatures you control of the chosen type get \+\d/.test(text) ||
+      /(creatures|[a-z]+s) you control get \+x\/\+x(?![^.]*until end of turn)/.test(text),
     amplifier:
       /(deals|it deals) (double|triple|that much damage plus)/.test(text) ||
       /\bdamage[^.]*is doubled\b/.test(text),
@@ -553,6 +595,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       role('recursion') ||
       GRAVEYARD_KEYWORDS.some((k) => has(keywords, k)) ||
       /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
+        text,
+      ) ||
+      // "Até um/dois alvos" e a própria carta voltando do cemitério (Squee, Sephiroth).
+      /return (up to (one|two|three|x) )?(other )?target [^.]*cards? from your graveyard|return up to (one|two|three|x) [^.]*cards? from your graveyard|return (this card|it) from your graveyard/.test(
         text,
       ) ||
       // Volta quando morre (Athreos, Yedora) ou escolhe uma criatura no cemitério (Meren).
@@ -754,6 +800,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
     ramp:
       role('ramp') ||
+      // Desvirar terrenos ou permanentes é mana a mais (Patron of the Orochi, Ioreth, Seedborn).
+      /\buntap (all|target|another target|up to (two|three|four|five|x|\d+) target|each) (lands?|forests?|islands?|swamps?|mountains?|plains|permanents?|artifacts?)\b/.test(
+        text,
+      ) ||
+      /untap all permanents you control during each other player's untap step/.test(text) ||
       // Buscar terreno para o campo (Rampant Growth, Cultivate), também pelo texto.
       /search your library for [^.]*land cards?[^.]*onto the battlefield/.test(text) ||
       /create[^.]*\b(treasure|gold|powerstone|lander) tokens?|create[^.]*land tokens?|eldrazi (spawn|scion)/.test(

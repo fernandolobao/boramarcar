@@ -603,4 +603,53 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toBe(4);
     expect(gear('Equipped creature has double strike.\nEquip {2}').equippedDoubleStrike).toBe(true);
   });
+
+  it('virar e desvirar permanentes, atordoar e tomar o controle para atacar (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText });
+    // Virar os bloqueadores abre caminho (Sleep, Donatello).
+    expect(
+      f(
+        "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
+        'Sorcery',
+      ).tapsBlockers,
+    ).toBe(true);
+    expect(
+      f(
+        'When Donatello enters, tap up to three target creatures your opponents control. Put a stun counter on each of them.',
+      ).tapsBlockers,
+    ).toBe(true);
+    expect(
+      f('Whenever this creature attacks, tap target creature defending player controls.')
+        .tapsBlockers,
+    ).toBe(false);
+    // Atordoar por muito tempo conta como resposta; virar por um turno, não.
+    expect(
+      f(
+        "When Spider-Woman enters, tap target creature an opponent controls. That creature can't become untapped for as long as you control Spider-Woman.",
+      ).answers,
+    ).toContain('creature');
+    expect(
+      f(
+        "When T'Pol enters, tap target creature an opponent controls and put two stun counters on it.",
+      ).answers,
+    ).toContain('creature');
+    expect(
+      f('Whenever this creature attacks, tap target creature defending player controls.').answers,
+    ).not.toContain('creature');
+    // Desvirar terrenos ou permanentes é mana a mais.
+    expect(
+      f('{T}: Untap all Forests and all green creatures. Activate only once each turn.').ramp,
+    ).toBe(true);
+    expect(f('{T}: Untap another target permanent.').ramp).toBe(true);
+    expect(
+      f("Untap all permanents you control during each other player's untap step.", 'Creature').ramp,
+    ).toBe(true);
+    // Edea: a cada combate, uma criatura do oponente ataca do nosso lado.
+    expect(
+      f(
+        'At the beginning of combat on your turn, gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.',
+      ).stealAttacker,
+    ).toBe(true);
+  });
 });

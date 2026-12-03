@@ -274,6 +274,8 @@ export function scoreArcana(
     Math.max(
       0,
       ...f.damage.map((d) => (d === 'combat' && f.evasive ? REACH.evasive! : (REACH[d] ?? 0))),
+      // Quem dá evasão ao time ou vira os bloqueadores abre o caminho do ataque.
+      f.grantsEvasion || f.tapsBlockers ? REACH.evasive! : 0,
     );
   const reachCards = nonLand.filter((c) => reachOf(c) > 0).sort((a, b) => reachOf(b) - reachOf(a));
   const reachTop = reachCards.slice(0, 12).map(reachOf);
