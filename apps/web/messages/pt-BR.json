@@ -756,6 +756,13 @@
       "engineSave": "Salvar motor",
       "engineAuto": "Voltar ao automático",
       "cancel": "Cancelar"
+    },
+    "unlink": {
+      "title": "Desvincular do {source}?",
+      "text": "Este deck foi importado do {source}. Mudar a lista aqui (cartas, quantidades, edições ou seções) desvincula o deck do link de origem: ele deixa de sincronizar com o {source}, para a sincronização não desfazer suas mudanças.",
+      "hint": "O deck continua inteiro aqui. Para atualizar depois, use \"Colar lista atualizada\".",
+      "confirm": "Desvincular e alterar",
+      "cancel": "Cancelar"
     }
   },
   "analysis": {

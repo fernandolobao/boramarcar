@@ -16,6 +16,7 @@ import {
   dedupePrints,
 } from '@boramarcar/core';
 import {
+  unlinkDeckSource,
   cachedExternal,
   findCachedCardByName,
   findCachedCards,
@@ -136,6 +137,8 @@ export async function syncDeck(
     ? await fetchScryfallCollection(missing, { fetch: fetchFn })
     : { cards: [], notFound: [] };
   const result = await syncDeckCards(db, { deckId: deck.id, userId: input.userId, entries, cards });
+  // Lista colada é uma mudança feita aqui: o deck deixa de seguir a origem.
+  if (input.text) await unlinkDeckSource(db, deck.id);
   return { ...result, notFound };
 }
 

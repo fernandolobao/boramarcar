@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useConfirmUnlink } from './deck-source-link';
 import { Icon } from './icons';
 import { ManaText } from './mana';
 import { FormError, useApiAction } from './use-api-action';
@@ -26,16 +27,20 @@ export function IdentityFix({
   const t = useTranslations('analysis.identity');
   const router = useRouter();
   const { run, error, pending } = useApiAction();
+  const confirmUnlink = useConfirmUnlink();
   const [confirming, setConfirming] = useState(false);
   const move = (to: 'maybeboard' | null) =>
-    void run(
-      () =>
-        api(`/api/v1/decks/${deckId}/lines/move`, {
-          method: 'POST',
-          body: { name, from: 'mainboard', to },
-        }),
-      () => router.refresh(),
-    );
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/lines/move`, {
+            method: 'POST',
+            body: { name, from: 'mainboard', to },
+          }),
+        () => router.refresh(),
+      );
+    });
   return (
     <span className="mt-1 flex flex-wrap items-center gap-2">
       <span className="text-fg-muted">

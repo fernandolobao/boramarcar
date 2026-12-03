@@ -756,6 +756,13 @@
       "engineSave": "Save engine",
       "engineAuto": "Back to automatic",
       "cancel": "Cancel"
+    },
+    "unlink": {
+      "title": "Unlink from {source}?",
+      "text": "This deck was imported from {source}. Changing the list here (cards, quantities, printings or sections) unlinks the deck from its source link: it stops syncing with {source}, so syncing does not undo your changes.",
+      "hint": "The deck stays complete here. To update it later, use \"Paste updated list\".",
+      "confirm": "Unlink and change",
+      "cancel": "Cancel"
     }
   },
   "analysis": {

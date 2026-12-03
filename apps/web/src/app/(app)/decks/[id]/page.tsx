@@ -58,6 +58,7 @@ import { getDb } from '@/server/db';
 import { CardNames, DeckPrintsProvider } from '@/components/card-dialog';
 import { PillTabs } from '@/components/ds/tabs';
 import { DeckHistory } from '@/components/deck-history';
+import { DeckSourceLink } from '@/components/deck-source-link';
 import { ManaFlowColors } from '@/components/mana-flow';
 import { deckBarBackground, deckBarEdge, deckFlow } from '@boramarcar/tokens/flow';
 import { deckMetadata } from '@/server/seo-pages';
@@ -200,335 +201,359 @@ export default async function DeckPage({ params, searchParams }: Props) {
           }
         : null,
     }));
+  // Deck importado com link (Moxfield/Archidekt): mudar a lista aqui desvincula (com aviso).
+  const linkedSource =
+    deck.isOwner &&
+    Boolean(deck.sourceUrl) &&
+    (deck.source === 'moxfield' || deck.source === 'archidekt')
+      ? deck.source === 'moxfield'
+        ? 'Moxfield'
+        : 'Archidekt'
+      : null;
   return (
-    <DeckPrintsProvider cards={deckPrints}>
-      {/* Barras dos gráficos nas cores do deck (curva, nota, mão inicial), nos dois temas. */}
-      <div
-        className="space-y-6"
-        style={
-          {
-            '--deck-bar-light': deckBarBackground(identity, 'light'),
-            '--deck-bar-dark': deckBarBackground(identity, 'dark'),
-            '--deck-bar-edge-light': deckBarEdge(identity, 'light'),
-            '--deck-bar-edge-dark': deckBarEdge(identity, 'dark'),
-          } as React.CSSProperties
-        }
-      >
-        <ManaFlowColors stops={flow} />
-        <div className="relative overflow-hidden rounded-3xl border border-ink-200 bg-surface dark:border-ink-800 dark:bg-ink-900">
-          {background && (
-            // Arte do comandante desfocada como fundo decorativo.
-            <Image
-              src={background}
-              alt=""
-              fill
-              unoptimized
-              sizes="100vw"
-              className="scale-110 object-cover opacity-25 blur-2xl dark:opacity-20"
-            />
-          )}
-          {/* Opções do deck (editar, exportar, imprimir, atualizar) num menu no canto do topo. */}
-          <div className="relative z-10 flex justify-end px-5 pt-4 md:absolute md:top-4 md:right-4 md:p-0">
-            <DeckActions
-              deckId={deck.id}
-              isOwner={deck.isOwner}
-              source={deck.source === 'moxfield' ? 'Moxfield' : 'Archidekt'}
-              proxyCount={deck.lines.reduce((sum, l) => sum + l.proxies, 0)}
-              hasSourceUrl={
-                Boolean(deck.sourceUrl) &&
-                (deck.source === 'archidekt' || deck.source === 'moxfield')
-              }
-              edit={
-                deck.isOwner
-                  ? {
-                      name: deck.name,
-                      format,
-                      visibility: (DECK_VISIBILITIES as readonly string[]).includes(deck.visibility)
-                        ? (deck.visibility as DeckVisibility)
-                        : 'group',
-                      draft: deck.status === 'draft',
-                    }
-                  : undefined
-              }
-            />
-          </div>
-          <div
-            className={`relative grid gap-6 p-5 sm:p-6 md:items-start ${hero?.card?.imageUri ? 'md:grid-cols-[minmax(0,15rem)_1fr]' : ''}`}
-          >
-            {hero?.card?.imageUri && (
-              <ViewTransition name={`deck-${deck.id}`} share="morph" default="none">
-                <DeckHeroCard
-                  name={hero.name}
-                  imageUri={hero.card.imageUri}
-                  backImageUri={hero.card.backImageUri}
-                  backName={hero.card.backName}
-                />
-              </ViewTransition>
+    <DeckSourceLink source={linkedSource ?? ''} linked={linkedSource !== null}>
+      <DeckPrintsProvider cards={deckPrints}>
+        {/* Barras dos gráficos nas cores do deck (curva, nota, mão inicial), nos dois temas. */}
+        <div
+          className="space-y-6"
+          style={
+            {
+              '--deck-bar-light': deckBarBackground(identity, 'light'),
+              '--deck-bar-dark': deckBarBackground(identity, 'dark'),
+              '--deck-bar-edge-light': deckBarEdge(identity, 'light'),
+              '--deck-bar-edge-dark': deckBarEdge(identity, 'dark'),
+            } as React.CSSProperties
+          }
+        >
+          <ManaFlowColors stops={flow} />
+          <div className="relative overflow-hidden rounded-3xl border border-ink-200 bg-surface dark:border-ink-800 dark:bg-ink-900">
+            {background && (
+              // Arte do comandante desfocada como fundo decorativo.
+              <Image
+                src={background}
+                alt=""
+                fill
+                unoptimized
+                sizes="100vw"
+                className="scale-110 object-cover opacity-25 blur-2xl dark:opacity-20"
+              />
             )}
-            <div className="min-w-0 space-y-3 md:pe-52">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-ink-950/85 px-2.5 py-1 text-xs font-medium text-white dark:bg-ink-100 dark:text-ink-900">
-                  {tf(format)}
-                </span>
-                <ColorIdentity colors={identity} />
-                {deck.status === 'draft' && <DraftBadge />}
-                <VisibilityBadge visibility={deck.visibility} />
-              </div>
-              <h1 className="page-title">{deck.name}</h1>
-              {deck.status === 'draft' && deck.isOwner && (
-                <PublishDeck deckId={deck.id} candidates={publishCandidates} />
+            {/* Opções do deck (editar, exportar, imprimir, atualizar) num menu no canto do topo. */}
+            <div className="relative z-10 flex justify-end px-5 pt-4 md:absolute md:top-4 md:right-4 md:p-0">
+              <DeckActions
+                deckId={deck.id}
+                isOwner={deck.isOwner}
+                source={deck.source === 'moxfield' ? 'Moxfield' : 'Archidekt'}
+                proxyCount={deck.lines.reduce((sum, l) => sum + l.proxies, 0)}
+                hasSourceUrl={
+                  Boolean(deck.sourceUrl) &&
+                  (deck.source === 'archidekt' || deck.source === 'moxfield')
+                }
+                edit={
+                  deck.isOwner
+                    ? {
+                        name: deck.name,
+                        format,
+                        visibility: (DECK_VISIBILITIES as readonly string[]).includes(
+                          deck.visibility,
+                        )
+                          ? (deck.visibility as DeckVisibility)
+                          : 'group',
+                        draft: deck.status === 'draft',
+                      }
+                    : undefined
+                }
+              />
+            </div>
+            <div
+              className={`relative grid gap-6 p-5 sm:p-6 md:items-start ${hero?.card?.imageUri ? 'md:grid-cols-[minmax(0,15rem)_1fr]' : ''}`}
+            >
+              {hero?.card?.imageUri && (
+                <ViewTransition name={`deck-${deck.id}`} share="morph" default="none">
+                  <DeckHeroCard
+                    name={hero.name}
+                    imageUri={hero.card.imageUri}
+                    backImageUri={hero.card.backImageUri}
+                    backName={hero.card.backName}
+                  />
+                </ViewTransition>
               )}
-              {justPublished && deck.status === 'published' && (
-                <p role="status" className="flex items-center gap-2 font-medium">
-                  <Icon name="publish" />
-                  {t('draft.published')}
-                </p>
-              )}
-              {!deck.isOwner && (
-                <p className="text-sm">
-                  <Link
-                    href={`/jogadores/${deck.ownerId}`}
-                    className="underline underline-offset-2"
-                  >
-                    {tp('ownerOf', { name: deck.ownerName })}
-                  </Link>
-                </p>
-              )}
-              {analysis.commanders.length > 0 && (
-                <p className="text-lg font-medium">
-                  <CardNames names={analysis.commanders} separator=" & " />
-                </p>
-              )}
-              <p className="muted">
-                {t('cards', { count: analysis.totalCards })} ·{' '}
-                {t('proxies', { count: analysis.proxies })}
-                {deck.sourceUrl && (
-                  <>
-                    {' · '}
-                    <a href={deck.sourceUrl} target="_blank" rel="noreferrer" className="underline">
-                      {deck.source}
-                      <Icon name="externalLink" className="ml-0.5 inline size-3.5 align-[-2px]" />
-                      <span className="sr-only"> {tc('newTab')}</span>
-                    </a>
-                  </>
+              <div className="min-w-0 space-y-3 md:pe-52">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-ink-950/85 px-2.5 py-1 text-xs font-medium text-white dark:bg-ink-100 dark:text-ink-900">
+                    {tf(format)}
+                  </span>
+                  <ColorIdentity colors={identity} />
+                  {deck.status === 'draft' && <DraftBadge />}
+                  <VisibilityBadge visibility={deck.visibility} />
+                </div>
+                <h1 className="page-title">{deck.name}</h1>
+                {deck.status === 'draft' && deck.isOwner && (
+                  <PublishDeck deckId={deck.id} candidates={publishCandidates} />
                 )}
-              </p>
-              {price.total > 0 && (
-                <p className="text-sm">
-                  <span className="font-medium">{t('price')}:</span>{' '}
-                  {t('priceValue', { total: usd(price.total), proxies: usd(price.proxies) })}
-                  {rate && (
+                {justPublished && deck.status === 'published' && (
+                  <p role="status" className="flex items-center gap-2 font-medium">
+                    <Icon name="publish" />
+                    {t('draft.published')}
+                  </p>
+                )}
+                {!deck.isOwner && (
+                  <p className="text-sm">
+                    <Link
+                      href={`/jogadores/${deck.ownerId}`}
+                      className="underline underline-offset-2"
+                    >
+                      {tp('ownerOf', { name: deck.ownerName })}
+                    </Link>
+                  </p>
+                )}
+                {analysis.commanders.length > 0 && (
+                  <p className="text-lg font-medium">
+                    <CardNames names={analysis.commanders} separator=" & " />
+                  </p>
+                )}
+                <p className="muted">
+                  {t('cards', { count: analysis.totalCards })} ·{' '}
+                  {t('proxies', { count: analysis.proxies })}
+                  {deck.sourceUrl && (
                     <>
                       {' · '}
-                      {t('priceBrl', {
-                        total: brl(usdToBrl(price.total, rate.rate)),
-                        proxies: brl(usdToBrl(price.proxies, rate.rate)),
-                      })}
+                      <a
+                        href={deck.sourceUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline"
+                      >
+                        {deck.source}
+                        <Icon name="externalLink" className="ml-0.5 inline size-3.5 align-[-2px]" />
+                        <span className="sr-only"> {tc('newTab')}</span>
+                      </a>
                     </>
                   )}
-                  {price.missing > 0 && (
-                    <span className="muted"> · {t('priceMissing', { count: price.missing })}</span>
-                  )}
-                  <span className="muted block text-xs">
-                    {rate
-                      ? t('priceHintBrl', {
-                          rate: brl(rate.rate),
-                          date: fmt.dateTime(new Date(`${rate.date}T12:00:00Z`), {
-                            dateStyle: 'short',
-                          }),
-                        })
-                      : t('priceHint')}
-                  </span>
                 </p>
-              )}
+                {price.total > 0 && (
+                  <p className="text-sm">
+                    <span className="font-medium">{t('price')}:</span>{' '}
+                    {t('priceValue', { total: usd(price.total), proxies: usd(price.proxies) })}
+                    {rate && (
+                      <>
+                        {' · '}
+                        {t('priceBrl', {
+                          total: brl(usdToBrl(price.total, rate.rate)),
+                          proxies: brl(usdToBrl(price.proxies, rate.rate)),
+                        })}
+                      </>
+                    )}
+                    {price.missing > 0 && (
+                      <span className="muted">
+                        {' '}
+                        · {t('priceMissing', { count: price.missing })}
+                      </span>
+                    )}
+                    <span className="muted block text-xs">
+                      {rate
+                        ? t('priceHintBrl', {
+                            rate: brl(rate.rate),
+                            date: fmt.dateTime(new Date(`${rate.date}T12:00:00Z`), {
+                              dateStyle: 'short',
+                            }),
+                          })
+                        : t('priceHint')}
+                    </span>
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        {shareQr && (
-          <DeckShare
-            deck={{ id: deck.id, name: deck.name, visibility: deck.visibility }}
-            url={shareUrl}
-            qr={shareQr}
-          />
-        )}
+          {shareQr && (
+            <DeckShare
+              deck={{ id: deck.id, name: deck.name, visibility: deck.visibility }}
+              url={shareUrl}
+              qr={shareQr}
+            />
+          )}
 
-        {deck.viewedAsAdmin && (
-          <p
-            role="note"
-            className="rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm"
-          >
-            <Icon name="makeAdmin" className="me-1 inline size-4 align-[-2px]" />
-            {t('viewedAsAdmin')}
-          </p>
-        )}
+          {deck.viewedAsAdmin && (
+            <p
+              role="note"
+              className="rounded-xl border border-line bg-surface-muted px-4 py-3 text-sm"
+            >
+              <Icon name="makeAdmin" className="me-1 inline size-4 align-[-2px]" />
+              {t('viewedAsAdmin')}
+            </p>
+          )}
 
-        {/* Análise num card só, com abas (a escolhida fica no endereço: ?aba=mana). */}
-        <section className="card space-y-4" aria-labelledby="deck-analysis-title">
-          <TitleWithTip id="deck-analysis" dismissed={!showTip}>
-            <h2 id="deck-analysis-title" className="section-title mb-0">
-              {ta('title')}
-            </h2>
-          </TitleWithTip>
-          <PillTabs
-            label={ta('tabsLabel')}
-            param="aba"
-            tabs={[
-              {
-                id: 'geral',
-                title: ta('tabs.overview'),
-                badge: analysis.validation.length,
-                badgeLabel: ta('tabs.issues', { count: analysis.validation.length }),
-                content: (
-                  <div className="space-y-6">
-                    <DeckScore analysis={analysis} formatName={formatName} />
-                    <RefreshAnalysis deckId={deck.id} stale={deck.analysisStale} />
-                    <section className="border-t border-line pt-6">
-                      <DeckValidation
-                        analysis={analysis}
-                        formatName={formatName}
-                        deckId={deck.id}
-                        canEdit={deck.isOwner}
-                      />
-                    </section>
-                  </div>
-                ),
-              },
-              {
-                id: 'mana',
-                title: ta('tabs.mana'),
-                content: (
-                  <div className="space-y-6">
-                    <ManaCurve curve={analysis.manaCurve} cardsByCurve={analysis.cardsByCurve} />
-                    <p className="text-sm">
-                      {ta('averageCmc')}: <strong>{analysis.averageCmc}</strong> · {ta('lands')}:{' '}
-                      <strong>{analysis.lands}</strong>
-                    </p>
-                    <ColorPips pips={analysis.colorPips} />
-                    <section className="border-t border-line pt-6">
-                      <ManaBaseTable rows={analysis.manaBase} missing={analysis.manaDataMissing} />
-                    </section>
-                  </div>
-                ),
-              },
-              ...(analysis.handOdds
-                ? [
-                    {
-                      id: 'mao',
-                      title: ta('tabs.hand'),
-                      content: (
-                        <HandOdds
-                          odds={analysis.handOdds}
-                          action={
-                            <div className="flex flex-wrap gap-2">
-                              <Link href={`/decks/${deck.id}/testar`} className="btn-secondary">
-                                <Icon name="play" />
-                                {tTable('open')}
-                              </Link>
-                              <ModalButton
-                                label={t('hand.open')}
-                                title={t('hand.title')}
-                                icon="openingHand"
-                                wide
-                              >
-                                <p className="muted text-sm">{t('hand.intro')}</p>
-                                {/* Só o deck principal; a face da frente diz se é terreno. */}
-                                <OpeningHand
-                                  lines={deck.lines.map((l) => ({
-                                    name: l.name,
-                                    board: l.board,
-                                    quantity: l.quantity,
-                                    isLand: (l.card?.typeLine ?? '')
-                                      .split('//')[0]!
-                                      .includes('Land'),
-                                    imageUri: l.card?.imageUri ?? null,
-                                  }))}
-                                />
-                              </ModalButton>
-                            </div>
-                          }
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-              {
-                id: 'funcoes',
-                title: ta('tabs.roles'),
-                content: (
-                  <div className="space-y-6">
-                    <DeckRoles
-                      deckId={deck.id}
-                      roles={analysis.roles}
-                      cardsByRole={analysis.cardsByRole}
-                      targets={profile.roleTargets}
-                      tagged={analysis.rolesTagged}
-                    />
-                    {analysis.suggestions.length > 0 && (
+          {/* Análise num card só, com abas (a escolhida fica no endereço: ?aba=mana). */}
+          <section className="card space-y-4" aria-labelledby="deck-analysis-title">
+            <TitleWithTip id="deck-analysis" dismissed={!showTip}>
+              <h2 id="deck-analysis-title" className="section-title mb-0">
+                {ta('title')}
+              </h2>
+            </TitleWithTip>
+            <PillTabs
+              label={ta('tabsLabel')}
+              param="aba"
+              tabs={[
+                {
+                  id: 'geral',
+                  title: ta('tabs.overview'),
+                  badge: analysis.validation.length,
+                  badgeLabel: ta('tabs.issues', { count: analysis.validation.length }),
+                  content: (
+                    <div className="space-y-6">
+                      <DeckScore analysis={analysis} formatName={formatName} />
+                      <RefreshAnalysis deckId={deck.id} stale={deck.analysisStale} />
                       <section className="border-t border-line pt-6">
-                        <DeckSuggestions analysis={analysis} />
+                        <DeckValidation
+                          analysis={analysis}
+                          formatName={formatName}
+                          deckId={deck.id}
+                          canEdit={deck.isOwner}
+                        />
                       </section>
-                    )}
-                  </div>
-                ),
-              },
-              ...(deck.bracket || analysis.commanders.length > 0
-                ? [
-                    {
-                      id: 'bracket',
-                      title: ta('tabs.bracket'),
-                      content: (
-                        <div className="space-y-6">
-                          {deck.bracket && <BracketCard bracket={deck.bracket} />}
-                          {analysis.commanders.length > 0 && (
-                            <section className={deck.bracket ? 'border-t border-line pt-6' : ''}>
-                              <DeckComparisonCard
-                                commanders={analysis.commanders}
-                                comparison={comparison}
-                                edhrecUrl={edhrecCommanderUrl(analysis.commanders)}
-                                leastPopular={leastPopularCards(deck.entries)}
-                              />
-                            </section>
-                          )}
-                        </div>
-                      ),
-                    },
-                  ]
-                : []),
-              ...(showArcana
-                ? [
-                    {
-                      id: 'arcana',
-                      title: t('arcana.tab'),
-                      content: <ArcanaBracket deckId={deck.id} />,
-                    },
-                  ]
-                : []),
-              // Histórico (só o dono): as versões carregam quando a aba é aberta.
-              ...(deck.isOwner
-                ? [
-                    {
-                      id: 'historico',
-                      title: t('history.tab'),
-                      content: <DeckHistory deckId={deck.id} />,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </section>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'mana',
+                  title: ta('tabs.mana'),
+                  content: (
+                    <div className="space-y-6">
+                      <ManaCurve curve={analysis.manaCurve} cardsByCurve={analysis.cardsByCurve} />
+                      <p className="text-sm">
+                        {ta('averageCmc')}: <strong>{analysis.averageCmc}</strong> · {ta('lands')}:{' '}
+                        <strong>{analysis.lands}</strong>
+                      </p>
+                      <ColorPips pips={analysis.colorPips} />
+                      <section className="border-t border-line pt-6">
+                        <ManaBaseTable
+                          rows={analysis.manaBase}
+                          missing={analysis.manaDataMissing}
+                        />
+                      </section>
+                    </div>
+                  ),
+                },
+                ...(analysis.handOdds
+                  ? [
+                      {
+                        id: 'mao',
+                        title: ta('tabs.hand'),
+                        content: (
+                          <HandOdds
+                            odds={analysis.handOdds}
+                            action={
+                              <div className="flex flex-wrap gap-2">
+                                <Link href={`/decks/${deck.id}/testar`} className="btn-secondary">
+                                  <Icon name="play" />
+                                  {tTable('open')}
+                                </Link>
+                                <ModalButton
+                                  label={t('hand.open')}
+                                  title={t('hand.title')}
+                                  icon="openingHand"
+                                  wide
+                                >
+                                  <p className="muted text-sm">{t('hand.intro')}</p>
+                                  {/* Só o deck principal; a face da frente diz se é terreno. */}
+                                  <OpeningHand
+                                    lines={deck.lines.map((l) => ({
+                                      name: l.name,
+                                      board: l.board,
+                                      quantity: l.quantity,
+                                      isLand: (l.card?.typeLine ?? '')
+                                        .split('//')[0]!
+                                        .includes('Land'),
+                                      imageUri: l.card?.imageUri ?? null,
+                                    }))}
+                                  />
+                                </ModalButton>
+                              </div>
+                            }
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
+                {
+                  id: 'funcoes',
+                  title: ta('tabs.roles'),
+                  content: (
+                    <div className="space-y-6">
+                      <DeckRoles
+                        deckId={deck.id}
+                        roles={analysis.roles}
+                        cardsByRole={analysis.cardsByRole}
+                        targets={profile.roleTargets}
+                        tagged={analysis.rolesTagged}
+                      />
+                      {analysis.suggestions.length > 0 && (
+                        <section className="border-t border-line pt-6">
+                          <DeckSuggestions analysis={analysis} />
+                        </section>
+                      )}
+                    </div>
+                  ),
+                },
+                ...(deck.bracket || analysis.commanders.length > 0
+                  ? [
+                      {
+                        id: 'bracket',
+                        title: ta('tabs.bracket'),
+                        content: (
+                          <div className="space-y-6">
+                            {deck.bracket && <BracketCard bracket={deck.bracket} />}
+                            {analysis.commanders.length > 0 && (
+                              <section className={deck.bracket ? 'border-t border-line pt-6' : ''}>
+                                <DeckComparisonCard
+                                  commanders={analysis.commanders}
+                                  comparison={comparison}
+                                  edhrecUrl={edhrecCommanderUrl(analysis.commanders)}
+                                  leastPopular={leastPopularCards(deck.entries)}
+                                />
+                              </section>
+                            )}
+                          </div>
+                        ),
+                      },
+                    ]
+                  : []),
+                ...(showArcana
+                  ? [
+                      {
+                        id: 'arcana',
+                        title: t('arcana.tab'),
+                        content: <ArcanaBracket deckId={deck.id} />,
+                      },
+                    ]
+                  : []),
+                // Histórico (só o dono): as versões carregam quando a aba é aberta.
+                ...(deck.isOwner
+                  ? [
+                      {
+                        id: 'historico',
+                        title: t('history.tab'),
+                        content: <DeckHistory deckId={deck.id} />,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </section>
 
-        <DeckCards
-          deckId={deck.id}
-          lines={deck.lines}
-          isOwner={deck.isOwner}
-          inCollection={inCollection}
-          identity={commanderIdentity}
-          commanderLabel={commanderLabel}
-          canScan={deck.isOwner && (await canScanCards(user))}
-          usdBrl={rate?.rate ?? null}
-        />
-      </div>
-    </DeckPrintsProvider>
+          <DeckCards
+            deckId={deck.id}
+            lines={deck.lines}
+            isOwner={deck.isOwner}
+            inCollection={inCollection}
+            identity={commanderIdentity}
+            commanderLabel={commanderLabel}
+            canScan={deck.isOwner && (await canScanCards(user))}
+            usdBrl={rate?.rate ?? null}
+          />
+        </div>
+      </DeckPrintsProvider>
+    </DeckSourceLink>
   );
 }

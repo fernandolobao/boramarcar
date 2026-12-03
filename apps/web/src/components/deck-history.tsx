@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { useConfirmUnlink } from './deck-source-link';
 import { Icon } from './icons';
 
 interface Metrics {
@@ -75,7 +76,10 @@ export function DeckHistory({ deckId }: { deckId: string }) {
   }, [deckId, reload]);
   const load = () => setReload((n) => n + 1);
 
+  const confirmUnlink = useConfirmUnlink();
   const restore = async (v: Version) => {
+    // Voltar a uma versão muda a lista: num deck importado, desvincula da origem.
+    if (!(await confirmUnlink())) return;
     setBusy(true);
     try {
       await api(`/api/v1/decks/${deckId}/versions/${v.id}/restore`, { method: 'POST' });

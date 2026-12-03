@@ -22,6 +22,7 @@ import { useColors } from '@/lib/theme';
 import { Icon } from '@/components/icons';
 import { useLayout } from '@/lib/layout';
 import { router } from 'expo-router';
+import { confirmUnlink, linkedSource } from '@/lib/deck-unlink';
 
 const cap = (s: string) =>
   s
@@ -371,7 +372,11 @@ export function DeckBody({
             label={editing ? t('deckEditDone') : t('deckEditCards')}
             variant="secondary"
             accessibilityState={{ expanded: editing }}
-            onPress={() => setEditing((e) => !e)}
+            onPress={() => {
+              // Deck importado com link: entrar na edição avisa que mudar a lista desvincula.
+              if (editing) return setEditing(false);
+              void confirmUnlink(linkedSource(deck)).then((ok) => ok && setEditing(true));
+            }}
             style={{ alignSelf: 'flex-start' }}
           />
           <AppText muted accessibilityLiveRegion="polite">

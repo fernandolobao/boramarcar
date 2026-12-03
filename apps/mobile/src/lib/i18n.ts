@@ -1268,6 +1268,11 @@ const pt = {
   collectionSaveQuantity: 'Salvar quantidade',
   collectionRemoved: '{name} removida da coleção.',
   deckEditCards: 'Editar cartas',
+  deckUnlinkTitle: 'Desvincular do {source}?',
+  deckUnlinkText:
+    'Este deck foi importado do {source}. Mudar a lista aqui desvincula o deck do link de origem: ele deixa de sincronizar com o {source}, para a sincronização não desfazer suas mudanças. Para atualizar depois, cole a lista atualizada.',
+  deckUnlinkConfirm: 'Desvincular e alterar',
+  deckUnlinkCancel: 'Cancelar',
   deckEditDone: 'Concluir edição',
   deckCopies: 'Cópias',
   deckBoard: 'Onde',
@@ -2562,6 +2567,11 @@ const en: Messages = {
   collectionSaveQuantity: 'Save quantity',
   collectionRemoved: '{name} removed from the collection.',
   deckEditCards: 'Edit cards',
+  deckUnlinkTitle: 'Unlink from {source}?',
+  deckUnlinkText:
+    'This deck was imported from {source}. Changing the list here unlinks the deck from its source link: it stops syncing with {source}, so syncing does not undo your changes. To update it later, paste the updated list.',
+  deckUnlinkConfirm: 'Unlink and change',
+  deckUnlinkCancel: 'Cancel',
   deckEditDone: 'Done editing',
   deckCopies: 'Copies',
   deckBoard: 'Where',

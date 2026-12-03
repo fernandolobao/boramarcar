@@ -3,6 +3,7 @@ import { ApiError } from '@boramarcar/api-client';
 import { GAME_FORMATS, type GameFormat } from '@boramarcar/core/games';
 import { DECK_VISIBILITIES, type DeckVisibility } from '@boramarcar/core/decks';
 import { router } from 'expo-router';
+import { confirmUnlink, linkedSource } from '@/lib/deck-unlink';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 import { ConfirmButton } from '@/components/confirm-button';
@@ -68,6 +69,8 @@ export function DeckTools({
     });
   const sync = (text?: string) =>
     void run(async () => {
+      // Lista colada num deck com link: desvincula da origem (sincronizar pela origem, não).
+      if (text && !(await confirmUnlink(linkedSource(deck)))) return '';
       const r = await api.decks.sync(deck.id, text);
       setPasted('');
       onChanged();

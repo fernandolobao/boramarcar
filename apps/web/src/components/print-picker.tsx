@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, ApiError } from '@/lib/api';
+import { useConfirmUnlink } from './deck-source-link';
 import { Icon } from './icons';
 import { FormError, useApiAction } from './use-api-action';
 import { useLightDismiss } from './use-light-dismiss';
@@ -104,6 +105,7 @@ export function PrintPicker({
   useLightDismiss(dialog);
   const opener = useRef<HTMLButtonElement>(null);
   const { run, error, pending } = useApiAction();
+  const confirmUnlink = useConfirmUnlink();
   const [open, setOpen] = useState(false);
   // O diálogo vai para o <body> (portal) a partir da primeira abertura: o seletor pode estar
   // dentro de outro formulário (adicionar à coleção, separar cópias), e form dentro de form
@@ -190,23 +192,27 @@ export function PrintPicker({
                     dialog.current?.close();
                     return;
                   }
-                  void run(
-                    () =>
-                      onPick
-                        ? onPick(chosen, amount)
-                        : api(`/api/v1/decks/${deckId}/lines/print`, {
-                            method: 'POST',
-                            body: {
-                              name: line.name,
-                              board: line.board,
-                              fromScryfallId: line.scryfallId,
-                              toScryfallId: chosen,
-                              quantity: amount,
-                              ...(line.foil === undefined ? {} : { foil: line.foil }),
-                            },
-                          }),
-                    () => dialog.current?.close(),
-                  );
+                  // Trocar a edição de uma carta do deck muda a lista (desvincula da origem).
+                  void (onPick ? Promise.resolve(true) : confirmUnlink()).then((ok) => {
+                    if (!ok) return;
+                    void run(
+                      () =>
+                        onPick
+                          ? onPick(chosen, amount)
+                          : api(`/api/v1/decks/${deckId}/lines/print`, {
+                              method: 'POST',
+                              body: {
+                                name: line.name,
+                                board: line.board,
+                                fromScryfallId: line.scryfallId,
+                                toScryfallId: chosen,
+                                quantity: amount,
+                                ...(line.foil === undefined ? {} : { foil: line.foil }),
+                              },
+                            }),
+                      () => dialog.current?.close(),
+                    );
+                  });
                 }}
               >
                 <div className="flex items-start justify-between gap-3 border-b border-ink-200 p-4 dark:border-ink-800">

@@ -7,6 +7,7 @@ import { useId, useRef, useState } from 'react';
 import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { api } from '@/lib/api';
 import { Select } from '@/components/ds/select';
+import { useConfirmUnlink } from './deck-source-link';
 import { Choices } from './ds/choices';
 import { DeckEditContent } from './deck-edit-dialog';
 import { Icon, type IconName } from './icons';
@@ -61,24 +62,30 @@ export function DeckActions({
     }
   };
 
+  const confirmUnlink = useConfirmUnlink();
+  // Lista colada muda o deck aqui: num deck importado, desvincula da origem (sincronizar pela
+  // origem não desvincula).
   const runSync = (body: { text?: string }, done?: () => void) =>
-    void sync.run(
-      () =>
-        api<{ added: string[]; removed: string[]; changed: string[] }>(
-          `/api/v1/decks/${deckId}/sync`,
-          { method: 'POST', body },
-        ),
-      (r) => {
-        setMessage(
-          t('syncResult', {
-            added: r.added.length,
-            removed: r.removed.length,
-            changed: r.changed.length,
-          }),
-        );
-        done?.();
-      },
-    );
+    void (body.text ? confirmUnlink() : Promise.resolve(true)).then((ok) => {
+      if (!ok) return;
+      void sync.run(
+        () =>
+          api<{ added: string[]; removed: string[]; changed: string[] }>(
+            `/api/v1/decks/${deckId}/sync`,
+            { method: 'POST', body },
+          ),
+        (r) => {
+          setMessage(
+            t('syncResult', {
+              added: r.added.length,
+              removed: r.removed.length,
+              changed: r.changed.length,
+            }),
+          );
+          done?.();
+        },
+      );
+    });
 
   const entries: { key: string; label: string; icon: IconName; href?: string; dialog?: boolean }[] =
     [
