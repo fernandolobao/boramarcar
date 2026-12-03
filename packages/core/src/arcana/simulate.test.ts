@@ -947,6 +947,40 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     );
   });
 
+  it('compra quando criatura entra: só as de poder suficiente disparam', () => {
+    const packleader = (text: string) =>
+      creature('Packleader', '{2}{G}', 2, {
+        typeLine: 'Legendary Creature — Wolf',
+        oracleText: text,
+      });
+    const bear = creature('Bear', '{0}', 3);
+    const engine = creature('Engine', '{2}{G}', 3);
+    const by6 = (w: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [w],
+          library: [...repeat(bear, 40), ...repeat(engine, 4), ...repeat(forest, 55)],
+          engine: [engine.name],
+        },
+        OPTIONS,
+      ).engineByTurn6;
+    expect(
+      by6(
+        packleader(
+          'Whenever another creature you control with power 3 or greater enters, you may draw a card.',
+        ),
+      ),
+    ).toBeGreaterThan(by6(packleader('')) + 0.04);
+    // Poder 3 não chega a 4: não compra.
+    expect(
+      by6(
+        packleader(
+          'Whenever another creature you control with power 4 or greater enters, you may draw a card.',
+        ),
+      ),
+    ).toBe(by6(packleader('')));
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

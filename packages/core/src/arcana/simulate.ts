@@ -229,7 +229,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     fetchLands,
     drawOnce,
     // Compra ao conjurar conta a cada mágica (em `cast`), não uma por turno.
-    drawEach: repeated && (f.draw || drawMatch) && !f.castDraw ? 1 : 0,
+    drawEach: repeated && (f.draw || drawMatch) && !f.castDraw && !f.enterDraw ? 1 : 0,
     burn,
     overrunBonus: f.overrun ? (pump && pump[1] !== 'x' ? Number(pump[1]) : 3) : 0,
     poisonTeam: f.overrun && f.damage.includes('poison') && !isCreature,
@@ -434,11 +434,21 @@ function playGame(
   };
   /** Criaturas viradas para mana neste turno (não atacam). */
   const tappedForMana = new Set<Permanent>();
-  /** Compras ao conjurar já feitas por cada motor neste turno. */
+  /** Compras por gatilho (ao conjurar, ao entrar) já feitas por cada motor neste turno. */
   const castDraws = new Map<Permanent, number>();
-  const enter = (power: number) => {
+  const enter = (power: number, token: boolean, self: Permanent | null) => {
     events.entered += 1;
     events.enteredPower += Math.max(0, power);
+    // Compra quando a criatura entra (Guardian Project, Garruk's Packleader): até 3 por motor
+    // por turno, como a compra ao conjurar; a criatura não dispara o próprio gatilho.
+    for (const p of battlefield) {
+      const d = p.card.f.enterDraw;
+      if (!d || p === self || power < d.minPower || (token && d.nontoken)) continue;
+      const n = castDraws.get(p) ?? 0;
+      if (n >= 3) continue;
+      castDraws.set(p, n + 1);
+      hand.push(...deck.splice(0, 1));
+    }
   };
   const addCreatureTokens = (count: number, power: number, sinceTurn: number) => {
     const room = MAX_CREATURES - battlefield.filter((p) => p.card.isCreature).length;
@@ -446,7 +456,7 @@ function playGame(
       const token: Permanent = { card: tokenCard(power), sinceTurn, commander: false };
       battlefield.push(token);
       events.tokens.push(token);
-      enter(power);
+      enter(power, true, token);
     }
   };
   // Pool de mana do turno (definido a cada turno; fichas de mana entram nele).
@@ -690,7 +700,7 @@ function playGame(
         played.add(card.name);
         events.spells += 1;
       }
-      if (card.isCreature) enter(card.f.power ?? 0);
+      if (card.isCreature) enter(card.f.power ?? 0, false, battlefield.at(-1) ?? null);
       // Saga: o capítulo I agora (os outros, um por turno); o texto inteiro não conta junto.
       resolve(card.chapters ? card.chapters[0]! : card);
       return true;
