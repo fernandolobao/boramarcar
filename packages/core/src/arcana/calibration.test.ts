@@ -116,8 +116,18 @@ describe('Bracket Arcana: calibração com listas públicas', () => {
 
   it('Frodo + Sam: ganho de vida, Comida e o Anel contam na Força', () => {
     // Pedido do dono (03/12/2026): "the Ring tempts you" e o dreno por ganho de vida.
-    const improved = get('Frodo + Sam (melhorado)');
-    expect(score(improved, 'power')).toBeGreaterThanOrEqual(7);
-    expect(score(get('Frodo + Sam (Food'), 'power')).toBeGreaterThanOrEqual(4);
+    // Relativo (não depende da escala): o melhorado bate bem mais que o pré-construído.
+    const improved = score(get('Frodo + Sam (melhorado)'), 'power');
+    const precon = score(get('Frodo + Sam (Food'), 'power');
+    expect(improved).toBeGreaterThanOrEqual(6);
+    expect(improved - precon).toBeGreaterThanOrEqual(2);
+  });
+
+  it('fichas e gatilhos de entrada: a escala de Força não satura', () => {
+    // Pedido do dono (03/12/2026): fichas (Tesouro, Comida, Mutagen, Planeta…), cópias e
+    // gatilhos de entrada. Com eles, explosão e pressão não podem ficar todas no teto.
+    const powers = results.map((r) => score(r.result, 'power'));
+    expect(new Set(powers).size).toBeGreaterThanOrEqual(5);
+    expect(median(of('precon', 'power'))).toBeLessThanOrEqual(6);
   });
 });

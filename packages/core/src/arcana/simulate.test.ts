@@ -289,6 +289,74 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(ring).peakDamage).toBeGreaterThanOrEqual(base + 9);
   });
 
+  it('fichas de mana, Comida, Mutagen, cópias, gatilhos de entrada e multiplicadores', () => {
+    const run = (c: SimCardInput, extra: SimCardInput[] = [], lands = 99) =>
+      simulateGoldfish(
+        {
+          commanders: [c],
+          library: [...extra, ...repeat(forest, lands - extra.length)],
+          engine: [c.name],
+        },
+        OPTIONS,
+      );
+    const card = (
+      name: string,
+      oracleText: string,
+      manaCost = '{G}',
+      typeLine = 'Enchantment',
+    ): SimCardInput => ({
+      name,
+      manaCost,
+      cmc: parseManaCost(manaCost).generic + parseManaCost(manaCost).pips.length,
+      typeLine,
+      oracleText,
+    });
+    // Tesouro todo turno adianta um comandante caro.
+    const big = creature('Big Commander', '{6}{G}', 7);
+    const fillers = Array.from({ length: 40 }, (_, i) => filler(`F ${i}`, '{9}'));
+    const plain = run(big, [...fillers], 99);
+    const tithe = card('Tithe', 'At the beginning of your upkeep, create a Treasure token.');
+    const withTreasure = run(big, [...fillers.slice(0, 20), ...repeat(tithe, 20)], 99);
+    expect(withTreasure.engineTurn!).toBeLessThan(plain.engineTurn!);
+    // Comida todo turno + quem drena ao ganhar vida.
+    const bear = creature('Bear Commander', '{G}', 2);
+    const base = run(bear).peakDamage;
+    const goose = card('Goose', 'At the beginning of your upkeep, create a Food token.');
+    const bond = card('Bond', 'Whenever you gain life, each opponent loses 1 life.');
+    expect(run(bear, [...repeat(goose, 15), ...repeat(bond, 15)]).peakDamage).toBeGreaterThan(
+      base + 2,
+    );
+    // Mutagen todo turno: a criatura cresce.
+    const ooze = card('Ooze', 'At the beginning of your upkeep, create a Mutagen token.');
+    expect(run(bear, repeat(ooze, 30)).peakDamage).toBeGreaterThan(base + 2);
+    // Cópia da maior criatura todo turno (Helm of the Host).
+    const helm = card(
+      'Helm',
+      "At the beginning of combat on your turn, create a token that's a copy of equipped creature.",
+      '{4}',
+      'Artifact',
+    );
+    expect(run(bear, repeat(helm, 30)).peakDamage).toBeGreaterThan(base + 2);
+    // Gatilho de entrada: cada criatura que entra causa 3 (1 em cada oponente).
+    const maker = creature('Maker Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of your upkeep, create two 1/1 green Saproling creature tokens.',
+    });
+    const tremors = card(
+      'Tremors',
+      'Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.',
+    );
+    const noTremors = run(maker).peakDamage;
+    expect(run(maker, repeat(tremors, 30)).peakDamage).toBeGreaterThanOrEqual(noTremors + 6);
+    // Doubling Season dobra as fichas.
+    const season = card(
+      'Season',
+      'If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.',
+      '{G}',
+    );
+    expect(run(maker, repeat(season, 30)).peakDamage).toBeGreaterThan(noTremors + 2);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

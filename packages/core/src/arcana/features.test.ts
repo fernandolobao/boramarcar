@@ -173,7 +173,11 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       f('When this creature enters, create two 2/2 black Zombie creature tokens.').tokens,
     ).toEqual({ count: 2, power: 2, repeat: false });
     // Ganho de vida recorrente (efeito, não condição) e quem drena com ele.
-    expect(f('Whenever another creature enters, you gain 1 life.').repeatLifegain).toBe(true);
+    expect(f('At the beginning of your upkeep, you gain 1 life.').repeatLifegain).toBe(true);
+    // Ganho por criatura que entra (Soul Warden) é gatilho de entrada: um ganho por criatura.
+    const warden = f('Whenever another creature enters, you gain 1 life.');
+    expect(warden.repeatLifegain).toBe(false);
+    expect(warden.etb).toMatchObject({ lifegain: true });
     expect(f('At the beginning of combat on your turn, create a Food token.').repeatLifegain).toBe(
       true,
     );
@@ -191,5 +195,74 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toBe(true);
     expect(f('Creature spells you cast cost {1} less to cast.').ramp).toBe(true);
     expect(f('Vigilance').ramp).toBe(false);
+  });
+
+  it('todo tipo de ficha, cópias, multiplicadores e gatilhos de entrada (texto real)', () => {
+    const f = (oracleText: string) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine: 'Creature', oracleText });
+    const art = (t: string) => f(t).artifactTokens;
+    // Mutagen: um +1/+1; Comida ou Tesouro: vale o Tesouro (mana).
+    expect(art('When Michelangelo enters, create a Mutagen token.')).toMatchObject({
+      grow: 1,
+      repeat: false,
+    });
+    expect(
+      art(
+        'Landfall — Whenever a land you control enters, create a Food token or a Treasure token.',
+      ),
+    ).toMatchObject({ mana: 1, food: 0, repeat: true });
+    // Gatilho na frase anterior (Smothering Tithe) também repete.
+    expect(
+      art(
+        "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token.",
+      ),
+    ).toMatchObject({ mana: 1, repeat: true });
+    expect(
+      art(
+        'Whenever you attack, create a tapped Planet land token named New Planet with "{T}: Add one mana of any color."',
+      ),
+    ).toMatchObject({ source: 1, repeat: true });
+    expect(
+      art('When this creature enters, it deals 1 damage to each opponent. Create a Blood token.'),
+    ).toMatchObject({ draw: 1 });
+    expect(art('Whenever you cast your second spell each turn, investigate.')).toMatchObject({
+      draw: 1,
+      repeat: true,
+    });
+    expect(art('When this creature enters, incubate 3.')).toMatchObject({ incubator: 3 });
+    expect(art('Create an Incubator token with three +1/+1 counters on it.')).toMatchObject({
+      incubator: 3,
+    });
+    expect(art('Create two Treasure tokens.')).toMatchObject({ mana: 2 });
+    // Multiplicadores.
+    expect(
+      f(
+        'If an effect would create one or more tokens under your control, it creates twice that many of those tokens instead.',
+      ).tokenDoubler,
+    ).toEqual({ double: true, plus: null });
+    expect(
+      f(
+        'If one or more tokens would be created under your control, those tokens plus an additional Food token are created instead.',
+      ).tokenDoubler,
+    ).toEqual({ double: false, plus: 'food' });
+    // Cópias (repete por etapa ou {T}:) e gatilhos de entrada.
+    expect(
+      f(
+        "At the beginning of combat on your turn, create a token that's a copy of equipped creature, except the token isn't legendary.",
+      ).copies,
+    ).toEqual({ repeat: true });
+    expect(
+      f('Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.')
+        .etb,
+    ).toMatchObject({ damageEach: 3 });
+    expect(
+      f(
+        "Whenever another creature you control enters, this creature deals damage equal to that creature's power to any target.",
+      ).etb,
+    ).toMatchObject({ powerDamage: true });
+    expect(
+      f('Whenever a creature you control enters, put a +1/+1 counter on each creature you control.')
+        .etb,
+    ).toMatchObject({ countersEach: true });
   });
 });
