@@ -104,6 +104,9 @@ export interface CardFace {
   manaCost: string | null;
   typeLine: string;
   oracleText: string | null;
+  /** Poder e resistência da face (criaturas; a de trás de quem transforma pode ser outra). */
+  power?: string | null;
+  toughness?: string | null;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

@@ -112,6 +112,8 @@ export function mapScryfallCard(raw: unknown): CardData {
             manaCost: f.mana_cost || null,
             typeLine: f.type_line ?? '',
             oracleText: f.oracle_text ?? null,
+            power: f.power ?? null,
+            toughness: f.toughness ?? null,
           }))
         : [],
   };

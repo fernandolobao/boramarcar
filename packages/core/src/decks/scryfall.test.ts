@@ -83,7 +83,7 @@ describe('mapScryfallCard', () => {
 });
 
 describe('mapScryfallCard: faces (aventura)', () => {
-  it('guarda custo, tipo e texto de cada face; carta de uma face só guarda []', () => {
+  it('guarda custo, tipo, texto, poder e resistência de cada face; carta de uma face só guarda []', () => {
     const giant = mapScryfallCard({
       id: 'g',
       name: 'Beanstalk Giant // Fertile Footsteps',
@@ -97,6 +97,8 @@ describe('mapScryfallCard: faces (aventura)', () => {
           type_line: 'Creature — Giant',
           oracle_text:
             "Beanstalk Giant's power and toughness are each equal to the number of lands you control.",
+          power: '*',
+          toughness: '*',
         },
         {
           name: 'Fertile Footsteps',
@@ -114,6 +116,8 @@ describe('mapScryfallCard: faces (aventura)', () => {
         typeLine: 'Creature — Giant',
         oracleText:
           "Beanstalk Giant's power and toughness are each equal to the number of lands you control.",
+        power: '*',
+        toughness: '*',
       },
       {
         name: 'Fertile Footsteps',
@@ -121,6 +125,8 @@ describe('mapScryfallCard: faces (aventura)', () => {
         typeLine: 'Sorcery — Adventure',
         oracleText:
           'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+        power: null,
+        toughness: null,
       },
     ]);
     const single = mapScryfallCard({

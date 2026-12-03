@@ -27,6 +27,8 @@ export interface SimCardInput extends ArcanaCardInput {
         manaCost: string | null;
         typeLine: string;
         oracleText: string | null;
+        power?: string | null;
+        toughness?: string | null;
       }[]
     | null;
 }
