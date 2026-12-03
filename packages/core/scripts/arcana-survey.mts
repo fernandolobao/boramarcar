@@ -7,6 +7,7 @@
  *
  *   pnpm --filter @boramarcar/core arcana:survey
  *   pnpm --filter @boramarcar/core arcana:survey -- --branco "gatilho de ataque"
+ *   pnpm --filter @boramarcar/core arcana:survey -- --consulta "t:planeswalker" --palavras
  *
  * Só leitura no Scryfall (sem dados pessoais); respeita o limite de pedidos.
  */
@@ -42,10 +43,19 @@ const print = (line: string) => process.stdout.write(`${line}\n`);
 
 async function fetchLegends(): Promise<Legend[]> {
   const out: Legend[] = [];
+  // `--consulta "<busca do Scryfall>"`: outras cartas (planeswalkers, encantamentos, mágicas…),
+  // das mais jogadas para as menos (EDHREC), até `--limite` (800).
+  const arg = (name: string) => {
+    const i = process.argv.indexOf(name);
+    return i > 0 ? process.argv[i + 1] : undefined;
+  };
+  const query = arg('--consulta');
+  const limit = Number(arg('--limite') ?? (query ? 800 : Infinity));
   let url: string | null =
     'https://api.scryfall.com/cards/search?q=' +
-    encodeURIComponent('t:legendary t:creature game:paper') +
-    '&unique=cards';
+    encodeURIComponent(query ? `${query} game:paper` : 't:legendary t:creature game:paper') +
+    '&unique=cards' +
+    (query ? '&order=edhrec' : '');
   while (url) {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'ArcanaKin/1.0', Accept: 'application/json' },
@@ -72,10 +82,10 @@ async function fetchLegends(): Promise<Legend[]> {
         edhrecRank: c.edhrec_rank ?? null,
       });
     }
-    url = body.has_more ? (body.next_page ?? null) : null;
+    url = body.has_more && out.length < limit ? (body.next_page ?? null) : null;
     await new Promise((r) => setTimeout(r, 300));
   }
-  return out;
+  return out.slice(0, limit);
 }
 
 /** Mecânicas a vigiar (padrões no texto, sem o lembrete entre parênteses). */
@@ -138,6 +148,8 @@ const MECHANICS: Record<string, RegExp> = {
 const blank = (c: Legend) => {
   const f = cardFeatures({ ...c, arcanaTags: null, roles: [] });
   return (
+    // Habilidade de mana: no app, conta como fonte e aceleração (cor produzida e "add {…}").
+    !/\badd \{|\badd (one|two|three) mana/.test(text(c)) &&
     !f.answers.length &&
     !f.damage.some((d) => d !== 'combat') &&
     !f.evasive &&
@@ -195,7 +207,7 @@ const legends = await fetchLegends();
 const text = (c: Legend) => (c.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
 const popular = (c: Legend) => c.edhrecRank !== null && c.edhrecRank <= 3000;
 print(
-  `lendárias: ${legends.length} · populares: ${legends.filter(popular).length} · em branco: ${legends.filter(blank).length}`,
+  `cartas: ${legends.length} · populares: ${legends.filter(popular).length} · em branco: ${legends.filter(blank).length}`,
 );
 print('mecânica | lendárias | populares | em branco | exemplos populares');
 const rows = Object.entries(MECHANICS)
@@ -217,12 +229,16 @@ for (const r of rows) print(`${r.name} | ${r.n} | ${r.pop} | ${r.blank} | ${r.ex
 // primeiro), para achar o padrão que falta.
 const which = process.argv.indexOf('--branco');
 if (which > 0) {
-  const re = MECHANICS[process.argv[which + 1] as keyof typeof MECHANICS];
+  // "*": todas as cartas em branco, das mais jogadas para as menos.
+  const re =
+    process.argv[which + 1] === '*'
+      ? /./
+      : MECHANICS[process.argv[which + 1] as keyof typeof MECHANICS];
   if (!re) throw new Error(`Mecânica desconhecida: ${process.argv[which + 1]}`);
   const list = legends
     .filter((c) => re.test(text(c)) && blank(c))
     .sort((a, b) => (a.edhrecRank ?? 1e9) - (b.edhrecRank ?? 1e9));
-  for (const c of list.slice(0, 25))
+  for (const c of list.slice(0, 40))
     print(`\n# ${c.name} (${c.edhrecRank ?? '-'})\n${text(c).replace(/\n/g, ' / ')}`);
 }
 

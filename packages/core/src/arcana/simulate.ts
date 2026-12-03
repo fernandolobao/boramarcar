@@ -14,6 +14,7 @@ import {
   type ArcanaCardInput,
   type ArtifactTokenKind,
   type CardFeatures,
+  rulesText,
 } from './features';
 
 export interface SimCardInput extends ArcanaCardInput {
@@ -144,7 +145,7 @@ const toNumber = (s: string) => WORD_NUMBERS[s] ?? Number(s);
 function prepare(card: SimCardInput, identity: string[]): Prepared {
   const f = cardFeatures(card);
   // Sem o lembrete entre parênteses (o do Tesouro fala em "{T}, Sacrifice…: Add").
-  const text = (card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
+  const text = rulesText(card.oracleText);
   const type = card.typeLine.toLowerCase().split('//')[0]!;
   const isLand = type.includes('land');
   const isCreature = type.includes('creature');
