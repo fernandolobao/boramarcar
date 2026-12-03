@@ -6,7 +6,8 @@ import type { SimCardInput } from './simulate';
 
 /**
  * Calibração do Bracket Arcana com listas públicas (baixadas uma vez, em `__fixtures__`): cinco
- * de cEDH, seis casuais (brackets 2 e 3) e cinco pré-construídos recentes da Wizards. O teste
+ * de cEDH, seis casuais (brackets 2 e 3), cinco pré-construídos recentes da Wizards e o "Turtle
+ * Power!" (marcadores +1/+1 e ataque), puro e alterado com um combo de 3 cartas. O teste
  * falha se um ajuste de pesos ou cortes tirar os decks das faixas esperadas.
  *
  * Limites conhecidos (a simulação não vê tudo): o turbo sem terrenos (Rograkh) e a mana de
@@ -57,7 +58,7 @@ const get = (label: string) => results.find((r) => r.label.startsWith(label))!.r
 
 describe('Bracket Arcana: calibração com listas públicas', () => {
   it('as listas estão completas (100 cartas, cartas encontradas)', () => {
-    expect(results).toHaveLength(16);
+    expect(results).toHaveLength(18);
     for (const deck of referenceDecks as {
       label: string;
       commanders: string[];
@@ -96,5 +97,19 @@ describe('Bracket Arcana: calibração com listas públicas', () => {
   it('o motor dos decks de cEDH é combo', () => {
     for (const r of results.filter((x) => x.kind === 'cedh'))
       expect(r.result.engine.source, r.label).toBe('combo');
+  });
+
+  it('deck de ataque com marcadores: combo de 3 cartas sem tutores não vira o motor', () => {
+    // Pedido do dono (03/12/2026): o plano é crescer as criaturas e atacar, não o combo.
+    const cowabunga = get('Cowabunga');
+    expect(cowabunga.engine.source).toBe('commander');
+    expect(score(cowabunga, 'speed')).toBeGreaterThanOrEqual(6);
+    expect(score(cowabunga, 'power')).toBeGreaterThanOrEqual(6);
+    // O combo continua contando como rota a mais (Resiliência), mesmo sem ser o motor.
+    expect(
+      cowabunga.axes
+        .find((a) => a.axis === 'resilience')!
+        .indicators.find((i) => i.key === 'winRoutes')!.value,
+    ).toBeGreaterThanOrEqual(2);
   });
 });

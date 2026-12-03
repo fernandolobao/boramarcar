@@ -717,7 +717,7 @@
       "indicators": {
         "engineTurn": "Motor pronto (mediana da simulação)",
         "goldTurn": "Vitória sem interação, o turno de ouro (mediana)",
-        "fastMana": "Mana rápida (custo 0 ou 1)",
+        "ramp": "Ramp e mana extra (quanto mais barato, mais adianta)",
         "burst": "Explosão: o maior dano num turno",
         "reach": "Alcance: o tipo de dano, do mais fácil ao mais difícil de bloquear",
         "pressure": "Pressão: dano médio por turno depois do motor",
