@@ -420,6 +420,64 @@ export function rulesText(oracleText: string | null | undefined): string {
     .replace(/^(\+\d+|0): /gm, '{t}: ');
 }
 
+/**
+ * Respostas pelo texto (quando a carta não tem tags do Tagger). Ajustadas pela concordância com o
+ * Tagger nas 1500 cartas mais jogadas (`arcana:concordancia`): o alvo precisa ser uma criatura ou
+ * um permanente (não uma carta no cemitério), "target permanent" vale para os três tipos, e
+ * sobrecarga (overload) varre o campo.
+ */
+function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswer> {
+  const out = new Set<ArcanaAnswer>();
+  // "target …" até o substantivo, sem "card" depois (não é carta no cemitério).
+  const target = String.raw`(?:up to (?:one|two|three|x) )?(?:another )?(?:other )?target`;
+  const kinds = String.raw`(?:[a-z-]+(?:,| or| and/or)? )*?`;
+  const hits = (noun: string) =>
+    new RegExp(
+      String.raw`\b(?:destroy|exile)s? ${target} ${kinds}${noun}s?\b(?! cards?)|` +
+        String.raw`\breturn ${target} ${kinds}${noun}s?\b(?! cards?)[^.]* to (?:its|their) owner's hand|` +
+        String.raw`\bowner of ${target} ${kinds}${noun}\b[^.]*shuffles|` +
+        String.raw`\bput ${target} ${kinds}${noun}\b(?! cards?)[^.]*(?:on (?:the )?(?:top|bottom) of|into) (?:its|their) owner's library`,
+    );
+  const anyPermanent = hits('(?:nonland )?permanent');
+  if (
+    hits('creature').test(text) ||
+    anyPermanent.test(text) ||
+    /deals? (\d+|x) damage to (target creature|any target|target creature or planeswalker|target attacking)/.test(
+      text,
+    ) ||
+    /(each opponent|target player|target opponent|each other player) sacrifices (a|an|two|three)? ?(attacking )?(creature|nonland permanent)/.test(
+      text,
+    ) ||
+    /target creature gets -(\d+|x)\/-(\d+|x)/.test(text)
+  )
+    out.add('creature');
+  if (
+    /\b(destroy|exile) all (?!cards)|\b(destroy|exile) each (?!card)/.test(text) ||
+    /\breturn all [^.]*(creatures|permanents) to (their|its) owners?'? hands?/.test(text) ||
+    /damage to each (creature|other creature|creature and each planeswalker)/.test(text) ||
+    /\ball (other )?creatures get -(\d+|x)\/-(\d+|x)|each creature gets -(\d+|x)\/-(\d+|x)/.test(
+      text,
+    ) ||
+    keywords.some((k) => k.toLowerCase() === 'overload')
+  )
+    out.add('wide');
+  if (hits('artifact').test(text) || anyPermanent.test(text) || /destroy all artifacts/.test(text))
+    out.add('artifact');
+  if (
+    hits('enchantment').test(text) ||
+    anyPermanent.test(text) ||
+    /destroy all enchantments/.test(text)
+  )
+    out.add('enchantment');
+  if (
+    /exile (target player's|each opponent's|all|each player's) graveyards?|exile all cards from (all )?graveyards?|exile (up to (one|two|three|x) )?target cards? from (a|an opponent's) graveyards?|exile each opponent's graveyard/.test(
+      text,
+    )
+  )
+    out.add('graveyard');
+  return out;
+}
+
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
@@ -444,17 +502,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Interação
   const answers: ArcanaAnswer[] = [];
   const counters = tag('counterspell') || role('counterspell') || /\bcounter target\b/.test(text);
-  const destroysOrExiles = /\b(destroy|exile|return)s? (target|all|each)\b/;
-  if (
-    tag('creature-removal') ||
-    (!card.arcanaTags && destroysOrExiles.test(text) && /creature/.test(text)) ||
-    // Remoção por dano (Chandra, Lightning Bolt), sem tags.
-    (!card.arcanaTags &&
-      /deals? (\d+|x) damage to (target creature|any target|target creature or planeswalker)/.test(
-        text,
-      ))
-  )
-    answers.push('creature');
+  // Sem tags, o texto decide (medido contra o Tagger com `arcana:concordancia`).
+  const byText = card.arcanaTags ? null : textAnswers(text, keywords);
+  if (tag('creature-removal') || byText?.has('creature')) answers.push('creature');
   // Atordoar por muito tempo é quase remoção: 2+ marcadores de atordoamento ou "não desvira
   // enquanto…" (Spider-Woman, T'Pol).
   else if (
@@ -488,25 +538,19 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       answers.push('creature');
     if (/artifact/.test(steals[1]!)) answers.push('artifact');
   }
+  if (tag('sweeper') || byText?.has('wide')) answers.push('wide');
+  if (tag('artifact-removal') || byText?.has('artifact')) answers.push('artifact');
+  if (tag('enchantment-removal') || byText?.has('enchantment')) answers.push('enchantment');
+  // Descarte só conta quando é o oponente que descarta ("descarte uma carta" como custo, não).
   if (
-    tag('sweeper') ||
-    (!card.arcanaTags && /\b(destroy|exile|return) all\b|each creature/.test(text))
+    counters ||
+    tag('hand-disruption') ||
+    /(target (player|opponent)|each opponent|that player) (reveals [^.]*hand[^.]*|discards?)\b/.test(
+      text,
+    )
   )
-    answers.push('wide');
-  if (tag('artifact-removal') || (!card.arcanaTags && /(destroy|exile) target artifact/.test(text)))
-    answers.push('artifact');
-  if (
-    tag('enchantment-removal') ||
-    (!card.arcanaTags && /(destroy|exile) target (artifact or )?enchantment/.test(text))
-  )
-    answers.push('enchantment');
-  if (counters || tag('hand-disruption') || /\bdiscards? (that|a) card\b/.test(text))
     answers.push('stack');
-  if (
-    tag('graveyard-hate') ||
-    /exile (target player's|each opponent's|all cards from) graveyard/.test(text)
-  )
-    answers.push('graveyard');
+  if (tag('graveyard-hate') || byText?.has('graveyard')) answers.push('graveyard');
 
   const instantSpeed =
     front.includes('instant') || has(keywords, 'Flash') || has(keywords, 'Split second');
@@ -670,6 +714,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /return enchanted creature card to the battlefield|(dies|put into exile), return (that card|it) to the battlefield/.test(
         text,
       ) ||
+      // "… card com mana value 3 … from your graveyard" (Sun Titan) e "escolha cartas no seu
+      // cemitério … devolva" (Victimize).
+      /return [^.]*\bcards?\b[^.]* from your graveyard/.test(text) ||
+      /target [^.]*cards? in your graveyard[^.]*\. [^.]*return/.test(text) ||
       // "Até um/dois alvos" e a própria carta voltando do cemitério (Squee, Sephiroth).
       /return (up to (one|two|three|x) )?(other )?target [^.]*cards? from your graveyard|return up to (one|two|three|x) [^.]*cards? from your graveyard|return (this card|it) from your graveyard/.test(
         text,
@@ -850,6 +898,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // O Anel saqueia; Pista, Sangue, Junk e Shard compram ou filtram.
     draw:
       role('draw') ||
+      // Compra de uma vez ou em laço (Brainstorm, Faithless Looting), não só motores: quem compra é
+      // você (não o oponente).
+      /(?<!(opponent|player|controller|each player) )\bdraws? (a|one|two|three|four|five|x|\d+|that many) (additional )?cards?/.test(
+        text,
+      ) ||
       // Compra por exílio ("exile the top N cards… you may play/cast them": Etali, Dragonhawk).
       /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
         text,
@@ -896,7 +949,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       ) ||
       /untap all permanents you control during each other player's untap step/.test(text) ||
       // Buscar terreno para o campo (Rampant Growth, Cultivate), também pelo texto.
-      /search your library for [^.]*land cards?[^.]*onto the battlefield/.test(text) ||
+      /search your library for [^.]*(land|forest|island|swamp|mountain|plains)[^.]*cards?[^.]*onto the battlefield/.test(
+        text,
+      ) ||
+      // Aura que dá mana a mais no terreno (Wild Growth, Utopia Sprawl).
+      /tapped for mana, its controller adds an additional/.test(text) ||
       /create[^.]*\b(treasure|gold|powerstone|lander) tokens?|create[^.]*land tokens?|eldrazi (spawn|scion)/.test(
         text,
       ) ||

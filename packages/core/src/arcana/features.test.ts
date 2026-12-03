@@ -794,4 +794,85 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
         ?.repeat,
     ).toBe(false);
   });
+
+  it('respostas pelo texto, sem tags: alvo certo, "permanente", sobrecarga e falsos positivos', () => {
+    const f = (oracleText: string, typeLine = 'Instant', keywords: string[] = []) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText, keywords }).answers;
+    // "Target permanent" vale para criatura, artefato e encantamento.
+    expect(
+      f('Destroy target permanent. Its controller creates a 3/3 green Beast creature token.'),
+    ).toEqual(expect.arrayContaining(['creature', 'artifact', 'enchantment']));
+    expect(
+      f(
+        'The owner of target permanent shuffles it into their library, then reveals the top card of their library.',
+      ),
+    ).toContain('creature');
+    expect(
+      f("Return target nonland permanent you don't control to its owner's hand.", 'Instant', [
+        'Overload',
+      ]),
+    ).toEqual(expect.arrayContaining(['creature', 'wide']));
+    // Varrer: sobrecarga e -X/-X para todas.
+    expect(f("Destroy target artifact you don't control.", 'Sorcery', ['Overload'])).toEqual(
+      expect.arrayContaining(['artifact', 'wide']),
+    );
+    expect(
+      f(
+        'As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.',
+        'Sorcery',
+      ),
+    ).toContain('wide');
+    // Falsos positivos de antes: devolver carta do cemitério, "each creature" em pillowfort,
+    // descarte como custo.
+    expect(
+      f(
+        'When this creature enters, you may return target card from your graveyard to your hand.',
+        'Creature',
+      ),
+    ).toEqual([]);
+    expect(
+      f(
+        "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+        'Enchantment',
+      ),
+    ).toEqual([]);
+    expect(
+      f('As an additional cost to cast this spell, discard a card.\nDraw two cards.', 'Sorcery'),
+    ).toEqual([]);
+    // Descarte do oponente conta.
+    expect(
+      f(
+        'Target opponent reveals their hand. You choose a nonland card from it. That player discards that card.',
+        'Sorcery',
+      ),
+    ).toContain('stack');
+    // Compra de uma vez, recursão e ramp por tipo de terreno.
+    expect(
+      cardFeatures({
+        name: 'B',
+        cmc: 1,
+        typeLine: 'Instant',
+        oracleText:
+          'Draw three cards, then put two cards from your hand on top of your library in any order.',
+      }).draw,
+    ).toBe(true);
+    expect(
+      cardFeatures({
+        name: 'S',
+        cmc: 6,
+        typeLine: 'Creature',
+        oracleText:
+          'Whenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield.',
+      }).recursion,
+    ).toBe(true);
+    expect(
+      cardFeatures({
+        name: 'F',
+        cmc: 2,
+        typeLine: 'Sorcery',
+        oracleText:
+          'Search your library for a basic Forest card, put it onto the battlefield tapped, then shuffle.',
+      }).ramp,
+    ).toBe(true);
+  });
 });

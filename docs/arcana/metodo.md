@@ -29,6 +29,7 @@ O que aprendemos ajustando o Bracket Arcana com decks reais (dez/2026). Vale par
 - **Recorrente × uma vez:** um gatilho ("sempre que", "no início de") ou uma habilidade de virar (`{T}:`) se repete todo turno. "Ao entrar" ou ao conjurar acontece uma vez. A diferença muda tudo na simulação.
 - **Face da frente:** "Instantânea // Terreno" é mágica. Terrenos que respondem (Otawara, Boseiju) contam como interação.
 - **Buscar terreno não é tutor:** fetchland diz "Forest or Island card", não "basic land".
+- **Meça antes e depois:** `arcana:concordancia` mostra precisão e cobertura de cada sinal contra o Tagger, nas cartas mais jogadas primeiro. Separe o que é erro do que é escolha do modelo (busca de terreno é ramp, contramágica protege o motor) e ajuste a definição da medição, não o classificador, quando for escolha.
 - **Teste cada sinal novo em cartas reais** das fixtures (`__fixtures__/cards.json`) e procure também **falsos positivos**: revise a saída em todas as cartas, não só nas do teste.
 
 ## Fichas: classifique pelo efeito, não pelo nome
@@ -112,7 +113,7 @@ Junto com as fichas:
 
 Atualize esta lista a cada rodada: o que entrou sai daqui; o que for achado entra. O levantamento (`--branco`) e o `arcana:top` são as fontes.
 
-- **Leitura pelo texto, sem o Tagger (a maior):** com o Tagger fora do ar, a Interação dos decks mais jogados cai pela metade (Kefka 10 → 5, Edgar 4 → 2). Remoção, proteção e contramágica pelo texto ainda são fracas. Medir a concordância texto × tags carta a carta e fechar a diferença.
+- **Leitura pelo texto, sem o Tagger (a maior, em andamento):** meça com `pnpm --filter @boramarcar/core arcana:concordancia` (as 1500 cartas mais jogadas, com o Tagger como gabarito; `-- --sinal remocao` lista todos os erros de um sinal). Em 03/12/2026, a primeira rodada levou remoção de artefato de 36% para 86% de cobertura, de encantamento de 24% para 82%, a precisão de remoção de criatura de 69% para 87% e a de varrer o campo de 41% para 88%, e a compra de 45% para 71%; nos 30 decks mais jogados sem o Tagger, o erro médio da Interação caiu de 2,2 para 1,0 ponto. Ainda baixos: proteção (50%; contramágica conta como proteção de propósito), dano direto (56%), saída de sacrifício (36%), recursão (62%) e tutor (48%, as fetchlands são terreno para o modelo).
 - **Dobrar gatilhos de entrada** (Panharmonicon, Annie Joins Up) e de criaturas lendárias.
 - **Mana:** auras de mana em terreno (Wild Growth: a cor produzida já conta como fonte; falta o "+1 por turno" no terreno), Cryptolith Rite (criaturas viram fonte), Black Market, Mana Vault.
 - **Mágicas que viram permanentes:** aventuras, sagas (capítulos), cartas que transformam, omen; só as cartas preparadas (duas faces) estão cobertas.
