@@ -699,4 +699,29 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ),
     ).toMatchObject({ deathDouble: true, repeatLifegain: true });
   });
+
+  it('cavar o topo, conjurar de graça e tomar o controle de vez (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText });
+    expect(
+      f(
+        'When Astor enters, look at the top seven cards of your library. You may reveal an Equipment or Vehicle card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.',
+      ).draw,
+    ).toBe(true);
+    expect(
+      f(
+        'Once during each of your turns, you may cast an instant or sorcery spell from your hand without paying its mana cost.',
+      ).ramp,
+    ).toBe(true);
+    expect(f('{U}{U}, {T}: Gain control of target legendary permanent.').answers).toContain(
+      'creature',
+    );
+    expect(f('{3}{U}: Gain control of target artifact.').answers).toContain('artifact');
+    // Até o fim do turno é ataque emprestado, não resposta.
+    expect(
+      f(
+        'When this enters, gain control of target creature until end of turn. Untap it. It gains haste until end of turn.',
+      ).answers,
+    ).not.toContain('creature');
+  });
 });
