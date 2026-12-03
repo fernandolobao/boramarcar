@@ -119,6 +119,8 @@ interface Prepared {
   cmc: number;
   f: CardFeatures;
   cost: Cost;
+  /** Ninjutsu/Sneak: custo alternativo trocando por um atacante (ver `CardFeatures.swapCost`). */
+  swapCost: Cost | null;
   isLand: boolean;
   isCreature: boolean;
   isPermanent: boolean;
@@ -201,6 +203,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     cmc: card.cmc,
     f,
     cost: parseManaCost(card.manaCost),
+    swapCost: f.swapCost ? parseManaCost(f.swapCost.cost) : null,
     isLand,
     isCreature,
     isPermanent,
@@ -221,6 +224,9 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
 }
 
 /** Paga um custo com as unidades de mana disponíveis (cada uma = cores que ela pode ser). */
+/** Tamanho do custo (genérico + símbolos coloridos), para comparar custos alternativos. */
+const costSize = (cost: Cost) => cost.generic + cost.pips.length;
+
 function pay(cost: Cost, pool: string[][]): number[] | null {
   if (cost.generic + cost.pips.length > pool.length) return null;
   const used = new Set<number>();
@@ -523,14 +529,41 @@ function playGame(
         null
       );
     };
+    /** Quem volta para a mão no ninjutsu/sneak: o atacante de menor poder que não é o comandante. */
+    const swapTarget = () =>
+      battlefield
+        .filter((p) => p.card.isCreature && !p.commander && p.sinceTurn < turn)
+        .sort((a, b) => (a.card.f.power ?? 0) - (b.card.f.power ?? 0))[0] ?? null;
     const cast = (card: Prepared, fromCommand: boolean): boolean => {
       // Custo adicional de sacrificar (Culling the Weak, Diabolic Intent): sem o que
       // sacrificar, não dá para conjurar. (Artefato: sem rastrear artefatos-ficha, libera.)
       const sacrificed =
         card.f.sacCost && card.f.sacCost !== 'artifact' ? fodder(card.f.sacCost) : null;
       if (card.f.sacCost && card.f.sacCost !== 'artifact' && !sacrificed) return false;
-      const used = pay(card.cost, pool);
+      // Ninjutsu/Sneak: com um atacante disponível (sem bloqueadores, todos passam), paga o custo
+      // alternativo se for menor e devolve à mão o atacante mais fraco (não o comandante).
+      // Criatura só troca por uma mais fraca (trocar ninja por ninja não ganha nada), a não ser
+      // que o valor seja o gatilho de dano (Yuriko pelo comandante, ninjas que drenam); mágica com
+      // Sneak troca pelo desconto.
+      const candidate = card.swapCost ? swapTarget() : null;
+      const swapOut =
+        candidate &&
+        (!card.isCreature ||
+          fromCommand ||
+          !!card.f.revealDrain ||
+          (candidate.card.f.power ?? 0) < (card.f.power ?? 0))
+          ? candidate
+          : null;
+      const swapUsed =
+        swapOut && card.swapCost && costSize(card.swapCost) < costSize(card.cost)
+          ? pay(card.swapCost, pool)
+          : null;
+      const used = swapUsed ?? pay(card.cost, pool);
       if (!used) return false;
+      if (swapUsed && swapOut) {
+        battlefield.splice(battlefield.indexOf(swapOut), 1);
+        if (!TOKEN_CARDS.has(swapOut.card)) hand.push(swapOut.card);
+      }
       if (sacrificed) {
         battlefield.splice(battlefield.indexOf(sacrificed), 1);
         if (sacrificed.card.isCreature) events.deaths += 1;
@@ -541,7 +574,12 @@ function playGame(
       if (fromCommand) command.splice(command.indexOf(card), 1);
       else hand.splice(hand.indexOf(card), 1);
       if (card.isPermanent) {
-        battlefield.push({ card, sinceTurn: turn, commander: fromCommand });
+        // Entrou atacando (ninjutsu/sneak): ataca neste turno.
+        battlefield.push({
+          card,
+          sinceTurn: swapUsed && card.isCreature ? turn - 1 : turn,
+          commander: fromCommand,
+        });
         // Pedras de mana e terrenos entram desvirados; a mana já serve neste turno.
         if (card.source && !card.isCreature && !card.isLand && !card.source.entersTapped)
           for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);

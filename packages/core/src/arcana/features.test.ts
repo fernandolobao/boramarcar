@@ -1061,4 +1061,34 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ),
     ).toContain('graveyard');
   });
+
+  it('ninjutsu, commander ninjutsu e sneak; ganho de vida por vínculo dado e Comida', () => {
+    const f = (oracleText: string, typeLine = 'Creature — Ninja') =>
+      cardFeatures({ name: 'X', cmc: 5, typeLine, oracleText });
+    expect(
+      f(
+        'Ninjutsu {2}{U}{B} ({2}{U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)',
+      ).swapCost,
+    ).toEqual({ kind: 'ninjutsu', cost: '{2}{U}{B}' });
+    expect(
+      f(
+        'Commander ninjutsu {U}{B}\nWhenever a Ninja you control deals combat damage to a player, draw a card.',
+      ).swapCost,
+    ).toEqual({ kind: 'ninjutsu', cost: '{U}{B}' });
+    expect(
+      f(
+        'Sneak {1}{B} (You may cast this spell for {1}{B} if you also return an unblocked attacker you control to hand during the declare blockers step.)\nSearch your library for a card, put that card into your hand, then shuffle.',
+        'Sorcery',
+      ).swapCost,
+    ).toEqual({ kind: 'sneak', cost: '{1}{B}' });
+    expect(f('Flying').swapCost).toBeNull();
+    // Ganho de vida.
+    expect(
+      f('Equipped creature has deathtouch and lifelink.\nEquip {2}', 'Artifact — Equipment')
+        .lifeDefense,
+    ).toContain('lifegain');
+    expect(
+      f('Whenever this creature enters or attacks, create a Food token.').lifeDefense,
+    ).toContain('lifegain');
+  });
 });

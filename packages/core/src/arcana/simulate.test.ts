@@ -682,6 +682,29 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(r.peakDamage).toBeGreaterThanOrEqual(10);
   });
 
+  it('ninjutsu: a ninja entra atacando, mais barata, trocando por um atacante', () => {
+    const ninja = (name: string, oracleText: string) =>
+      creature(name, '{5}{G}', 5, { typeLine: 'Creature — Human Ninja', oracleText });
+    const withNinjutsu = ninja(
+      'Ninja',
+      'Ninjutsu {G} ({G}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)',
+    );
+    const plain = ninja('Plain Ninja', '');
+    const bear = creature('Bear Commander', '{G}', 1);
+    const fodder = creature('Fodder', '{G}', 1);
+    const run = (c: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [bear],
+          library: [...repeat(fodder, 10), ...repeat(c, 20), ...repeat(forest, 69)],
+          engine: [bear.name],
+        },
+        OPTIONS,
+      );
+    // Por {G} em vez de {5}{G}, e atacando no turno em que entra: mais dano por turno.
+    expect(run(withNinjutsu).damagePerTurn).toBeGreaterThan(run(plain).damagePerTurn);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
