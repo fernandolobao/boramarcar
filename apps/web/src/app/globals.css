@@ -629,6 +629,35 @@ button[aria-busy='true']::before {
   }
 }
 
+/* Bracket Arcana calculando: o hexágono se preenche do centro às bordas, em ciclo (não há
+   progresso real para mostrar). Com "reduzir movimento", fica parado e meio preenchido. */
+.arcana-loading-fill {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arcana-fill 1.8s ease-in-out infinite;
+}
+@keyframes arcana-fill {
+  0% {
+    transform: scale(0.05);
+    opacity: 0.35;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcana-loading-fill {
+    animation: none;
+    transform: scale(0.5);
+    opacity: 0.6;
+  }
+}
+
 /* Barra no topo durante ações e mudanças de página (indeterminada). */
 .activity-bar {
   position: fixed;
