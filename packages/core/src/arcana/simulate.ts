@@ -344,8 +344,6 @@ function playGame(
   const played = new Set<string>(); // instantâneas e feitiços conjurados
   const inPlay = (name: string) =>
     played.has(name) || battlefield.some((p) => p.card.name === name);
-  let damage = 0;
-  let commanderDamage = 0;
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
   /** O que entrou e o que se ganhou neste turno (gatilhos de entrada e de ganho de vida). */
@@ -425,6 +423,7 @@ function playGame(
   let peak = 0;
   let damageAfterEngine = 0;
   let peakWeighted = 0;
+  let weightedTotal = 0;
   let damageAfterEngineWeighted = 0;
   let turnsAfterEngine = 0;
 
@@ -757,8 +756,8 @@ function playGame(
       attackers += 1;
       biggest = Math.max(biggest, power);
       if (p.commander) {
-        commanderDamage += dealt;
-        turnCommander += dealt;
+        // O peso do dano de comandante vale para o dano comum; veneno já pesa 4 (não soma os dois).
+        if (!(p.card.infect || poisonTeam)) turnCommander += dealt;
       }
       // Yuriko: cada criatura do tipo que causa dano revela o topo; cada oponente perde o custo.
       if (revealTribe && (p.commander || p.card.typeLine.includes(revealTribe))) {
@@ -840,10 +839,10 @@ function playGame(
     ringTempts += battlefield.filter((p) => p.card.f.ringTempts && p.sinceTurn <= turn).length;
     if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
     turnDamage += burn * amplify + etbDamage + revealDamage;
-    damage += turnDamage;
     peak = Math.max(peak, turnDamage);
     const weighted = turnDamage + turnCommander * (LIFE_TOTAL / (3 * COMMANDER_LETHAL) - 1);
     peakWeighted = Math.max(peakWeighted, weighted);
+    weightedTotal += weighted;
     // Segunda fase principal: a mana dos altares conjura o que der (vale para o próximo turno).
     if (afterCombatMana) {
       for (let k = 0; k < afterCombatMana; k++) pool.push(ANY_COLOR);
@@ -858,7 +857,9 @@ function playGame(
     const comboReady = combos.some(
       (combo) => combo.pieces.every((n) => inPlay(n)) && pool.length >= combo.mana,
     );
-    if (comboReady || damage >= LIFE_TOTAL || commanderDamage >= COMMANDER_LETHAL) {
+    // Vitória: os três oponentes mortos. Em vida equivalente (dano de comandante vale 120/63),
+    // 120 é a mesa toda; 21 de comandante num oponente só derruba um.
+    if (comboReady || weightedTotal >= LIFE_TOTAL) {
       return {
         engineTurn,
         winTurn: turn,
