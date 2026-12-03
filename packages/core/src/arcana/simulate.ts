@@ -386,6 +386,8 @@ function playGame(
     played.has(name) || battlefield.some((p) => p.card.name === name);
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
+  /** Monarca ou iniciativa: uma compra a mais por turno (ninguém rouba na partida solo). */
+  let monarch = false;
   /** O que entrou e o que se ganhou neste turno (gatilhos de entrada e de ganho de vida). */
   const events = {
     lands: 0,
@@ -471,7 +473,7 @@ function playGame(
 
   for (let turn = 1; turn <= maxTurns; turn++) {
     // Compra (no multijogador, todos compram no primeiro turno), mais as compras recorrentes.
-    const draws = 1 + battlefield.reduce((n, p) => n + p.card.drawEach, 0);
+    const draws = 1 + battlefield.reduce((n, p) => n + p.card.drawEach, 0) + (monarch ? 1 : 0);
     hand.push(...deck.splice(0, draws));
 
     Object.assign(events, {
@@ -564,6 +566,8 @@ function playGame(
     let overrun = 0;
     let poisonTeam = false;
     let burn = 0;
+    /** Dano entre os oponentes por criaturas provocadas neste turno. */
+    let goadDamage = 0;
     /** Cartas moídas (somando os oponentes) por mágicas conjuradas neste turno. */
     let milledNow = 0;
     /** Algo para sacrificar como custo: ficha primeiro, depois a menor criatura (não o comandante). */
@@ -644,6 +648,9 @@ function playGame(
 
     /** Efeitos ao conjurar/entrar (e de cada capítulo de saga). */
     const resolve = (card: Prepared) => {
+      if (card.f.monarch) monarch = true;
+      // Provocar todas as criaturas (Disrupt Decorum): cada oponente leva um ataque (~3) de outro.
+      if (card.f.goad?.all && !card.f.goad.repeat) goadDamage += 3 * 3;
       if (card.f.mill && card.f.mill.per === null)
         milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : 1);
       // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
@@ -965,7 +972,10 @@ function playGame(
     // Anel que causa dano de combate faz cada oponente perder 3.
     ringTempts += battlefield.filter((p) => p.card.f.ringTempts && p.sinceTurn <= turn).length;
     if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
-    turnDamage += burn * amplify + etbDamage + revealDamage;
+    // Provocar todo turno: uma criatura do oponente (poder ~3) ataca outro oponente.
+    for (const p of battlefield)
+      if (p.card.f.goad?.repeat && p.sinceTurn <= turn) goadDamage += p.card.f.goad.all ? 9 : 3;
+    turnDamage += burn * amplify + etbDamage + revealDamage + goadDamage;
     // Moer o oponente: mágicas deste turno e permanentes que moem de novo (a cada turno, por
     // terreno ou por permanente que entra). Bruvac dobra; com Mindcrank o dano também mói.
     let milled = milledNow;

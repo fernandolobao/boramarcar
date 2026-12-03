@@ -804,6 +804,46 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(benalia).damagePerTurn).toBeGreaterThan(run(once).damagePerTurn);
   });
 
+  it('monarca dá uma compra por turno; provocar faz os oponentes se atacarem', () => {
+    const card = (name: string, oracleText: string, typeLine = 'Sorcery'): SimCardInput => ({
+      name,
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine,
+      oracleText,
+    });
+    const commander = creature('Plain Commander', '{G}', 1);
+    const run = (extra: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [commander],
+          library: [...extra, ...repeat(forest, 99 - extra.length)],
+          engine: [commander.name],
+        },
+        OPTIONS,
+      );
+    // Monarca: com mais compra, a peça cara do deck aparece antes (o motor fica pronto antes).
+    const piece = filler('Engine Piece', '{3}');
+    const engineRun = (extra: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [commander],
+          library: [...extra, piece, ...repeat(forest, 98 - extra.length)],
+          engine: ['Engine Piece'],
+        },
+        OPTIONS,
+      );
+    const crown = card('Crown', 'You become the monarch.');
+    expect(engineRun(repeat(crown, 10)).engineByTurn6).toBeGreaterThan(engineRun([]).engineByTurn6);
+    // Provocar todo turno: dano entre os oponentes conta.
+    const goader = card(
+      'Goader',
+      'At the beginning of combat on your turn, goad target creature an opponent controls.',
+      'Enchantment',
+    );
+    expect(run(repeat(goader, 10)).damagePerTurn).toBeGreaterThan(run([]).damagePerTurn + 2);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

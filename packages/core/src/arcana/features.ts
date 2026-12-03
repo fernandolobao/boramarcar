@@ -75,6 +75,16 @@ export interface CardFeatures {
   mill: { amount: number; each: boolean; per: 'turn' | 'land' | 'enter' | null } | null;
   /** Mói o dobro (Bruvac) ou o dano também mói (Mindcrank). */
   millBoost: 'double' | 'fromDamage' | null;
+  /**
+   * Monarca ou iniciativa: um estado do jogo (vale depois que a carta resolve) que dá uma compra a
+   * mais por turno (o monarca compra no fim do turno; a iniciativa explora a Masmorra).
+   */
+  monarch: boolean;
+  /**
+   * Provocar (goad): as criaturas provocadas atacam outro jogador. `repeat` = de novo a cada
+   * turno (gatilho); `all` = todas as criaturas dos oponentes de uma vez (Disrupt Decorum).
+   */
+  goad: { repeat: boolean; all: boolean } | null;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
   deathDouble: boolean;
   doubleStrike: boolean;
@@ -738,7 +748,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   )
     lifeDefense.push('lifegain');
   if (tag('fog') || /prevent all combat damage/.test(text)) lifeDefense.push('fog');
-  if (tag('pillowfort') || /can't attack you\b/.test(text)) lifeDefense.push('pillowfort');
+  // Provocar também afasta os ataques de você (as provocadas atacam outro jogador).
+  if (tag('pillowfort') || /can't attack you\b/.test(text) || /\bgoad(s|ed)?\b/.test(text))
+    lifeDefense.push('pillowfort');
 
   // Resiliência
   const lock =
@@ -798,6 +810,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
         : /whenever an opponent loses life, that player mills that many/.test(text)
           ? 'fromDamage'
           : null,
+    monarch: /you become the monarch|you take the initiative|take the initiative/.test(text),
+    goad: /\bgoad(s|ed)?\b/.test(text)
+      ? {
+          repeat: /\b(whenever|at the beginning of)\b[^.]*\bgoad/.test(text),
+          all: /goad (all|each) creatures?/.test(text),
+        }
+      : null,
     deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
       text,
     ),
@@ -1058,6 +1077,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // O Anel saqueia; Pista, Sangue, Junk e Shard compram ou filtram.
     draw:
       role('draw') ||
+      // Monarca e iniciativa: uma compra a mais por turno enquanto durar.
+      /you become the monarch|take the initiative/.test(text) ||
       // Compra de uma vez ou em laço (Brainstorm, Faithless Looting), não só motores: quem compra é
       // você (não o oponente).
       /(?<!(opponent|controller) )\bdraws? (a|one|two|three|four|five|six|seven|x|\d+|that many) (additional )?cards?/.test(
