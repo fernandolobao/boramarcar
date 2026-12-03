@@ -1120,4 +1120,34 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
         .creatureMana,
     ).toBe('tokens');
   });
+
+  it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Creature') =>
+      cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
+    expect(
+      f('Landfall — Whenever a land you control enters, each opponent mills three cards.'),
+    ).toMatchObject({ mill: { amount: 3, each: true, per: 'land' }, damage: ['mill'] });
+    expect(f('Target player mills half their library, rounded down.', 'Sorcery').mill).toEqual({
+      amount: 40,
+      each: false,
+      per: null,
+    });
+    expect(
+      f('Whenever another permanent you control enters, each opponent mills a card.', 'Artifact')
+        .mill,
+    ).toEqual({ amount: 1, each: true, per: 'enter' });
+    expect(
+      f('If an opponent would mill one or more cards, they mill twice that many cards instead.')
+        .millBoost,
+    ).toBe('double');
+    expect(
+      f('Whenever an opponent loses life, that player mills that many cards.', 'Artifact')
+        .millBoost,
+    ).toBe('fromDamage');
+    // Moer a si mesmo não é moer o oponente.
+    expect(f('When this creature enters, mill three cards.')).toMatchObject({
+      mill: null,
+      selfMill: true,
+    });
+  });
 });

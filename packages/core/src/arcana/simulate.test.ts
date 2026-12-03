@@ -750,6 +750,29 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     );
   });
 
+  it('moer o oponente conta como dano (0,5 por carta); Bruvac dobra', () => {
+    const crab = creature('Crab Commander', '{G}', 0, {
+      oracleText: 'Landfall — Whenever a land you control enters, each opponent mills three cards.',
+    });
+    const bruvac = creature('Bruvac', '{G}', 1, {
+      oracleText:
+        'If an opponent would mill one or more cards, they mill twice that many cards instead.',
+    });
+    const run = (extra: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [crab],
+          library: [...extra, ...repeat(forest, 99 - extra.length)],
+          engine: [crab.name],
+        },
+        OPTIONS,
+      );
+    // Um terreno por turno: 3 cartas × 3 oponentes × 0,5 = 4,5 por turno.
+    const plain = run([]);
+    expect(plain.peakDamage).toBeGreaterThanOrEqual(4.5);
+    expect(run(repeat(bruvac, 20)).peakDamage).toBeGreaterThan(plain.peakDamage);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

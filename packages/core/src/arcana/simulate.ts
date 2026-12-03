@@ -72,6 +72,8 @@ export interface GoldfishResult {
 
 const LIFE_TOTAL = 120;
 const POISON_PER_LIFE = 4; // 30 marcadores ≈ 120 de vida.
+/** Moer: ~80 cartas no grimório de cada oponente ≈ 40 de vida, então cada carta vale 0,5. */
+const MILL_PER_LIFE = 0.5;
 const COMMANDER_LETHAL = 21;
 const COLORS = ['W', 'U', 'B', 'R', 'G'];
 
@@ -531,6 +533,8 @@ function playGame(
     let overrun = 0;
     let poisonTeam = false;
     let burn = 0;
+    /** Cartas moídas (somando os oponentes) por mágicas conjuradas neste turno. */
+    let milledNow = 0;
     /** Algo para sacrificar como custo: ficha primeiro, depois a menor criatura (não o comandante). */
     const fodder = (kind: 'creature' | 'artifact' | 'land'): Permanent | null => {
       if (kind === 'land') return battlefield.find((p) => p.card.isLand) ?? null;
@@ -599,6 +603,8 @@ function playGame(
           for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);
       } else {
         played.add(card.name);
+        if (card.f.mill && card.f.mill.per === null)
+          milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : 1);
         events.spells += 1;
       }
       if (card.isCreature) enter(card.f.power ?? 0);
@@ -914,6 +920,19 @@ function playGame(
     ringTempts += battlefield.filter((p) => p.card.f.ringTempts && p.sinceTurn <= turn).length;
     if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
     turnDamage += burn * amplify + etbDamage + revealDamage;
+    // Moer o oponente: mágicas deste turno e permanentes que moem de novo (a cada turno, por
+    // terreno ou por permanente que entra). Bruvac dobra; com Mindcrank o dano também mói.
+    let milled = milledNow;
+    for (const p of battlefield) {
+      const m = p.card.f.mill;
+      if (!m || m.per === null || p.sinceTurn > turn) continue;
+      const times = m.per === 'land' ? events.lands : m.per === 'enter' ? events.entered : 1;
+      milled += m.amount * (m.each ? 3 : 1) * times;
+    }
+    if (battlefield.some((p) => p.card.f.millBoost === 'double')) milled *= 2;
+    turnDamage += milled * MILL_PER_LIFE;
+    if (battlefield.some((p) => p.card.f.millBoost === 'fromDamage'))
+      turnDamage += turnDamage * MILL_PER_LIFE;
     peak = Math.max(peak, turnDamage);
     const weighted = turnDamage + turnCommander * (LIFE_TOTAL / (3 * COMMANDER_LETHAL) - 1);
     peakWeighted = Math.max(peakWeighted, weighted);
