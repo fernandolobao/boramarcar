@@ -373,4 +373,111 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).recursion,
     ).toBe(true);
   });
+
+  it('sacrifício como custo e como valor, voltron, landfall e motores de mágica (texto real)', () => {
+    const f = (
+      oracleText: string,
+      typeLine = 'Creature',
+      extra: Partial<Parameters<typeof cardFeatures>[0]> = {},
+    ) => cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText, ...extra });
+    // Custo adicional de sacrificar e ritual.
+    expect(
+      f(
+        'As an additional cost to cast this spell, sacrifice a creature. / Add {B}{B}{B}{B}.'.replace(
+          ' / ',
+          '\n',
+        ),
+        'Instant',
+      ),
+    ).toMatchObject({ sacCost: 'creature', ritualMana: 4 });
+    expect(
+      f(
+        'As an additional cost to cast this spell, sacrifice a creature.\nSearch your library for a card, put that card into your hand, then shuffle.',
+        'Instant',
+      ),
+    ).toMatchObject({ sacCost: 'creature', tutor: true });
+    expect(
+      f(
+        'As an additional cost to cast this spell, sacrifice a land.\nSearch your library for a land card, put that card onto the battlefield, then shuffle.',
+        'Instant',
+      ).sacCost,
+    ).toBe('land');
+    expect(f('Add {B}{B}{B}.', 'Instant').ritualMana).toBe(3);
+    // Altares: mana por sacrifício ({T} = uma vez por turno; sem {T} = de graça).
+    expect(f('{T}: Add {C}.\n{T}, Sacrifice a creature: Add {B}{B}.', 'Land').sacValue).toEqual({
+      mana: 2,
+      draw: false,
+      damage: 0,
+      free: false,
+    });
+    expect(f('Sacrifice a creature: Add {C}{C}.', 'Artifact').sacValue).toEqual({
+      mana: 2,
+      draw: false,
+      damage: 0,
+      free: true,
+    });
+    expect(
+      f('Sacrifice a creature: Add one mana of any color.', 'Artifact').sacValue,
+    ).toMatchObject({ mana: 1, free: true });
+    // Sacrificar: compra, dano, dreno (na segunda frase), dano igual ao valor do artefato.
+    expect(f('{T}, Sacrifice another black creature: Draw a card.')).toMatchObject({
+      draw: true,
+      sacValue: { draw: true },
+    });
+    expect(
+      f(
+        '{1}{R}, Sacrifice another creature: This creature deals 2 damage to target player or planeswalker.',
+      ).sacValue,
+    ).toMatchObject({ damage: 2, free: true });
+    expect(
+      f(
+        '{1}{B}, Sacrifice another creature: Scry 1. Each opponent loses 1 life and you gain 1 life.',
+      ).sacValue,
+    ).toMatchObject({ damage: 3 });
+    expect(
+      f(
+        "{3}{R}, Sacrifice an artifact: This creature deals damage equal to the sacrificed artifact's mana value to any target.",
+      ).sacValue,
+    ).toMatchObject({ damage: 2 });
+    // Saída de sacrifício sem valor próprio (Viscera Seer): só habilita os aristocratas.
+    expect(f('Sacrifice a creature: Scry 1.')).toMatchObject({ sacOutlet: true, sacValue: null });
+    // Landfall e terrenos a mais.
+    expect(
+      f(
+        'Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.',
+      ).landfall,
+    ).toMatchObject({ damageEach: 3 });
+    expect(
+      f('Landfall — Whenever a land you control enters, put a +1/+1 counter on target creature.')
+        .landfall,
+    ).toMatchObject({ grow: 1 });
+    expect(
+      f(
+        'You may play an additional land on each of your turns.\nLandfall — Whenever a land you control enters, you may draw a card.',
+      ),
+    ).toMatchObject({ extraLands: 1, draw: true, landfall: { draw: true } });
+    expect(f('You may play two additional lands on each of your turns.').extraLands).toBe(2);
+    // Motores de mágica.
+    expect(
+      f(
+        'Whenever you cast an instant or sorcery spell, creatures you control get +1/+0 and gain trample until end of turn.',
+      ).spellPump,
+    ).toBe(1);
+    expect(
+      f(
+        'Whenever you cast an instant or sorcery spell, you may tap three untapped creatures you control. If you do, copy that spell.',
+      ).spellCopy,
+    ).toBe(true);
+    // Voltron: equipamento e aura dão poder à criatura.
+    expect(
+      f(
+        'Equipped creature gets +1/+1 and has double strike and trample.\nEquip {5}',
+        'Artifact — Equipment',
+      ).attachBonus,
+    ).toBe(1);
+    expect(
+      f('Enchant creature\nEnchanted creature gets +3/+3 and has trample.', 'Enchantment — Aura')
+        .attachBonus,
+    ).toBe(3);
+  });
 });
