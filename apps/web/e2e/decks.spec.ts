@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator } from '@playwright/test';
 import { AUTH_STATE } from './support/global-setup';
 import { E2E_IDS } from './support/seed';
@@ -136,7 +137,7 @@ test.describe('deck', () => {
     await expect(page).toHaveURL(/aba=funcoes/);
     await expect(page.getByRole('heading', { name: 'Funções das cartas' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Ramp/ })).toContainText('meta: 10');
-    await chooseTab(tabs.getByRole('tab', { name: 'Bracket' }));
+    await chooseTab(tabs.getByRole('tab', { name: 'Bracket', exact: true }));
     await expect(page.getByRole('heading', { name: 'Bracket estimado' })).toBeVisible();
     await expect(page.getByTestId('deck-bracket')).toHaveText('1–2 · Exhibition ou Core');
     // Lista de progresso: trilha com o deck no 1–2 e um card por critério oficial.
@@ -364,5 +365,48 @@ test.describe('histórico do deck', () => {
     await expect(versions).toHaveCount(3);
     await expect(versions.first()).toContainText('Versão restaurada');
     await expect(versions.first()).toContainText('Forest: 18 → 20');
+  });
+});
+
+test.describe('Bracket Arcana (flag por e-mail: a Ana tem)', () => {
+  test.skip(!process.env.E2E_DATABASE_URL, 'requer banco (E2E_DATABASE_URL)');
+  test.use({ storageState: AUTH_STATE });
+
+  test('seis notas, o porquê e o motor ajustável pela dona', async ({ page }) => {
+    test.skip(test.info().project.name !== 'chromium', 'muda o deck: só no desktop');
+    await page.goto(`/decks/${E2E_IDS.deck}`);
+    await chooseTab(page.getByRole('tab', { name: 'Bracket Arcana' }));
+    const panel = page.getByRole('tabpanel', { name: 'Bracket Arcana' });
+    await expect(panel.getByRole('heading', { name: 'Motor do deck' })).toBeVisible({
+      timeout: 30_000,
+    });
+    for (const axis of [
+      'Velocidade',
+      'Força',
+      'Interação',
+      'Proteção',
+      'Resiliência',
+      'Consistência',
+    ])
+      await expect(panel.getByRole('term').filter({ hasText: axis })).toBeVisible();
+
+    // Acessibilidade com o "como chegamos aqui" aberto.
+    await panel.locator('summary').first().click();
+    const results = await new AxeBuilder({ page })
+      .include('[role="tabpanel"]')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+
+    // A dona escolhe o motor e depois volta ao automático.
+    await panel.getByRole('button', { name: 'Ajustar motor' }).click();
+    for (const box of await panel.getByRole('checkbox', { checked: true }).all())
+      await box.uncheck();
+    await panel.getByRole('checkbox', { name: 'Cultivate' }).check();
+    await panel.getByRole('button', { name: 'Salvar motor' }).click();
+    await expect(panel.getByText('Escolhido por você.')).toBeVisible({ timeout: 30_000 });
+    await panel.getByRole('button', { name: 'Ajustar motor' }).click();
+    await panel.getByRole('button', { name: 'Voltar ao automático' }).click();
+    await expect(panel.getByText('Escolhido por você.')).toBeHidden({ timeout: 30_000 });
   });
 });

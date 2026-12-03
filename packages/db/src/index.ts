@@ -40,3 +40,4 @@ export * from './services/discovery';
 export * from './services/store-followers';
 export * from './services/store-events';
 export * from './services/cron-runs';
+export * from './services/arcana';

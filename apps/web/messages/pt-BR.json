@@ -673,7 +673,90 @@
       },
       "firstVersion": "{count, plural, =1 {Lista inicial com 1 carta.} other {Lista inicial com # cartas.}}"
     },
-    "printFoilPrice": "foil"
+    "printFoilPrice": "foil",
+    "arcana": {
+      "tab": "Bracket Arcana",
+      "intro": "Complementa o bracket oficial: seis notas de 1 a 10 sobre como o deck joga e como é jogar contra ele. É uma estimativa pela lista (lê o texto das cartas e simula partidas sem oponentes); abra cada nota para ver de onde ela veio.",
+      "loading": "Calculando o Bracket Arcana… na primeira vez pode levar alguns segundos.",
+      "loadError": "Não foi possível calcular o Bracket Arcana.",
+      "retry": "Tentar de novo",
+      "hexagonLabel": "Hexágono com as seis notas do Bracket Arcana",
+      "axes": {
+        "speed": {
+          "name": "Velocidade",
+          "hint": "quando o plano acontece"
+        },
+        "power": {
+          "name": "Força",
+          "hint": "o tamanho dos golpes e se eles passam"
+        },
+        "interaction": {
+          "name": "Interação",
+          "hint": "quanto o deck responde"
+        },
+        "protection": {
+          "name": "Proteção",
+          "hint": "do motor e dos pontos de vida"
+        },
+        "resilience": {
+          "name": "Resiliência",
+          "hint": "quão difícil é desligar o plano"
+        },
+        "consistency": {
+          "name": "Consistência",
+          "hint": "com que frequência o plano acontece"
+        }
+      },
+      "scoreOf": "{score} de 10",
+      "howTitle": "Como chegamos aqui",
+      "weight": "vale {score} da nota máxima, com peso {weight}",
+      "more": "e mais {count}",
+      "never": "não acontece até o turno 15",
+      "turn": "turno {turn}",
+      "damage": "{value} de dano",
+      "indicators": {
+        "engineTurn": "Motor pronto (mediana da simulação)",
+        "goldTurn": "Vitória sem interação, o turno de ouro (mediana)",
+        "fastMana": "Mana rápida (custo 0 ou 1)",
+        "burst": "Explosão: o maior dano num turno",
+        "reach": "Alcance: o tipo de dano, do mais fácil ao mais difícil de bloquear",
+        "pressure": "Pressão: dano médio por turno depois do motor",
+        "answers": {
+          "creature": "Respostas a criatura",
+          "wide": "Respostas a mesa larga",
+          "artifact": "Respostas a artefato",
+          "enchantment": "Respostas a encantamento",
+          "stack": "Respostas na pilha ou na mão"
+        },
+        "covered": "Tipos de ameaça bem cobertos (de 5)",
+        "engineGuards": "Proteção do motor",
+        "lifeDefense": "Defesa da vida (bloqueadores, ganho de vida, fogs, travas de ataque)",
+        "winRoutes": "Rotas de vitória distintas",
+        "commanderDependence": "Quanto o motor depende do comandante",
+        "redundancy": "Redundância (recursão e outros combos)",
+        "locks": "Travas",
+        "engineByTurn6": "Chance do motor pronto até o turno 6",
+        "drawAndTutors": "Compra e tutores",
+        "openingHand": "Mão inicial com 2 a 5 fontes de mana"
+      },
+      "engineTitle": "Motor do deck",
+      "engineSource": {
+        "owner": "Escolhido por você.",
+        "combo": "{count, plural, one {Combo decisivo do Commander Spellbook.} other {Combos decisivos do Commander Spellbook: há # no deck e vale qualquer um completo (aqui, o de menos peças).}}",
+        "commander": "O comandante é a peça central.",
+        "route": "A rota de vitória: basta uma destas cartas em jogo.",
+        "none": "Não encontramos um motor neste deck."
+      },
+      "simulation": "Em {games} partidas simuladas: {engineReady, select, yes {motor pronto no turno {engine}} other {o motor não fica pronto até o turno 15}}; {goldReady, select, yes {vitória sem interação no turno {gold}} other {sem vitória sem interação até o turno 15}} (medianas).",
+      "engineEdit": "Ajustar motor",
+      "engineEditTitle": "Peças do motor",
+      "engineEditHint": "Marque as cartas que precisam estar em jogo para o plano do deck acontecer. As notas passam a usar a sua escolha.",
+      "engineFilter": "Filtrar cartas",
+      "engineChosen": "{count, plural, =0 {Nenhuma carta escolhida} one {# carta escolhida} other {# cartas escolhidas}}",
+      "engineSave": "Salvar motor",
+      "engineAuto": "Voltar ao automático",
+      "cancel": "Cancelar"
+    }
   },
   "analysis": {
     "title": "Análise",

@@ -447,6 +447,8 @@ export const decks = pgTable(
     /** Sinais do Commander Spellbook (bracket) e o hash da lista que os gerou. */
     bracketSignals: jsonb('bracket_signals'),
     bracketHash: text('bracket_hash'),
+    /** Bracket Arcana: peças do motor escolhidas pelo dono (vazio/null = o automático). */
+    arcanaEngine: text('arcana_engine').array(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
