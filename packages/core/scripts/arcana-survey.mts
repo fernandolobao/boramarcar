@@ -132,6 +132,7 @@ const MECHANICS: Record<string, RegExp> = {
   'virar permanentes do oponente':
     /\btap (target|up to (one|two|three|x)|all|each)[^.]*(creatures?|permanents?|artifacts?|lands?)[^.]*(an opponent|your opponents|defending player|you don't) control/,
   'desvirar (untap)': /\buntap (target|all|each|up to|another|it|this|those|that)\b/,
+  'ninjutsu e sneak (trocar por um atacante)': /^(commander ninjutsu|ninjutsu|sneak) \{/m,
   'habilidade ativada ({T} ou custo:)': /(^|\n)[^\n]*\{(\d+|[wubrgcxt])\}[^\n:]*: /,
   'habilidade desencadeada (gatilho)':
     /\bwhenever\b|\bat the beginning of\b|\bwhen [^,]* (enters|dies)\b/,
@@ -199,7 +200,8 @@ const blank = (c: Legend) => {
     !f.tapsBlockers &&
     !f.stealAttacker &&
     !f.dynamicPower &&
-    !f.deathDouble
+    !f.deathDouble &&
+    !f.swapCost
   );
 };
 

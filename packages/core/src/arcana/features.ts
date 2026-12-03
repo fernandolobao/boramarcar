@@ -54,6 +54,12 @@ export interface CardFeatures {
    * custo entre os artefatos" ≈ 3).
    */
   dynamicPower: { count: string | null; per: number; plus: number } | null;
+  /**
+   * Ninjutsu, commander ninjutsu e Sneak: um custo alternativo pago devolvendo à mão um atacante
+   * não bloqueado (na partida solo, qualquer atacante). A criatura entra atacando; a mágica com
+   * Sneak sai mais barata no combate. Custo em símbolos (`{1}{B}`).
+   */
+  swapCost: { kind: 'ninjutsu' | 'sneak'; cost: string } | null;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
   deathDouble: boolean;
   doubleStrike: boolean;
@@ -667,7 +673,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   )
     lifeDefense.push('blocker');
   // Só quando quem ganha a vida é você (Espadas dá vida ao oponente).
-  if (has(keywords, 'Lifelink') || /\byou gain (\d+|x|that much)? ?life\b/.test(text))
+  if (
+    has(keywords, 'Lifelink') ||
+    /\byou gain (\d+|x|that much)? ?life\b/.test(text) ||
+    // Vínculo dado a outra criatura (Basilisk Collar, Akroma's Will) e Comida (3 de vida).
+    /\b(gains?|ha(s|ve))\b[^.]*\blifelink\b/.test(text) ||
+    /create [^.]*\bfood tokens?/.test(text)
+  )
     lifeDefense.push('lifegain');
   if (tag('fog') || /prevent all combat damage/.test(text)) lifeDefense.push('fog');
   if (tag('pillowfort') || /can't attack you\b/.test(text)) lifeDefense.push('pillowfort');
@@ -708,6 +720,12 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       // "Não podem bloquear criaturas com poder menor que…" (Champion of Lambholt).
       /creatures your opponents control can't block creatures with/.test(text),
     dynamicPower: dynamicPowerOf(text, front),
+    swapCost: (() => {
+      const m = text.match(/^(commander ninjutsu|ninjutsu|sneak) ((?:\{[^}]+\})+)/m);
+      return m
+        ? { kind: m[1] === 'sneak' ? 'sneak' : 'ninjutsu', cost: m[2]!.toUpperCase() }
+        : null;
+    })(),
     deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
       text,
     ),
