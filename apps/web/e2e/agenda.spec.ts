@@ -39,6 +39,44 @@ test.describe('agenda', () => {
     await expect(page.getByText('Datas em que não posso:')).toHaveCount(0);
   });
 
+  test('"Não posso nesta data" só antes de a janela começar', async ({ page }) => {
+    test.skip(test.info().project.name !== 'chromium', 'muda dados compartilhados: só no desktop');
+    // Regra no dia de hoje, das 00:00 às 23:59 (São Paulo): a ocorrência de hoje já começou; a da
+    // semana que vem, não.
+    const today = new Date(
+      new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }),
+    ).getDay();
+    const created = await page.request.post('/api/v1/groups/e2e-group/availability-rules', {
+      data: {
+        weekdays: [today],
+        startTime: '00:00',
+        endTime: '23:59',
+        timeZone: 'America/Sao_Paulo',
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const { rules } = (await created.json()) as { rules: { id: string }[] };
+    try {
+      await page.goto('/disponibilidade');
+      // Só a lista de disponibilidades de todos (as regras e as janelas da mesa também mostram o
+      // horário).
+      const rows = page
+        .locator('section[aria-labelledby="everyone-title"]')
+        .getByRole('listitem')
+        .filter({ hasText: /00:00\s*[–-]\s*23:59/ });
+      // Hoje e as próximas semanas (a lista cobre 30 dias).
+      await expect(rows.nth(1)).toBeVisible();
+      await expect(rows.nth(0).getByRole('button', { name: /^Não posso nesta data/ })).toHaveCount(
+        0,
+      );
+      await expect(rows.nth(1).getByRole('button', { name: /^Não posso nesta data/ })).toHaveCount(
+        1,
+      );
+    } finally {
+      for (const r of rules) await page.request.delete(`/api/v1/availability-rules/${r.id}`);
+    }
+  });
+
   test('membros: dono vê ações e não pode sair sem transferir', async ({ page }) => {
     await page.goto('/grupo');
     // Ações ficam recolhidas atrás de "Gerenciar", abaixo do nome.
