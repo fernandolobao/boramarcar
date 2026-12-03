@@ -133,4 +133,34 @@ describe('AvailabilityGrid', () => {
       vi.useRealTimers();
     }
   });
+
+  it('diagnóstico (temporário): avisa toque cancelado (até 5) e a grade aberta no Samsung Internet', () => {
+    captureMessage.mockReset();
+    const ua = vi
+      .spyOn(navigator, 'userAgent', 'get')
+      .mockReturnValue(
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 SamsungBrowser/27.0 Chrome/125.0 Mobile',
+      );
+    try {
+      renderGrid();
+      expect(captureMessage).toHaveBeenCalledWith(
+        '[grade-disponibilidade] grade aberta',
+        expect.objectContaining({ extra: expect.objectContaining({ width: expect.any(Number) }) }),
+      );
+      const cell = screen.getAllByRole('button')[0]!;
+      for (let i = 0; i < 7; i++) {
+        fireEvent.pointerDown(cell, { pointerType: 'touch', clientX: 10, clientY: 10 });
+        fireEvent.pointerCancel(cell, { pointerType: 'touch', clientX: 13, clientY: 14 });
+      }
+      const cancels = captureMessage.mock.calls.filter(
+        ([m]) => m === '[grade-disponibilidade] toque cancelado',
+      );
+      expect(cancels).toHaveLength(5);
+      expect(cancels[0]![1]).toEqual(
+        expect.objectContaining({ extra: { pointerType: 'touch', moved: 5 } }),
+      );
+    } finally {
+      ua.mockRestore();
+    }
+  });
 });

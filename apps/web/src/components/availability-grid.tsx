@@ -2,7 +2,7 @@
 
 import type { WeekGrid } from '@boramarcar/core/availability';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { api, ApiError } from '@/lib/api';
 import { FormError, useApiAction } from './use-api-action';
@@ -39,6 +39,15 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   const cellRefs = useRef<(HTMLButtonElement | null)[][]>([]);
   /** Toque terminado que ainda não virou clique (diagnóstico). */
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Onde o toque começou e quantos avisos de toque cancelado já foram (diagnóstico). */
+  const tapStart = useRef<{ x: number; y: number } | null>(null);
+  const cancelReports = useRef(0);
+  // Diagnóstico: a grade abriu no Samsung Internet (o navegador do problema)? Sem dado pessoal: só
+  // a largura da tela; navegador e versão vêm do próprio Sentry.
+  useEffect(() => {
+    if (/SamsungBrowser/.test(navigator.userAgent))
+      diag('grade aberta', { width: window.innerWidth });
+  }, []);
   const names = new Map(members.map((m) => [m.userId, m.name]));
   const dayDate = (day: string) => new Date(`${day}T12:00:00Z`);
 
@@ -205,8 +214,23 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                         onFocus={() => setActive([hourIndex, dayIndex])}
                         onKeyDown={(e) => onKeyDown(e, hourIndex, dayIndex)}
                         onClick={() => toggle(dayIndex, hourIndex)}
-                        // Diagnóstico: toque que termina sem virar clique em 1,2 s. (Rolar a
-                        // página cancela o toque: pointercancel, não pointerup.)
+                        // Diagnóstico: toque cancelado (o navegador tratou como rolagem; não
+                        // vira clique nem pointerup). Até 5 avisos por página.
+                        onPointerDown={(e) => {
+                          tapStart.current = { x: e.clientX, y: e.clientY };
+                        }}
+                        onPointerCancel={(e) => {
+                          if (e.pointerType === 'mouse' || cancelReports.current >= 5) return;
+                          cancelReports.current += 1;
+                          const start = tapStart.current;
+                          diag('toque cancelado', {
+                            pointerType: e.pointerType,
+                            moved: start
+                              ? Math.round(Math.hypot(e.clientX - start.x, e.clientY - start.y))
+                              : null,
+                          });
+                        }}
+                        // Diagnóstico: toque que termina sem virar clique em 1,2 s.
                         onPointerUp={(e) => {
                           if (e.pointerType === 'mouse') return;
                           if (tapTimer.current) clearTimeout(tapTimer.current);
@@ -216,7 +240,9 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                           );
                         }}
                         className={[
-                          'flex h-8 w-full items-center justify-center gap-0.5 rounded-md tabular-nums',
+                          // touch-manipulation: sem a espera do toque duplo (zoom) e menos chance
+                          // de o navegador confundir o toque com um gesto na área que rola.
+                          'flex h-8 w-full touch-manipulation items-center justify-center gap-0.5 rounded-md tabular-nums',
                           'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500',
                           'aria-disabled:cursor-not-allowed',
                           full
