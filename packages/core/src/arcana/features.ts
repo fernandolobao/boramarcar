@@ -85,6 +85,13 @@ export interface CardFeatures {
    * turno (gatilho); `all` = todas as criaturas dos oponentes de uma vez (Disrupt Decorum).
    */
   goad: { repeat: boolean; all: boolean } | null;
+  /**
+   * Gatilhos de um tipo de fonte disparam de novo: das lendárias (Annie Joins Up) ou das criaturas
+   * do tipo escolhido (Roaming Throne; aproximado como todas as criaturas).
+   */
+  triggerDouble: 'legendary' | 'creature' | null;
+  /** Black Market: um marcador a cada criatura que morre; mana igual aos marcadores no seu turno. */
+  deathMana: boolean;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
   deathDouble: boolean;
   doubleStrike: boolean;
@@ -817,6 +824,20 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
           all: /goad (all|each) creatures?/.test(text),
         }
       : null,
+    triggerDouble:
+      /triggered ability of a legendary (creature|permanent) you control triggers, that ability triggers an additional time/.test(
+        text,
+      )
+        ? 'legendary'
+        : /triggered ability of another creature you control of the chosen type triggers, it triggers an additional time/.test(
+              text,
+            )
+          ? 'creature'
+          : null,
+    deathMana:
+      /whenever a creature dies, put a charge counter[\s\S]{0,120}?add \{[wubrgc]\} for each charge counter/.test(
+        text,
+      ),
     deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
       text,
     ),

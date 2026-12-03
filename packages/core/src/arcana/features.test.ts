@@ -1175,4 +1175,26 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     });
     expect(f('Flying').goad).toBeNull();
   });
+
+  it('dobrar gatilhos de lendárias ou do tipo escolhido; Black Market (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Legendary Enchantment') =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText });
+    expect(
+      f(
+        'When Annie Joins Up enters, it deals 5 damage to target creature or planeswalker an opponent controls.\nIf a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.',
+      ).triggerDouble,
+    ).toBe('legendary');
+    expect(
+      f(
+        'As this artifact enters, choose a creature type.\nIf a triggered ability of another creature you control of the chosen type triggers, it triggers an additional time.',
+        'Legendary Artifact',
+      ).triggerDouble,
+    ).toBe('creature');
+    expect(
+      f(
+        'Whenever a creature dies, put a charge counter on this enchantment.\nAt the beginning of your first main phase, add {B} for each charge counter on this enchantment.',
+        'Enchantment',
+      ),
+    ).toMatchObject({ deathMana: true, triggerDouble: null });
+  });
 });
