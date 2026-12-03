@@ -39,6 +39,7 @@
     "test": "vitest run",
     "test:contract": "vitest run --config vitest.contract.config.ts",
     "arcana:survey": "tsx scripts/arcana-survey.mts",
+    "arcana:concordancia": "tsx scripts/arcana-agreement.mts",
     "arcana:top": "tsx scripts/arcana-top.mts"
   },
   "dependencies": {
