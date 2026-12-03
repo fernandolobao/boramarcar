@@ -93,15 +93,24 @@ export interface CardFeatures {
   anthemSize: number;
   /** Perda de vida dos oponentes a cada ataque (por atacante, quando o gatilho é por criatura). */
   attackDrain: { amount: number; perAttacker: boolean } | null;
+  /**
+   * Yuriko: a cada criatura desse tipo (`ninja`) que causa dano de combate, revela o topo e cada
+   * oponente perde o custo da carta revelada.
+   */
+  revealDrain: string | null;
   /** Perda de vida dos oponentes a cada criatura que morre (Blood Artist, Zulaport). */
   deathDrain: number;
   /** Perda de vida dos oponentes a cada instantânea/feitiço conjurado (Guttersnipe). */
   spellDrain: number;
   /**
-   * Mana que cresce: "adicione {G} para cada criatura/Elfo" (`creatures`) ou "para cada
-   * Pântano/terreno" (`lands`).
+   * Mana que cresce: "adicione {G} para cada criatura/Elfo" (`creatures`), "para cada
+   * Pântano/terreno" (`lands`) ou igual ao maior poder (`power`: Selvala, Marwyn).
    */
-  dynamicMana: 'creatures' | 'lands' | null;
+  dynamicMana: 'creatures' | 'lands' | 'power' | null;
+  /** Cada permanente (não terreno) virado para mana dá uma a mais (Kinnan). */
+  manaBoost: boolean;
+  /** A cada combate, uma criatura ganha +X/+X igual ao próprio poder (Xenagos). */
+  combatDouble: boolean;
   /** Terreno que vira criatura (Mutavault): o poder quando anima (0 = não anima). */
   manland: number;
   /** Terreno que corrige cor: gera duas ou mais cores, qualquer cor, ou muda o tipo dos terrenos. */
@@ -348,7 +357,17 @@ function tokensOf(text: string): CardFeatures['tokens'] {
   const m = text.match(
     /create (a|an|one|two|three|four|five|x|\d+) (?:tapped )?(?:(?:and attacking )?)(\d+|x)\/(\d+|x)[^.]*?creature tokens?/,
   );
-  if (!m) return null;
+  if (!m) {
+    // Amass N: um Exército 0/0 com N marcadores (a cada amass, cresce; aproximado como uma ficha
+    // N/N por vez).
+    const amass = text.match(/\bamass [a-z]+ (\d+|x)\b/);
+    if (!amass) return null;
+    return {
+      count: 1,
+      power: amass[1] === 'x' ? 2 : Number(amass[1]),
+      repeat: /\b(whenever|at the beginning of)\b[^.]*amass/.test(text),
+    };
+  }
   const count = NUMBER_WORDS[m[1]!] ?? (Number(m[1]) || 1);
   const power = m[2] === 'x' ? 2 : Number(m[2]);
   // De novo a cada turno: gatilho ("sempre que", "no início de") ou habilidade de virar ({T}:).
@@ -356,11 +375,21 @@ function tokensOf(text: string): CardFeatures['tokens'] {
   return { count: Math.min(count, 10), power, repeat };
 }
 
+/** Palavras-chave de coleção que compram ou dão cartas a mais (contam como compra). */
+const CARD_ADVANTAGE_KEYWORDS = ['Connive', 'Explore', 'Discover', 'Cascade', 'Seek'];
+
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
   // do "segundo dividido" fala em "players can't cast spells").
   const text = (card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
+  // O nome da própria carta vira "~" (textos antigos e novos dizem "Baylen" em vez de "this
+  // creature"): só para os padrões que precisam disso.
+  const selfName = card.name.split(/[ ,]/)[0]!.toLowerCase();
+  const selfText =
+    selfName.length >= 3
+      ? text.replaceAll(new RegExp(`\\b${selfName.replace(/[^a-z]/g, '')}\\b`, 'g'), '~')
+      : text;
   const type = card.typeLine.toLowerCase();
   const front = type.split('//')[0]!;
   const tags = card.arcanaTags ?? [];
@@ -507,9 +536,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /\+1\/\+1 counters? on (each|all)\b/.test(text) ||
       /on each (other )?(creature|of those creatures|[a-z]+ you control)/.test(text)
         ? 'each'
-        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|it|this creature|that creature|equipped|enchanted)/.test(
+        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|it|this creature|that creature|equipped|enchanted|~)/.test(
+              selfText,
+            ) &&
+            // Repete: gatilho, {T} ou "vire N fichas/criaturas" (Baylen).
+            /\b(whenever|at the beginning|\{t\}|attacks)\b|\btap (two|three|four|five|\d+) untapped [a-z]+ you control:/.test(
               text,
-            ) && /\b(whenever|at the beginning|\{t\}|attacks)\b/.test(text)
+            )
           ? 'one'
           : null,
     counterBoost: /\+1\/\+1 counters? would be (put|placed)/.test(text),
@@ -583,6 +616,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     etb: etbOf(text),
     anthemSize: anthemSizeOf(text, tag('anthem')),
     attackDrain: attackDrainOf(text),
+    revealDrain:
+      text.match(
+        /whenever an? ([a-z]+)(?: or [a-z]+)? you control deals combat damage to a player[^\n]*each opponent loses life equal to (that card's|its) mana value/,
+      )?.[1] ?? null,
     // "Sempre que esta ou outra criatura morrer, cada oponente perde N" (Zulaport, Blood Artist).
     deathDrain: (() => {
       const m = text.match(
@@ -602,7 +639,16 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       ? /for each (swamp|forest|island|mountain|plains|land)\b/.test(text)
         ? 'lands'
         : 'creatures'
-      : null,
+      : /add (x mana|an amount of \{[wubrgc]\})[^.]*(greatest power|equal to [^.]*'s power)/.test(
+            text,
+          )
+        ? 'power'
+        : null,
+    manaBoost: /whenever you tap an? (nonland permanent|creature|artifact) for mana, add/.test(
+      text,
+    ),
+    combatDouble:
+      /gets \+x\/\+x until end of turn, where x is (that|its|this) creature's power/.test(text),
     manland: (() => {
       if (!front.includes('land')) return 0;
       const m = text.match(/becomes an? (\d+|x)\/(\d+|x)[^.]*creature/);
@@ -620,8 +666,19 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
         ? (text.match(/^add ((?:\{[wubrgc]\})+)/m)?.[1]?.match(/\{/g)?.length ?? 0)
         : 0,
     attachBonus: (() => {
+      if (!/equipment|aura/.test(front)) return 0;
+      // "+1/+1 para cada terreno" (Blackblade) ≈ 5; "para cada cor" (Conqueror's Flail) ≈ 3.
+      const per = text.match(
+        /(equipped|enchanted) creature gets \+(\d+)\/\+\d+ for each (land|color)/,
+      );
+      if (per) return Number(per[2]) * (per[3] === 'land' ? 5 : 3);
       const m = text.match(/(equipped|enchanted) creature gets \+(\d+)\/\+\d+/);
-      return m && /equipment|aura/.test(front) ? Number(m[2]) : 0;
+      if (m) return Number(m[2]);
+      // "Poder e resistência base N/N" (Wrecking Ball Arm): o que passa de uma criatura comum (~3).
+      const base = text.match(
+        /(equipped|enchanted) creature has base power and toughness (\d+)\/\d+/,
+      );
+      return base ? Math.max(0, Number(base[2]) - 3) : 0;
     })(),
     landfall: landfallOf(text),
     extraLands: /play two additional lands/.test(text)
@@ -646,6 +703,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       return m[4] === 'x' ? 2 : Number(m[4]);
     })(),
     attackPump: (() => {
+      // Melee: +1/+1 por oponente atacado (ataca um por vez na partida solo).
+      if (has(keywords, 'Melee')) return 1;
       const m = text.match(
         /whenever [^,.]* attacks[^,.]*, (it|this creature|[a-z',-]+) gets \+(\d+)\/\+\d+ until end of turn/,
       );
@@ -653,6 +712,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     })(),
     equippedDoubleStrike:
       /(enchanted or equipped|equipped or enchanted)[^.]*(have|gains?) double strike/.test(text) ||
+      // Equipamento ou aura que dá golpe duplo (Genji Glove, Embercleave).
+      (/equipment|aura/.test(front) &&
+        /(equipped|enchanted) creature (gets [^.]*and )?has [^.]*double strike/.test(text)) ||
       /that's enchanted or equipped attacks, that creature gains double strike/.test(text),
     // A cópia pode vir na frase seguinte ("If you do, copy that spell": Aziza).
     spellCopy:
@@ -671,6 +733,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
         text,
       ) ||
+      // Mecânicas de coleção que compram ou trazem cartas: connive, explore, discover, cascade, seek.
+      CARD_ADVANTAGE_KEYWORDS.some((k) => has(keywords, k)) ||
+      // Habilidade de virar que compra (Loran, Kwain) e constellation que compra.
+      /\{t\}[^:\n]*:[^\n]*\bdraw a card/.test(text) ||
+      /whenever (an|another) enchantment (you control )?enters[^.]*\bdraw/.test(text) ||
       // Compra ao conjurar certo tipo de mágica (Sram: Aura, Equipamento ou Veículo).
       /whenever you cast an? [a-z, ]*spell, draw a card/.test(text) ||
       // Compra ao sacrificar (Ayara) ou a cada terreno (Aesi).

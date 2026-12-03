@@ -119,6 +119,9 @@ const MECHANICS: Record<string, RegExp> = {
   'dano a cada ataque':
     /attacks?,[^.]*(damage to (each opponent|(the )?defending player|the player)|loses \d+ life)/,
   'mana por criatura/terreno': /add [^.]*for each [a-z ]*you control/,
+  'habilidade ativada ({T} ou custo:)': /(^|\n)[^\n]*\{(\d+|[wubrgcxt])\}[^\n:]*: /,
+  'habilidade desencadeada (gatilho)':
+    /\bwhenever\b|\bat the beginning of\b|\bwhen [^,]* (enters|dies)\b/,
   'sacrificar: mana/compra/dano (altares e saídas)':
     /sacrifice (a|an|another) [a-z ]*(creature|artifact|permanent|token|land)[^:.]*:/,
   'terrenos a mais por turno': /play (an|two) additional lands?/,
@@ -173,7 +176,11 @@ const blank = (c: Legend) => {
     !f.spellCopy &&
     !f.spellPumpSelf &&
     !f.attackPump &&
-    !f.equippedDoubleStrike
+    !f.equippedDoubleStrike &&
+    !f.manaBoost &&
+    !f.combatDouble &&
+    !f.revealDrain &&
+    f.dynamicMana !== 'power'
   );
 };
 
@@ -210,4 +217,24 @@ if (which > 0) {
     .sort((a, b) => (a.edhrecRank ?? 1e9) - (b.edhrecRank ?? 1e9));
   for (const c of list.slice(0, 25))
     print(`\n# ${c.name} (${c.edhrecRank ?? '-'})\n${text(c).replace(/\n/g, ' / ')}`);
+}
+
+// `-- --palavras`: as palavras-chave do Scryfall (mecânicas de cada coleção) com quantas lendárias
+// as usam, quantas são populares e quantas estão em branco. Mecânica nova de coleção aparece aqui.
+if (process.argv.includes('--palavras')) {
+  const byKeyword = new Map<string, Legend[]>();
+  for (const c of legends)
+    for (const k of c.keywords) byKeyword.set(k, [...(byKeyword.get(k) ?? []), c]);
+  print('\npalavra-chave | lendárias | populares | em branco | exemplos em branco');
+  for (const [k, list] of [...byKeyword]
+    .sort((a, b) => b[1].filter(blank).length - a[1].filter(blank).length)
+    .slice(0, 60)) {
+    const empty = list.filter(blank).sort((a, b) => (a.edhrecRank ?? 1e9) - (b.edhrecRank ?? 1e9));
+    print(
+      `${k} | ${list.length} | ${list.filter(popular).length} | ${empty.length} | ${empty
+        .slice(0, 3)
+        .map((c) => c.name)
+        .join('; ')}`,
+    );
+  }
 }

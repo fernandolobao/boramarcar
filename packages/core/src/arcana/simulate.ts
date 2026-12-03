@@ -56,6 +56,13 @@ export interface GoldfishResult {
   peakDamage: number;
   /** Dano médio por turno, a partir do turno do motor (ou do primeiro, sem motor). */
   damagePerTurn: number;
+  /**
+   * Pico e dano por turno em vida equivalente: o dano de comandante mata com 21 em vez de 40 e
+   * vale 120/63 ≈ 1,9 (como o veneno vale 4). A nota de Força usa estes; os números mostrados são
+   * os reais (`peakDamage`, `damagePerTurn`).
+   */
+  peakWeighted: number;
+  damagePerTurnWeighted: number;
   /** Fração das partidas com o motor pronto até o turno 6. */
   engineByTurn6: number;
   /** Fração acumulada das partidas vencidas até cada turno (índice 0 = turno 1). */
@@ -106,6 +113,8 @@ export function parseManaCost(manaCost: string | null | undefined): Cost {
 
 interface Prepared {
   name: string;
+  /** Linha de tipo em minúsculas (tribo: "ninja" da Yuriko). */
+  typeLine: string;
   cmc: number;
   f: CardFeatures;
   cost: Cost;
@@ -187,6 +196,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
 
   return {
     name: card.name,
+    typeLine: card.typeLine.toLowerCase(),
     cmc: card.cmc,
     f,
     cost: parseManaCost(card.manaCost),
@@ -288,6 +298,8 @@ interface GameOutcome {
   peak: number;
   damageAfterEngine: number;
   turnsAfterEngine: number;
+  peakWeighted: number;
+  damageAfterEngineWeighted: number;
 }
 
 function playGame(
@@ -412,6 +424,8 @@ function playGame(
   let engineTurn: number | null = null;
   let peak = 0;
   let damageAfterEngine = 0;
+  let peakWeighted = 0;
+  let damageAfterEngineWeighted = 0;
   let turnsAfterEngine = 0;
 
   for (let turn = 1; turn <= maxTurns; turn++) {
@@ -463,17 +477,24 @@ function playGame(
     pool = [];
     const creatureCount = battlefield.filter((p) => p.card.isCreature).length;
     const landCount = battlefield.filter((p) => p.card.isLand).length;
+    const maxPower = battlefield
+      .filter((p) => p.card.isCreature)
+      .reduce((n, p) => Math.max(n, (p.card.f.power ?? 0) + (p.counters ?? 0)), 0);
+    // Kinnan: cada permanente que não é terreno, virado para mana, dá uma a mais.
+    const manaBoost = battlefield.some((p) => p.card.f.manaBoost);
     for (const p of battlefield) {
       if (!p.card.source) continue;
       const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
       // Mana que cresce: por criatura (Gaea's Cradle, Elvish Archdruid) ou por terreno (Cabal
       // Coffers conta Pântanos: metade dos terrenos, aproximado).
       const amount =
-        p.card.f.dynamicMana === 'creatures'
+        (p.card.f.dynamicMana === 'creatures'
           ? Math.max(1, creatureCount)
           : p.card.f.dynamicMana === 'lands'
             ? Math.max(1, Math.floor(landCount / 2))
-            : p.card.source.amount;
+            : p.card.f.dynamicMana === 'power'
+              ? Math.max(1, maxPower)
+              : p.card.source.amount) + (manaBoost && !p.card.isLand ? 1 : 0);
       if (ready) for (let k = 0; k < amount; k++) pool.push(p.card.source.colors);
     }
     // Landfall que dá mana (Dal R'El): uma por terreno que entrou.
@@ -699,6 +720,9 @@ function playGame(
     let turnDamage = landfallDamage;
     let biggest = 0;
     let attackers = 0;
+    let turnCommander = 0;
+    let revealDamage = 0;
+    const revealTribe = battlefield.find((p) => p.card.f.revealDrain)?.card.f.revealDrain ?? null;
     // Voltron: equipamentos e auras (em jogo desde antes) vão para o comandante, se ataca; senão
     // para a maior criatura.
     const attach = battlefield
@@ -732,7 +756,18 @@ function playGame(
       turnDamage += lifeEquivalent;
       attackers += 1;
       biggest = Math.max(biggest, power);
-      if (p.commander) commanderDamage += dealt;
+      if (p.commander) {
+        commanderDamage += dealt;
+        turnCommander += dealt;
+      }
+      // Yuriko: cada criatura do tipo que causa dano revela o topo; cada oponente perde o custo.
+      if (revealTribe && (p.commander || p.card.typeLine.includes(revealTribe))) {
+        const top = deck.shift();
+        if (top) {
+          revealDamage += top.cmc * 3;
+          hand.push(top);
+        }
+      }
     }
     // Terrenos que viram criatura (Mutavault) atacam a partir do turno 4 (mana para animar).
     for (const p of battlefield) {
@@ -741,6 +776,9 @@ function playGame(
       attackers += 1;
     }
     if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
+    // Xenagos: a cada combate, a maior criatura ganha +X/+X igual ao próprio poder.
+    if (battlefield.some((p) => p.card.f.combatDouble))
+      turnDamage += biggest * extraCombat * amplify;
     // Dano a cada ataque (Sanctum Seeker por atacante; Arabella uma vez).
     if (attackers > 0)
       for (const p of battlefield) {
@@ -801,9 +839,11 @@ function playGame(
     // Anel que causa dano de combate faz cada oponente perder 3.
     ringTempts += battlefield.filter((p) => p.card.f.ringTempts && p.sinceTurn <= turn).length;
     if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
-    turnDamage += burn * amplify + etbDamage;
+    turnDamage += burn * amplify + etbDamage + revealDamage;
     damage += turnDamage;
     peak = Math.max(peak, turnDamage);
+    const weighted = turnDamage + turnCommander * (LIFE_TOTAL / (3 * COMMANDER_LETHAL) - 1);
+    peakWeighted = Math.max(peakWeighted, weighted);
     // Segunda fase principal: a mana dos altares conjura o que der (vale para o próximo turno).
     if (afterCombatMana) {
       for (let k = 0; k < afterCombatMana; k++) pool.push(ANY_COLOR);
@@ -811,6 +851,7 @@ function playGame(
     }
     if (engineTurn !== null || !sets.length) {
       damageAfterEngine += turnDamage;
+      damageAfterEngineWeighted += weighted;
       turnsAfterEngine++;
     }
 
@@ -818,10 +859,26 @@ function playGame(
       (combo) => combo.pieces.every((n) => inPlay(n)) && pool.length >= combo.mana,
     );
     if (comboReady || damage >= LIFE_TOTAL || commanderDamage >= COMMANDER_LETHAL) {
-      return { engineTurn, winTurn: turn, peak, damageAfterEngine, turnsAfterEngine };
+      return {
+        engineTurn,
+        winTurn: turn,
+        peak,
+        damageAfterEngine,
+        turnsAfterEngine,
+        peakWeighted,
+        damageAfterEngineWeighted,
+      };
     }
   }
-  return { engineTurn, winTurn: null, peak, damageAfterEngine, turnsAfterEngine };
+  return {
+    engineTurn,
+    winTurn: null,
+    peak,
+    damageAfterEngine,
+    turnsAfterEngine,
+    peakWeighted,
+    damageAfterEngineWeighted,
+  };
 }
 
 const median = (values: number[]) => {
@@ -878,6 +935,10 @@ export function simulateGoldfish(
     peakDamage: median(outcomes.map((o) => o.peak)),
     damagePerTurn: afterTurns
       ? outcomes.reduce((n, o) => n + o.damageAfterEngine, 0) / afterTurns
+      : 0,
+    peakWeighted: median(outcomes.map((o) => o.peakWeighted)),
+    damagePerTurnWeighted: afterTurns
+      ? outcomes.reduce((n, o) => n + o.damageAfterEngineWeighted, 0) / afterTurns
       : 0,
     engineByTurn6:
       outcomes.filter((o) => o.engineTurn !== null && o.engineTurn <= 6).length / games,

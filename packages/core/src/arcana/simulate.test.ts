@@ -588,6 +588,73 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     );
   });
 
+  it('Kinnan dá mana a mais, mana pelo maior poder e Xenagos dobrando a maior criatura', () => {
+    const big = creature('Big Commander', '{7}{G}', 8);
+    const rock: SimCardInput = {
+      name: 'Rock',
+      manaCost: '{1}',
+      cmc: 1,
+      typeLine: 'Artifact',
+      oracleText: '{T}: Add {C}.',
+      producedMana: ['C'],
+    };
+    const kinnan: SimCardInput = {
+      name: 'Kinnan',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Enchantment',
+      oracleText:
+        'Whenever you tap a nonland permanent for mana, add one mana of any type that permanent produced.',
+    };
+    const filler2 = (n: number) => Array.from({ length: n }, (_, i) => filler(`F ${i}`, '{9}'));
+    const run = (extra: SimCardInput[], c = big) =>
+      simulateGoldfish(
+        {
+          commanders: [c],
+          library: [...extra, ...repeat(forest, 36), ...filler2(63 - extra.length)],
+          engine: [c.name],
+        },
+        OPTIONS,
+      );
+    // Pedras com Kinnan: o comandante caro sai antes.
+    expect(run([...repeat(rock, 10), ...repeat(kinnan, 10)]).engineTurn!).toBeLessThan(
+      run([...repeat(rock, 10), ...filler2(10)]).engineTurn!,
+    );
+    // Xenagos: a maior criatura bate em dobro.
+    const bear = creature('Bear Commander', '{G}', 3);
+    const xenagos: SimCardInput = {
+      name: 'Xenagos',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Enchantment',
+      oracleText:
+        "At the beginning of combat on your turn, another target creature you control gains haste and gets +X/+X until end of turn, where X is that creature's power.",
+    };
+    expect(run(repeat(xenagos, 20), bear).damagePerTurn).toBeGreaterThan(
+      run([], bear).damagePerTurn,
+    );
+  });
+
+  it('Yuriko drena o custo da carta revelada; dano de comandante pesa mais só na Força', () => {
+    const yuriko = creature('Yuriko Commander', '{G}', 1, {
+      typeLine: 'Legendary Creature — Human Ninja',
+      oracleText:
+        "Whenever a Ninja you control deals combat damage to a player, reveal the top card of your library and put that card into your hand. Each opponent loses life equal to that card's mana value.",
+    });
+    const plain = creature('Plain Commander', '{G}', 1);
+    const big = filler('Big Spell', '{6}');
+    const run = (c: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...repeat(big, 40), ...repeat(forest, 59)], engine: [c.name] },
+        OPTIONS,
+      );
+    expect(run(yuriko).damagePerTurn).toBeGreaterThan(run(plain).damagePerTurn + 5);
+    // O dano real não muda; o ponderado (comandante ≈ 1,9) é maior.
+    const bear = run(creature('Bear Commander', '{G}', 3));
+    expect(bear.peakWeighted).toBeGreaterThan(bear.peakDamage);
+    expect(bear.peakDamage).toBe(3);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
