@@ -657,11 +657,14 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     /\bdon't untap during\b/.test(text);
 
   // Consistência: tutor que busca uma carta (não terreno básico).
+  const searches =
+    /search your (library|library and\/or graveyard|graveyard and\/or library) for (an? |up to (one|two|three|four|five|x) |x |two |three |any number of )/;
   const tutor =
-    (role('tutor') || tag('tutor-creature') || /search your library for an? /.test(text)) &&
-    // Buscar terreno (básico, fetchland "Forest or Island card"…) é ramp/correção, não tutor.
-    !/search your library for[^.]*\b(land|forest|island|swamp|mountain|plains)\b/.test(text) &&
-    /search your library for/.test(text);
+    (role('tutor') || tag('tutor-creature') || searches.test(text)) &&
+    // Buscar terreno básico ou de tipo básico (Cultivate, fetchland "Forest or Island card") é
+    // ramp/correção; terreno específico ("a land card": Expedition Map) é tutor.
+    !/search your library for[^.]*\b(basic|forest|island|swamp|mountain|plains)\b/.test(text) &&
+    /search your (library|graveyard)/.test(text);
 
   return {
     answers,
@@ -944,7 +947,18 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       role('draw') ||
       // Compra de uma vez ou em laço (Brainstorm, Faithless Looting), não só motores: quem compra é
       // você (não o oponente).
-      /(?<!(opponent|player|controller|each player) )\bdraws? (a|one|two|three|four|five|x|\d+|that many) (additional )?cards?/.test(
+      /(?<!(opponent|controller) )\bdraws? (a|one|two|three|four|five|six|seven|x|\d+|that many) (additional )?cards?/.test(
+        text,
+      ) ||
+      /\bdraws? cards equal to\b/.test(text) ||
+      // "Ponha na sua mão" (Fact or Fiction, Necropotence, Eternal Witness), sem ser busca de
+      // terreno nem tutor.
+      (/\b(put|return)s? [^.]*\binto your hand\b/.test(text) &&
+        !/search your library|basic land|land cards? into your hand/.test(text)) ||
+      // Jogar do topo do grimório (Bolas's Citadel, Mystic Forge) ou exilar o topo para jogar
+      // (Ragavan, Light Up the Stage).
+      /(play|cast) [^.]*from the top of your library/.test(text) ||
+      /exile the top (card|two cards|\w+ cards) of [^.]*library[^.]*\. [^.]*you may (play|cast)/.test(
         text,
       ) ||
       // Compra por exílio ("exile the top N cards… you may play/cast them": Etali, Dragonhawk).

@@ -975,4 +975,54 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).tapsBlockers,
     ).toBe(true);
   });
+
+  it('compra e tutor pelo texto (concordância, 4ª rodada)', () => {
+    const f = (oracleText: string, typeLine = 'Sorcery') =>
+      cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
+    // Compra.
+    expect(f('Target player draws two cards and loses 2 life.').draw).toBe(true);
+    expect(f('Each player discards their hand, then draws seven cards.').draw).toBe(true);
+    expect(f('Draw cards equal to the greatest power among creatures you control.').draw).toBe(
+      true,
+    );
+    expect(
+      f(
+        'Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.',
+        'Instant',
+      ).draw,
+    ).toBe(true);
+    expect(
+      f('You may play lands and cast spells from the top of your library.', 'Legendary Enchantment')
+        .draw,
+    ).toBe(true);
+    // Não é compra: o oponente compra; busca de terreno básico para a mão.
+    expect(f('Target opponent draws a card.').draw).toBe(false);
+    expect(
+      f(
+        'Search your library for up to two basic land cards, reveal them, put one onto the battlefield tapped and the other into your hand, then shuffle.',
+      ).draw,
+    ).toBe(false);
+    // Tutor: quantidades, terreno específico e cemitério; terreno básico não.
+    expect(
+      f('Search your library for up to four cards with different names and reveal them.', 'Instant')
+        .tutor,
+    ).toBe(true);
+    expect(
+      f(
+        '{2}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.',
+        'Artifact',
+      ).tutor,
+    ).toBe(true);
+    expect(
+      f(
+        'Search your library for up to three creature cards and put them into your graveyard. Then shuffle.',
+        'Instant',
+      ).tutor,
+    ).toBe(true);
+    expect(
+      f(
+        'Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.',
+      ).tutor,
+    ).toBe(false);
+  });
 });
