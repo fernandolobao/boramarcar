@@ -446,6 +446,16 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     )
   )
     answers.push('creature');
+  // Tomar o controle de vez tira a ameaça do oponente (Empress Galina, Memnarch); "até o fim do
+  // turno" é só um ataque emprestado.
+  const steals = text.match(
+    /gain control of target (creature|artifact|enchantment|legendary permanent|permanent|nonland permanent)(?! until end of turn)(?:[^.]*)/,
+  );
+  if (steals && !/until end of turn/.test(steals[0])) {
+    if (/creature|permanent/.test(steals[1]!) && !answers.includes('creature'))
+      answers.push('creature');
+    if (/artifact/.test(steals[1]!)) answers.push('artifact');
+  }
   if (
     tag('sweeper') ||
     (!card.arcanaTags && /\b(destroy|exile|return) all\b|each creature/.test(text))
@@ -808,6 +818,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
         text,
       ) ||
+      // Cavar: "olhe as N do topo e ponha (uma/várias) de certo tipo na mão ou no campo"
+      // (Gilgamesh, Astor, Impulse).
+      /look at the top (two|three|four|five|six|seven|eight|nine|ten|x|\d+) cards of your library[^.]*\. [^.]*(put|reveal) [^.]*(into your hand|onto the battlefield)/.test(
+        text,
+      ) ||
       // Mecânicas de coleção que compram ou trazem cartas: connive, explore, discover, cascade, seek.
       CARD_ADVANTAGE_KEYWORDS.some((k) => has(keywords, k)) ||
       // Habilidade de virar que compra (Loran, Kwain) e constellation que compra.
@@ -829,6 +844,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
     ramp:
       role('ramp') ||
+      // Conjurar de graça todo turno (Zaffai) é mana a mais.
+      /(once (during )?each of your turns|whenever|at the beginning of)[^.]*cast [^.]*without paying (its|their) mana costs?/.test(
+        text,
+      ) ||
       // Desvirar terrenos ou permanentes é mana a mais (Patron of the Orochi, Ioreth, Seedborn).
       /\buntap (all|target|another target|up to (two|three|four|five|x|\d+) target|each) (lands?|forests?|islands?|swamps?|mountains?|plains|permanents?|artifacts?)\b/.test(
         text,
