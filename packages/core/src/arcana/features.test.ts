@@ -1025,4 +1025,40 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).tutor,
     ).toBe(false);
   });
+
+  it('varrer o campo e ódio ao cemitério pelo texto (concordância, 5ª rodada)', () => {
+    const f = (oracleText: string, typeLine = 'Sorcery', keywords: string[] = []) =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, keywords }).answers;
+    expect(f("Return all attacking creatures to their owner's hand.", 'Instant')).toContain('wide');
+    expect(
+      f(
+        'When this creature enters, creatures your opponents control get -2/-2 until end of turn.',
+        'Creature',
+      ),
+    ).toContain('wide');
+    expect(f('Each player sacrifices all colored permanents they control.')).toContain('wide');
+    expect(
+      f('This spell deals 2 damage to each opponent and each creature they control.', 'Instant'),
+    ).toContain('wide');
+    // Não varre: exilar cemitérios; sobrecarga sem remoção.
+    expect(f('{T}, Sacrifice this land: Exile all graveyards.', 'Land')).not.toContain('wide');
+    expect(
+      f("Exile target card that's an instant or sorcery from your graveyard.", 'Sorcery', [
+        'Overload',
+      ]),
+    ).not.toContain('wide');
+    // Ódio ao cemitério.
+    expect(
+      f(
+        "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it.",
+        'Creature',
+      ),
+    ).toContain('graveyard');
+    expect(
+      f(
+        '{B}, {T}: Exile target creature card from a graveyard. Each opponent loses 2 life.',
+        'Creature',
+      ),
+    ).toContain('graveyard');
+  });
 });

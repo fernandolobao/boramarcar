@@ -452,13 +452,29 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
   )
     out.add('creature');
   if (
-    /\b(destroy|exile) all (?!cards)|\b(destroy|exile) each (?!card)/.test(text) ||
-    /\breturn all [^.]*(creatures|permanents) to (their|its) owners?'? hands?/.test(text) ||
-    /damage to each (creature|other creature|creature and each planeswalker)/.test(text) ||
+    /\b(destroy|exile) all (?!cards|graveyards|the other|other cards)|\b(destroy|exile) each (?!card)/.test(
+      text,
+    ) ||
+    /\breturn all [^.]*(creatures|permanents)[^.]* to (their|its) (owner's|owners') hands?/.test(
+      text,
+    ) ||
+    /damage [^.]*to each (other )?creature|to each opponent and each creature (they|that player) controls?/.test(
+      text,
+    ) ||
     /\ball (other )?creatures get -(\d+|x)\/-(\d+|x)|each creature gets -(\d+|x)\/-(\d+|x)/.test(
       text,
     ) ||
-    keywords.some((k) => k.toLowerCase() === 'overload')
+    // "−N/−N para as criaturas dos oponentes" (Massacre Wurm, Elesh Norn).
+    /creatures your opponents control get -(\d+|x)\/-(\d+|x)/.test(text) ||
+    // "Cada jogador sacrifica…" (All Is Dust, Blasphemous Edict, Promise of Loyalty).
+    /each player sacrifices (all|the rest|(two|three|four|five|six|thirteen|x|\d+) creatures)|sacrifices? all (colored |nonland |other )?(permanents|creatures)/.test(
+      text,
+    ) ||
+    // Sobrecarga só varre quando o efeito remove (Mizzix's Mastery não).
+    (keywords.some((k) => k.toLowerCase() === 'overload') &&
+      /(destroy|exile|return|damage to|tap) (up to one )?target (creature|nonland permanent|artifact|enchantment|permanent)/.test(
+        text,
+      ))
   )
     out.add('wide');
   if (hits('artifact').test(text) || anyPermanent.test(text) || /destroy all artifacts/.test(text))
@@ -472,7 +488,14 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
   if (
     /exile (target player's|each opponent's|all|each player's) graveyards?|exile all cards from (all )?graveyards?|exile (up to (one|two|three|x) )?target cards? from (a|an opponent's) graveyards?|exile each opponent's graveyard/.test(
       text,
-    )
+    ) ||
+    // Exilar no lugar do cemitério (Dauthi Voidwalker), uma carta de um cemitério (Deathrite) ou o
+    // cemitério para o fundo do grimório (Endurance).
+    /would be put into (an opponent's|a|your opponents') graveyards?[^.]*exile|(an opponent owns|your opponents own) would be put into a graveyard/.test(
+      text,
+    ) ||
+    /exile target [a-z ]*card from a graveyard/.test(text) ||
+    /put all cards from target player's graveyard on the bottom/.test(text)
   )
     out.add('graveyard');
   return out;
