@@ -118,6 +118,10 @@ describe('limites de uso (8.2)', () => {
   });
 
   it('localizar endereço (Nominatim): limite por pessoa', async () => {
+    // Relógio parado no começo de um minuto, como no teste do CSP: 121 chamadas levam alguns
+    // segundos e, às vezes, a janela de 1 minuto virava no meio (a 121ª recebia 200).
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T12:00:05Z'));
     asUser(await createTestUser(testState.db!, { name: 'Mapeador' }));
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json([]));
     const statuses = [];
@@ -128,6 +132,7 @@ describe('limites de uso (8.2)', () => {
     }
     expect(statuses.slice(0, 120).every((s) => s === 200)).toBe(true);
     expect(statuses[120]).toBe(429);
+    vi.useRealTimers();
   });
 
   it('coleção: ID de carta só com letras, números e hífen', async () => {
