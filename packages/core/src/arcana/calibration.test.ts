@@ -7,7 +7,8 @@ import type { SimCardInput } from './simulate';
 /**
  * Calibração do Bracket Arcana com listas públicas (baixadas uma vez, em `__fixtures__`): cinco
  * de cEDH, seis casuais (brackets 2 e 3), cinco pré-construídos recentes da Wizards e o "Turtle
- * Power!" (marcadores +1/+1 e ataque), puro e alterado com um combo de 3 cartas. O teste
+ * Power!" (marcadores +1/+1 e ataque), puro e alterado com um combo de 3 cartas, e Frodo + Sam
+ * (ganho de vida, Comida e o Anel), pré-construído e melhorado. O teste
  * falha se um ajuste de pesos ou cortes tirar os decks das faixas esperadas.
  *
  * Limites conhecidos (a simulação não vê tudo): o turbo sem terrenos (Rograkh) e a mana de
@@ -58,7 +59,7 @@ const get = (label: string) => results.find((r) => r.label.startsWith(label))!.r
 
 describe('Bracket Arcana: calibração com listas públicas', () => {
   it('as listas estão completas (100 cartas, cartas encontradas)', () => {
-    expect(results).toHaveLength(18);
+    expect(results).toHaveLength(20);
     for (const deck of referenceDecks as {
       label: string;
       commanders: string[];
@@ -111,5 +112,12 @@ describe('Bracket Arcana: calibração com listas públicas', () => {
         .find((a) => a.axis === 'resilience')!
         .indicators.find((i) => i.key === 'winRoutes')!.value,
     ).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Frodo + Sam: ganho de vida, Comida e o Anel contam na Força', () => {
+    // Pedido do dono (03/12/2026): "the Ring tempts you" e o dreno por ganho de vida.
+    const improved = get('Frodo + Sam (melhorado)');
+    expect(score(improved, 'power')).toBeGreaterThanOrEqual(7);
+    expect(score(get('Frodo + Sam (Food'), 'power')).toBeGreaterThanOrEqual(4);
   });
 });

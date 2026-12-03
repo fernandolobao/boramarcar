@@ -232,6 +232,28 @@ function pay(cost: Cost, pool: string[][]): number[] | null {
   return [...used];
 }
 
+/** Ficha de criatura (uma "carta" sintética por poder, para marcadores/anthem valerem nela). */
+const TOKENS = new Map<number, Prepared>();
+const tokenCard = (power: number): Prepared => {
+  let token = TOKENS.get(power);
+  if (!token) {
+    token = prepare(
+      {
+        name: `Ficha ${power}/${power}`,
+        cmc: 0,
+        typeLine: 'Token Creature',
+        power: String(power),
+        toughness: String(power),
+      },
+      [],
+    );
+    TOKENS.set(power, token);
+  }
+  return token;
+};
+/** Teto de criaturas em jogo (fichas): evita contas sem fim em decks que criam muitas. */
+const MAX_CREATURES = 60;
+
 interface Permanent {
   card: Prepared;
   sinceTurn: number;
@@ -292,6 +314,13 @@ function playGame(
     played.has(name) || battlefield.some((p) => p.card.name === name);
   let damage = 0;
   let commanderDamage = 0;
+  /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
+  let ringTempts = 0;
+  const addTokens = (tokens: NonNullable<CardFeatures['tokens']>, turn: number) => {
+    const room = MAX_CREATURES - battlefield.filter((p) => p.card.isCreature).length;
+    for (let k = 0; k < Math.min(tokens.count, room); k++)
+      battlefield.push({ card: tokenCard(tokens.power), sinceTurn: turn, commander: false });
+  };
   let engineTurn: number | null = null;
   let peak = 0;
   let damageAfterEngine = 0;
@@ -350,6 +379,8 @@ function playGame(
         if (card.source && !card.isCreature && !card.isLand && !card.source.entersTapped)
           for (let k = 0; k < card.source.amount; k++) pool.push(card.source.colors);
       } else played.add(card.name);
+      // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
+      if (card.f.tokens && !card.f.tokens.repeat) addTokens(card.f.tokens, turn);
       if (card.fetchLands) {
         for (let k = 0; k < card.fetchLands.battlefield + card.fetchLands.hand; k++) {
           const i = deck.findIndex((c) => c.isLand && !c.source?.entersTapped);
@@ -429,6 +460,12 @@ function playGame(
     // Motor pronto?
     if (engineTurn === null && sets.length && missingEngine().length === 0) engineTurn = turn;
 
+    // Fichas de novo a cada turno (gatilho, etapa ou habilidade de virar).
+    for (const source of [...battlefield]) {
+      if (source.card.f.tokens?.repeat && source.sinceTurn <= turn)
+        addTokens(source.card.f.tokens, turn);
+    }
+
     // Marcadores +1/+1: cada fonte põe de novo a cada turno (em cada criatura ou na maior);
     // quem aumenta os marcadores (Hardened Scales, High Score…) dobra.
     const boost = battlefield.some((p) => p.card.f.counterBoost) ? 2 : 1;
@@ -458,6 +495,7 @@ function playGame(
     );
     let turnDamage = 0;
     let biggest = 0;
+    let attackers = 0;
     for (const p of battlefield) {
       if (!p.card.isCreature) continue;
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
@@ -471,10 +509,22 @@ function playGame(
       const dealt = power * hits * amplify;
       const lifeEquivalent = p.card.infect || poisonTeam ? dealt * POISON_PER_LIFE : dealt;
       turnDamage += lifeEquivalent;
+      attackers += 1;
       biggest = Math.max(biggest, power);
       if (p.commander) commanderDamage += dealt;
     }
     if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
+    // Ganho de vida que drena: cada fonte de ganho de vida recorrente é um evento no turno, e
+    // cada evento faz os oponentes perderem o que as cartas de "sempre que você ganhar vida" dão.
+    const gainEvents = battlefield.filter(
+      (p) => p.card.f.repeatLifegain && p.sinceTurn <= turn,
+    ).length;
+    const drainPerGain = battlefield.reduce((n, p) => n + p.card.f.lifegainDrain, 0);
+    turnDamage += gainEvents * drainPerGain;
+    // O Anel: cada carta que tenta, uma vez por turno; da 4ª tentação em diante, o Portador do
+    // Anel que causa dano de combate faz cada oponente perder 3.
+    ringTempts += battlefield.filter((p) => p.card.f.ringTempts && p.sinceTurn <= turn).length;
+    if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
     turnDamage += burn * amplify;
     damage += turnDamage;
     peak = Math.max(peak, turnDamage);

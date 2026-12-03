@@ -2,7 +2,7 @@ import 'server-only';
 import { deckFormatProfile, DomainError } from '@boramarcar/core';
 import { scoreArcana, type ArcanaResult, type SimCardInput } from '@boramarcar/core/arcana';
 import { getDeckArcanaData, type Database } from '@boramarcar/db';
-import { ensureArcanaTags } from './deck-analysis';
+import { ensureArcanaTags, ensureCardDetails } from './deck-analysis';
 import { canSeeArcana } from './features';
 
 export interface ArcanaView {
@@ -31,12 +31,17 @@ export async function getArcanaView(
   let data = await getDeckArcanaData(db, input);
   if (!deckFormatProfile(data.deck.format).brackets)
     throw new DomainError('invalid_input', 'O Bracket Arcana é só para Commander');
-  // Tags que faltam: se o Scryfall falhar, segue pelo texto das cartas.
+  // Cartas de cache antigo (sem poder/palavras-chave) e tags que faltam: se o Scryfall falhar,
+  // segue com o que há.
+  const details = await ensureCardDetails(db, data.deck.id).catch((error: unknown) => {
+    console.warn('[arcana] dados das cartas', error);
+    return 0;
+  });
   const fetched = await ensureArcanaTags(db, data.deck.id).catch((error: unknown) => {
     console.warn('[arcana] tags do Tagger', error);
     return 0;
   });
-  if (fetched) data = await getDeckArcanaData(db, input);
+  if (details || fetched) data = await getDeckArcanaData(db, input);
   const { deck, combos, engineOverride } = data;
   const cardOf = (e: (typeof deck.entries)[number]): SimCardInput | null =>
     e.card ? { ...e.card, name: e.name } : null;

@@ -52,6 +52,17 @@ export interface CardFeatures {
   counters: 'each' | 'one' | null;
   /** Aumenta os marcadores +1/+1 postos (Hardened Scales, High Score…). */
   counterBoost: boolean;
+  /**
+   * Cria fichas de criatura: quantas, de que poder, e se de novo a cada turno (gatilho de
+   * ataque, de etapa, "sempre que…") ou uma vez (ao entrar/conjurar).
+   */
+  tokens: { count: number; power: number; repeat: boolean } | null;
+  /** Ganha vida de novo a cada turno (Soul Warden, "no início da sua manutenção…", vínculo). */
+  repeatLifegain: boolean;
+  /** Vida que os oponentes perdem a cada vez que você ganha vida (Sanguine Bond, Vito…). */
+  lifegainDrain: number;
+  /** "The Ring tempts you" (O Senhor dos Anéis): o Portador do Anel ganha evasão, saque e dreno. */
+  ringTempts: boolean;
   /** Protege as peças do plano (dar proteção/indestrutível/hexproof, mudar alvo, anular). */
   protectsEngine: boolean;
   lifeDefense: ArcanaLifeDefense[];
@@ -79,6 +90,30 @@ const EVASIVE_KEYWORDS = [
 
 const has = (list: readonly string[] | null | undefined, item: string) =>
   (list ?? []).includes(item);
+
+const NUMBER_WORDS: Record<string, number> = {
+  a: 1,
+  an: 1,
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  x: 2,
+};
+
+/** Fichas de criatura que a carta cria (quantas, poder, se de novo a cada turno). */
+function tokensOf(text: string): CardFeatures['tokens'] {
+  const m = text.match(
+    /create (a|an|one|two|three|four|five|x|\d+) (?:tapped )?(?:(?:and attacking )?)(\d+|x)\/(\d+|x)[^.]*?creature tokens?/,
+  );
+  if (!m) return null;
+  const count = NUMBER_WORDS[m[1]!] ?? (Number(m[1]) || 1);
+  const power = m[2] === 'x' ? 2 : Number(m[2]);
+  // De novo a cada turno: gatilho ("sempre que", "no início de") ou habilidade de virar ({T}:).
+  const repeat = /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*create/.test(text);
+  return { count: Math.min(count, 10), power, repeat };
+}
 
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
@@ -237,7 +272,31 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     selfMill: tag('self-mill'),
     lock,
     tutor,
-    draw: role('draw'),
-    ramp: role('ramp'),
+    tokens: tokensOf(text),
+    // Vínculo, "sempre que…/no início… você ganha vida", ou Comida criada de novo a cada turno.
+    repeatLifegain:
+      has(keywords, 'Lifelink') ||
+      // O ganho é o efeito (depois da vírgula), não a condição ("sempre que você ganhar vida").
+      /\b(whenever|at the beginning of)\b[^.]*,[^.]*\byou gain (\d+|x|that much)? ?life\b/.test(
+        text,
+      ) ||
+      /\b(whenever|at the beginning of)\b[^.]*create (a|one|two|\d+) food tokens?/.test(text),
+    lifegainDrain: /whenever you gain (one or more )?life[^.]*each opponent loses/.test(text)
+      ? 3
+      : /whenever you gain (one or more )?life[^.]*(target opponent|target player)[^.]*loses/.test(
+            text,
+          )
+        ? // "Perde a mesma quantidade" (Sanguine Bond): ~2 por ganho, na média.
+          /loses that much life/.test(text)
+          ? 2
+          : 1
+        : 0,
+    ringTempts: /the ring tempts you/.test(text),
+    draw: role('draw') || /the ring tempts you/.test(text),
+    // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
+    ramp:
+      role('ramp') ||
+      /create[^.]*\btreasure token/.test(text) ||
+      /spells? (you cast )?costs? \{\d+\} less|costs? \{\d+\} less to cast/.test(text),
   };
 }
