@@ -7,6 +7,8 @@ import messages from '../../messages/pt-BR.json';
 import { AvailabilityGrid } from './availability-grid';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+const captureMessage = vi.fn();
+vi.mock('@sentry/nextjs', () => ({ captureMessage: (...a: unknown[]) => captureMessage(...a) }));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -94,5 +96,41 @@ describe('AvailabilityGrid', () => {
     expect(weekly).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(weekly);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('diagnóstico (temporário): avisa o Sentry de toque sem clique e de pedido com erro', async () => {
+    vi.useFakeTimers();
+    try {
+      captureMessage.mockReset();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          Response.json({ error: { code: 'forbidden', message: 'x' } }, { status: 403 }),
+        ),
+      );
+      renderGrid();
+      const cell = screen.getAllByRole('button')[0]!;
+      // Toque que vira clique: não avisa.
+      fireEvent.pointerUp(cell, { pointerType: 'touch' });
+      fireEvent.click(cell);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(captureMessage).toHaveBeenCalledWith(
+        '[grade-disponibilidade] pedido falhou',
+        expect.objectContaining({ extra: { status: 403, code: 'forbidden' } }),
+      );
+      expect(captureMessage).not.toHaveBeenCalledWith(
+        '[grade-disponibilidade] toque sem clique',
+        expect.anything(),
+      );
+      // Toque sem clique: avisa depois de 1,2 s.
+      fireEvent.pointerUp(cell, { pointerType: 'touch' });
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(captureMessage).toHaveBeenCalledWith(
+        '[grade-disponibilidade] toque sem clique',
+        expect.objectContaining({ extra: { pointerType: 'touch' } }),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
