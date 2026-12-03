@@ -45,6 +45,11 @@ export interface GoldfishOptions {
   games?: number;
   seed?: number;
   maxTurns?: number;
+  /**
+   * Combate contra a mesa (proposta em docs/arcana/proposta-interacao.md, opção A): os oponentes
+   * bloqueiam os maiores atacantes sem evasão. Desligado: partida solo (o padrão).
+   */
+  blockers?: boolean;
 }
 
 export interface GoldfishResult {
@@ -71,6 +76,8 @@ export interface GoldfishResult {
 }
 
 const LIFE_TOTAL = 120;
+/** Bloqueadores da mesa no combate: dois por oponente, no máximo (ver o combate). */
+const TABLE_BLOCKERS = 6;
 const POISON_PER_LIFE = 4; // 30 marcadores ≈ 120 de vida.
 /** Moer: ~80 cartas no grimório de cada oponente ≈ 40 de vida, então cada carta vale 0,5. */
 const MILL_PER_LIFE = 0.5;
@@ -294,23 +301,25 @@ function pay(cost: Cost, pool: string[][]): number[] | null {
 }
 
 /** Ficha de criatura (uma "carta" sintética por poder, para marcadores/anthem valerem nela). */
-const TOKENS = new Map<number, Prepared>();
+const TOKENS = new Map<string, Prepared>();
 /** As "cartas" de ficha (para o sacrifício escolher fichas primeiro). */
 const TOKEN_CARDS = new Set<Prepared>();
-const tokenCard = (power: number): Prepared => {
-  let token = TOKENS.get(power);
+const tokenCard = (power: number, evasive = false): Prepared => {
+  const key = `${power}${evasive ? ':voa' : ''}`;
+  let token = TOKENS.get(key);
   if (!token) {
     token = prepare(
       {
-        name: `Ficha ${power}/${power}`,
+        name: `Ficha ${power}/${power}${evasive ? ' voadora' : ''}`,
         cmc: 0,
         typeLine: 'Token Creature',
         power: String(power),
         toughness: String(power),
+        keywords: evasive ? ['Flying'] : [],
       },
       [],
     );
-    TOKENS.set(power, token);
+    TOKENS.set(key, token);
     TOKEN_CARDS.add(token);
   }
   return token;
@@ -356,6 +365,7 @@ function playGame(
   combos: { pieces: string[]; mana: number }[],
   random: () => number,
   maxTurns: number,
+  tableBlocks = false,
 ): GameOutcome {
   const shuffle = (cards: Prepared[]) => {
     const deck = [...cards];
@@ -424,10 +434,10 @@ function playGame(
     events.entered += 1;
     events.enteredPower += Math.max(0, power);
   };
-  const addCreatureTokens = (count: number, power: number, sinceTurn: number) => {
+  const addCreatureTokens = (count: number, power: number, sinceTurn: number, evasive = false) => {
     const room = MAX_CREATURES - battlefield.filter((p) => p.card.isCreature).length;
     for (let k = 0; k < Math.min(count, room); k++) {
-      const token: Permanent = { card: tokenCard(power), sinceTurn, commander: false };
+      const token: Permanent = { card: tokenCard(power, evasive), sinceTurn, commander: false };
       battlefield.push(token);
       events.tokens.push(token);
       enter(power);
@@ -458,9 +468,13 @@ function playGame(
     // "Mais uma ficha" (Peregrin, Donatello): uma por criação.
     for (const kind of plus) applyArtifactTokens(kind, 1, turn);
   };
-  const addTokens = (tokens: NonNullable<CardFeatures['tokens']>, turn: number) => {
+  const addTokens = (
+    tokens: NonNullable<CardFeatures['tokens']>,
+    turn: number,
+    evasive: boolean,
+  ) => {
     const { factor, plus } = doublers();
-    addCreatureTokens(tokens.count * factor, tokens.power, turn);
+    addCreatureTokens(tokens.count * factor, tokens.power, turn, evasive);
     for (const kind of plus) applyArtifactTokens(kind, 1, turn);
   };
   /** Ficha que é cópia da maior criatura em jogo (com ímpeto: ataca já). */
@@ -665,7 +679,8 @@ function playGame(
       if (card.f.mill && card.f.mill.per === null)
         milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : 1);
       // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
-      if (card.f.tokens && !card.f.tokens.repeat) addTokens(card.f.tokens, turn);
+      if (card.f.tokens && !card.f.tokens.repeat)
+        addTokens(card.f.tokens, turn, card.f.evasiveTokens);
       if (card.f.artifactTokens && !card.f.artifactTokens.repeat)
         createArtifactTokens(card.f.artifactTokens, turn);
       if (card.f.copies && !card.f.copies.repeat) copyBiggest(turn);
@@ -767,7 +782,7 @@ function playGame(
     // Fichas de novo a cada turno (gatilho, etapa ou habilidade de virar).
     for (const source of [...battlefield]) {
       if (source.card.f.tokens?.repeat && source.sinceTurn <= turn)
-        addTokens(source.card.f.tokens, turn);
+        addTokens(source.card.f.tokens, turn, source.card.f.evasiveTokens);
       // Cópias de novo a cada turno (Helm of the Host, Kiki-Jiki).
       if (source.card.f.copies?.repeat && source.sinceTurn <= turn) copyBiggest(turn);
     }
@@ -879,6 +894,16 @@ function playGame(
           .filter(canAttack)
           .sort((a, b) => (b.card.f.power ?? 0) - (a.card.f.power ?? 0))[0])
       : undefined;
+    // Evasão do time (Craterhoof, Whispersilk Cloak na criatura equipada).
+    const teamEvasive = battlefield.some((p) => p.card.f.teamEvasion);
+    const carrierEvasive = battlefield.some((p) => p.card.f.attachEvasion && p.sinceTurn < turn);
+    const swings: {
+      p: Permanent;
+      dealt: number;
+      lifeEquivalent: number;
+      power: number;
+      evasive: boolean;
+    }[] = [];
     for (const p of battlefield) {
       if (!p.card.isCreature) continue;
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
@@ -897,8 +922,29 @@ function playGame(
         (p.card.f.doubleStrike || (p === carrier && equippedDoubleStrike) ? 2 : 1) * extraCombat;
       const dealt = power * hits * amplify;
       const lifeEquivalent = p.card.infect || poisonTeam ? dealt * POISON_PER_LIFE : dealt;
-      turnDamage += lifeEquivalent;
       attackers += 1;
+      swings.push({
+        p,
+        dealt,
+        lifeEquivalent,
+        power,
+        evasive: p.card.f.evasive || teamEvasive || (p === carrier && carrierEvasive),
+      });
+    }
+    // A mesa bloqueia: a partir do turno 3, cada oponente põe um bloqueador por turno (até dois
+    // cada). Cada um para o maior atacante sem evasão (voar, atropelar, ameaçar, "não pode ser
+    // bloqueada"); o dano dele não chega ao jogador (os gatilhos de ataque valem).
+    const blockers = tableBlocks && turn >= 3 ? Math.min(3 * (turn - 2), TABLE_BLOCKERS) : 0;
+    const blocked = new Set(
+      swings
+        .filter((s) => !s.evasive)
+        .sort((a, b) => b.lifeEquivalent - a.lifeEquivalent)
+        .slice(0, blockers),
+    );
+    for (const s of swings) {
+      if (blocked.has(s)) continue;
+      const { p, dealt, lifeEquivalent, power } = s;
+      turnDamage += lifeEquivalent;
       biggest = Math.max(biggest, power);
       if (p.commander) {
         // O peso do dano de comandante vale para o dano comum; veneno já pesa 4 (não soma os dois).
@@ -1062,7 +1108,7 @@ export function simulateGoldfish(
   deck: GoldfishDeck,
   options: GoldfishOptions = {},
 ): GoldfishResult {
-  const { games = 2000, seed = 1, maxTurns = 15 } = options;
+  const { games = 2000, seed = 1, maxTurns = 15, blockers = false } = options;
   const identity = [...(deck.colorIdentity ?? [])];
   const cache = new Map<string, Prepared>();
   const prep = (c: SimCardInput) => {
@@ -1089,7 +1135,7 @@ export function simulateGoldfish(
 
   const outcomes: GameOutcome[] = [];
   for (let g = 0; g < games; g++)
-    outcomes.push(playGame(commanders, library, engine, sets, combos, random, maxTurns));
+    outcomes.push(playGame(commanders, library, engine, sets, combos, random, maxTurns, blockers));
 
   const never = maxTurns + 1;
   const engineMedian = median(outcomes.map((o) => o.engineTurn ?? never));

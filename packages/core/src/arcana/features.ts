@@ -42,6 +42,13 @@ export interface CardFeatures {
   /** Dá evasão a outras criaturas (ex.: Rogue's Passage). */
   grantsEvasion: boolean;
   /**
+   * Evasão para o combate contra a mesa: o time inteiro (Craterhoof, Surrak, Nylea), a criatura
+   * equipada ou encantada (Whispersilk Cloak) e as fichas criadas (Bitterblossom, Talrand).
+   */
+  teamEvasion: boolean;
+  attachEvasion: boolean;
+  evasiveTokens: boolean;
+  /**
    * Vira os bloqueadores ou os impede de bloquear (Sleep, Staff of Domination, "can't block"): o
    * ataque do time passa, como evasão.
    */
@@ -784,6 +791,16 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     power,
     evasive,
     grantsEvasion,
+    teamEvasion:
+      /(other )?creatures you control (have|gain) [^.]*\b(flying|trample|menace)\b|(other )?creatures you control can't be blocked/.test(
+        text,
+      ),
+    attachEvasion:
+      /equipment|aura/.test(front) &&
+      /(equipped|enchanted) creature [^.]*(can't be blocked|\b(flying|trample|menace|shadow)\b)/.test(
+        text,
+      ),
+    evasiveTokens: /create [^.]*creature tokens? with [^.]*\b(flying|menace|trample)\b/.test(text),
     tapsBlockers:
       /\btap all (other )?(nonland permanents|creatures|permanents) (your opponents control|defending player controls|target player controls|target opponent controls|an opponent controls)/.test(
         text,

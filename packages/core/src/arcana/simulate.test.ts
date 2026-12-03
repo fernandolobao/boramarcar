@@ -894,6 +894,21 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
   });
 
+  it('combate contra a mesa (opcional): bloqueadores param quem não tem evasão', () => {
+    const bear = creature('Bear', '{1}{G}', 3);
+    const bird = creature('Bird', '{1}{G}', 3, { keywords: ['Flying'] });
+    const run = (c: SimCardInput, blockers: boolean) =>
+      simulateGoldfish(
+        { commanders: [], library: [...repeat(c, 30), ...repeat(forest, 69)], engine: [] },
+        { ...OPTIONS, blockers },
+      ).damagePerTurn;
+    // Solo (o padrão): voar não muda nada.
+    expect(run(bird, false)).toBe(run(bear, false));
+    // Contra a mesa: os ursos são bloqueados; os pássaros passam.
+    expect(run(bear, true)).toBeLessThan(run(bear, false));
+    expect(run(bird, true)).toBe(run(bird, false));
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
