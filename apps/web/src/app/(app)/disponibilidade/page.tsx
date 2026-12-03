@@ -280,15 +280,18 @@ export default async function AvailabilityPage({ searchParams }: Props) {
                   </div>
                   {slot.userId === user.id &&
                     (slot.kind === 'weekly' && slot.ruleId && slot.date ? (
-                      <ApiActionButton
-                        path={`/api/v1/availability-rules/${slot.ruleId}/exceptions`}
-                        method="PUT"
-                        body={{ date: slot.date, skip: true }}
-                        label={`${t('skipDate')}: ${t('skipDateLabel', { date: localDate(slot.date) })}`}
-                      >
-                        <Icon name="skipDate" />
-                        {t('skipDate')}
-                      </ApiActionButton>
+                      // "Não posso nesta data" só antes de a janela começar (depois não faz sentido).
+                      slot.startsAt > from && (
+                        <ApiActionButton
+                          path={`/api/v1/availability-rules/${slot.ruleId}/exceptions`}
+                          method="PUT"
+                          body={{ date: slot.date, skip: true }}
+                          label={`${t('skipDate')}: ${t('skipDateLabel', { date: localDate(slot.date) })}`}
+                        >
+                          <Icon name="skipDate" />
+                          {t('skipDate')}
+                        </ApiActionButton>
+                      )
                     ) : (
                       <DeleteButton
                         path={`/api/v1/availability/${slot.id}`}
