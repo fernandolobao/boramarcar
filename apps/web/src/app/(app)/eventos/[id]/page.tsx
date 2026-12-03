@@ -40,9 +40,6 @@ type Props = { params: Promise<{ id: string }> };
 
 /** Título da aba com o nome do encontro (WCAG 2.4.2). */
 
-/** O destaque do modo mesa aparece a partir de 2 horas antes do início do encontro. */
-const TABLE_CTA_LEAD_MS = 2 * 3_600_000;
-
 /** Quem vai primeiro, depois talvez, depois quem não vai. */
 const RSVP_ORDER: Record<string, number> = { yes: 0, maybe: 1, no: 2 };
 
@@ -78,13 +75,10 @@ export default async function EventPage({ params }: Props) {
       getTranslations('tournaments'),
       listLiveTables(db, { eventId: id, userId: user.id }),
     ]);
-  // Destaque do modo mesa: a partir de 2h antes do início, ou com partida em andamento.
+  // Destaque do modo mesa no topo de todo encontro não cancelado (pedido do dono): começar uma
+  // partida e as que estão acontecendo.
   const now = new Date();
-  const showTableCta =
-    event.status !== 'cancelled' &&
-    (liveTables.length > 0 ||
-      (event.status === 'scheduled' &&
-        now.getTime() >= event.startsAt.getTime() - TABLE_CTA_LEAD_MS));
+  const showTableCta = event.status !== 'cancelled';
   const eventTournaments = groupTournaments.filter((x) => x.eventId === event.id);
   // Sugestão de mesas: encontro marcado, formato todos contra todos e 6+ confirmados.
   const tableRules = isGameFormat(settings.defaultFormat)
@@ -110,7 +104,6 @@ export default async function EventPage({ params }: Props) {
   const t = await getTranslations('events');
   const tc = await getTranslations('common');
   const tp = await getTranslations('places');
-  const tt = await getTranslations('table');
   const tf = await getTranslations('formats');
   const tr = await getTranslations('recap');
   const format = await getFormatter();
@@ -340,16 +333,6 @@ export default async function EventPage({ params }: Props) {
             {event.status !== 'cancelled' && (
               <section className="card">
                 <h2 className="section-title">{t('recordGame')}</h2>
-                {/* Com o destaque do modo mesa no topo, o atalho aqui sobraria. */}
-                {!showTableCta && (
-                  <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 p-4 dark:bg-brand-700/20">
-                    <Link href={`/mesa/${event.id}`} className="btn-primary">
-                      <Icon name="table" />
-                      {tt('open')}
-                    </Link>
-                    <p className="text-sm">{tt('openHint')}</p>
-                  </div>
-                )}
                 <GameForm
                   eventId={event.id}
                   players={players}
