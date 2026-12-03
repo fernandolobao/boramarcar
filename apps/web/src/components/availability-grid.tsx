@@ -42,6 +42,38 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   /** Onde o toque começou e quantos avisos de toque cancelado já foram (diagnóstico). */
   const tapStart = useRef<{ x: number; y: number } | null>(null);
   const cancelReports = useRef(0);
+  const tableRef = useRef<HTMLTableElement>(null);
+  // Diagnóstico: toque dentro da área visível da grade que o navegador entrega a OUTRO elemento
+  // (hipótese: o recorte/transform das seções empilhadas desatualizado no hit-test). Avisa quem
+  // recebeu o toque e o que está empilhado no ponto (tag, classes, data-stack; nada pessoal).
+  useEffect(() => {
+    let reports = 0;
+    const describe = (node: EventTarget | Element | null) => {
+      if (!(node instanceof Element)) return String(node);
+      const classes = (node.getAttribute('class') ?? '').split(/\s+/).slice(0, 3).join('.');
+      const stack = node.closest('[data-stack]')?.getAttribute('data-stack');
+      return `${node.tagName.toLowerCase()}${classes ? `.${classes}` : ''}${stack ? ` [stack=${stack}]` : ''}`;
+    };
+    const onDown = (e: PointerEvent) => {
+      const table = tableRef.current;
+      if (!table || e.pointerType === 'mouse' || reports >= 3) return;
+      const r = table.getBoundingClientRect();
+      const inside =
+        e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside || (e.target instanceof Node && table.contains(e.target))) return;
+      reports += 1;
+      diag('toque na grade caiu fora dela', {
+        pointerType: e.pointerType,
+        target: describe(e.target),
+        stack:
+          typeof document.elementsFromPoint === 'function'
+            ? document.elementsFromPoint(e.clientX, e.clientY).slice(0, 3).map(describe)
+            : null,
+      });
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, []);
   // Diagnóstico: a grade abriu no Samsung Internet (o navegador do problema)? Sem dado pessoal: só
   // a largura da tela; navegador e versão vêm do próprio Sentry.
   useEffect(() => {
@@ -125,6 +157,7 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
       <div className="overflow-x-auto">
         {/* <table role="grid"> é o padrão de grade de dados do ARIA APG; a regra do lint é um falso positivo. */}
         <table
+          ref={tableRef}
           role="grid" // eslint-disable-line jsx-a11y/no-noninteractive-element-to-interactive-role
           aria-describedby="grid-hint"
           aria-readonly={false}

@@ -163,4 +163,47 @@ describe('AvailabilityGrid', () => {
       ua.mockRestore();
     }
   });
+
+  it('diagnóstico (temporário): avisa quando um toque na área da grade cai em outro elemento', () => {
+    captureMessage.mockReset();
+    renderGrid();
+    const table = screen.getByRole('grid');
+    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 200,
+      width: 200,
+      height: 200,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+    // Toque na própria célula: não avisa.
+    fireEvent.pointerDown(screen.getAllByRole('button')[0]!, {
+      pointerType: 'touch',
+      clientX: 10,
+      clientY: 10,
+    });
+    expect(captureMessage).not.toHaveBeenCalledWith(
+      '[grade-disponibilidade] toque na grade caiu fora dela',
+      expect.anything(),
+    );
+    // Toque dentro da área da grade que chega a outro elemento: avisa quem recebeu.
+    const other = document.createElement('div');
+    other.className = 'stack-card algo';
+    document.body.appendChild(other);
+    fireEvent.pointerDown(other, { pointerType: 'touch', clientX: 10, clientY: 10 });
+    expect(captureMessage).toHaveBeenCalledWith(
+      '[grade-disponibilidade] toque na grade caiu fora dela',
+      expect.objectContaining({
+        extra: expect.objectContaining({ target: 'div.stack-card.algo' }),
+      }),
+    );
+    // Fora da área da grade: não avisa.
+    captureMessage.mockReset();
+    fireEvent.pointerDown(other, { pointerType: 'touch', clientX: 500, clientY: 500 });
+    expect(captureMessage).not.toHaveBeenCalled();
+    other.remove();
+  });
 });
