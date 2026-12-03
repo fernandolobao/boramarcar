@@ -207,7 +207,9 @@ const blank = (c: Legend) => {
     !f.mill &&
     !f.millBoost &&
     !f.monarch &&
-    !f.goad
+    !f.goad &&
+    !f.triggerDouble &&
+    !f.deathMana
   );
 };
 

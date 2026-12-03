@@ -386,6 +386,8 @@ function playGame(
     played.has(name) || battlefield.some((p) => p.card.name === name);
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
+  /** Mortes de criaturas até aqui (Black Market). */
+  let deathsSoFar = 0;
   /** Monarca ou iniciativa: uma compra a mais por turno (ninguém rouba na partida solo). */
   let monarch = false;
   /** O que entrou e o que se ganhou neste turno (gatilhos de entrada e de ganho de vida). */
@@ -525,6 +527,9 @@ function playGame(
       .reduce((n, p) => Math.max(n, (p.card.f.power ?? 0) + (p.counters ?? 0)), 0);
     // Kinnan: cada permanente que não é terreno, virado para mana, dá uma a mais.
     const manaBoost = battlefield.some((p) => p.card.f.manaBoost);
+    // Black Market: mana preta igual às mortes até aqui (os marcadores ficam).
+    if (battlefield.some((p) => p.card.f.deathMana))
+      for (let k = 0; k < Math.min(deathsSoFar, 12); k++) pool.push(['B']);
     // Cryptolith Rite, Jaheira: criaturas fracas (poder ≤ 1) viram fonte de mana e não atacam
     // neste turno (o jogador vira as que pouco batem).
     const creatureMana = battlefield.find((p) => p.card.f.creatureMana)?.card.f.creatureMana;
@@ -764,6 +769,13 @@ function playGame(
     // Marcadores +1/+1: cada fonte põe de novo a cada turno (em cada criatura ou na maior);
     // quem aumenta os marcadores (Hardened Scales, High Score…) dobra.
     const boost = battlefield.some((p) => p.card.f.counterBoost) ? 2 : 1;
+    // Annie Joins Up (lendárias), Roaming Throne (tipo escolhido): os gatilhos dessa fonte
+    // disparam duas vezes.
+    const doubled = battlefield.find((p) => p.card.f.triggerDouble)?.card.f.triggerDouble;
+    const twice = (p: Permanent) =>
+      doubled && p.card.typeLine.includes(doubled === 'legendary' ? 'legendary' : 'creature')
+        ? 2
+        : 1;
     const creatures = battlefield.filter((p) => p.card.isCreature);
     // Gatilhos de criatura entrando: dano por criatura (Impact Tremors), dano igual ao poder
     // (Terror of the Peaks), marcador em cada criatura (Cathars' Crusade) e ganho de vida.
@@ -773,7 +785,7 @@ function playGame(
     for (const p of battlefield) {
       const etb = p.card.f.etb;
       if (!etb || p.sinceTurn > turn || !events.entered) continue;
-      etbDamage += etb.damageEach * events.entered * etbTimes;
+      etbDamage += etb.damageEach * events.entered * etbTimes * twice(p);
       if (etb.powerDamage) etbDamage += events.enteredPower * etbTimes;
       if (etb.countersEach)
         for (const c of creatures)
@@ -808,7 +820,7 @@ function playGame(
     for (const p of battlefield) {
       const lf = p.card.f.landfall;
       if (!lf || !events.lands) continue;
-      landfallDamage += lf.damageEach * events.lands;
+      landfallDamage += lf.damageEach * events.lands * twice(p);
       events.grow += lf.grow * events.lands;
       if (lf.draw) hand.push(...deck.splice(0, Math.min(events.lands, 2)));
     }
@@ -845,7 +857,8 @@ function playGame(
       return dyn.per * counted + dyn.plus;
     };
     let revealDamage = 0;
-    const revealTribe = battlefield.find((p) => p.card.f.revealDrain)?.card.f.revealDrain ?? null;
+    const revealSource = battlefield.find((p) => p.card.f.revealDrain) ?? null;
+    const revealTribe = revealSource?.card.f.revealDrain ?? null;
     // Voltron: equipamentos e auras (em jogo desde antes) vão para o comandante, se ataca; senão
     // para a maior criatura.
     const attach = battlefield
@@ -889,7 +902,7 @@ function playGame(
       if (revealTribe && (p.commander || p.card.typeLine.includes(revealTribe))) {
         const top = deck.shift();
         if (top) {
-          revealDamage += top.cmc * 3;
+          revealDamage += top.cmc * 3 * (revealSource ? twice(revealSource) : 1);
           hand.push(top);
         }
       }
@@ -915,15 +928,15 @@ function playGame(
       for (const p of battlefield) {
         const drain = p.card.f.attackDrain;
         if (drain && p.sinceTurn <= turn)
-          turnDamage += drain.amount * (drain.perAttacker ? attackers : 1);
+          turnDamage += drain.amount * (drain.perAttacker ? attackers : 1) * twice(p);
       }
     // Dano a cada instantânea/feitiço conjurado (Guttersnipe).
-    const spellDrain = battlefield.reduce((n, p) => n + p.card.f.spellDrain, 0);
+    const spellDrain = battlefield.reduce((n, p) => n + p.card.f.spellDrain * twice(p), 0);
     turnDamage += events.spells * spellDrain;
     // Sacrifício como valor, depois do combate: com uma saída em jogo, as fichas do turno vão
     // para o sacrifício. Cada uma dá o que as cartas pagam: mana (altares), compra, dano, e o
     // dreno por morte (Blood Artist, Zulaport). Saídas com {T} valem uma vez por turno.
-    const deathDrain = battlefield.reduce((n, p) => n + p.card.f.deathDrain, 0);
+    const deathDrain = battlefield.reduce((n, p) => n + p.card.f.deathDrain * twice(p), 0);
     const outlets = battlefield.filter((p) => p.card.f.sacOutlet || p.card.f.sacValue);
     const freeValue = outlets.filter((p) => p.card.f.sacValue?.free);
     const tapValue = outlets.filter((p) => p.card.f.sacValue && !p.card.f.sacValue.free);
@@ -961,12 +974,13 @@ function playGame(
     // Teysa: cada gatilho de morte dispara duas vezes.
     const deathTimes = battlefield.some((p) => p.card.f.deathDouble) ? 2 : 1;
     turnDamage += events.deaths * deathDrain * deathTimes;
+    deathsSoFar += events.deaths;
     // Ganho de vida que drena: cada fonte de ganho de vida recorrente é um evento no turno, e
     // cada evento faz os oponentes perderem o que as cartas de "sempre que você ganhar vida" dão.
     const gainEvents =
       battlefield.filter((p) => p.card.f.repeatLifegain && p.sinceTurn <= turn).length +
       events.gains;
-    const drainPerGain = battlefield.reduce((n, p) => n + p.card.f.lifegainDrain, 0);
+    const drainPerGain = battlefield.reduce((n, p) => n + p.card.f.lifegainDrain * twice(p), 0);
     turnDamage += gainEvents * drainPerGain;
     // O Anel: cada carta que tenta, uma vez por turno; da 4ª tentação em diante, o Portador do
     // Anel que causa dano de combate faz cada oponente perder 3.

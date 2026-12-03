@@ -844,6 +844,31 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(repeat(goader, 10)).damagePerTurn).toBeGreaterThan(run([]).damagePerTurn + 2);
   });
 
+  it('Annie Joins Up dobra o gatilho de ataque do comandante lendário', () => {
+    const arabella = creature('Arabella Commander', '{G}', 2, {
+      typeLine: 'Legendary Creature — Human',
+      oracleText: 'Whenever this creature attacks, it deals 2 damage to each opponent.',
+    });
+    const annie: SimCardInput = {
+      name: 'Annie',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Legendary Enchantment',
+      oracleText:
+        'If a triggered ability of a legendary creature you control triggers, that ability triggers an additional time.',
+    };
+    const run = (extra: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [arabella],
+          library: [...extra, ...repeat(forest, 99 - extra.length)],
+          engine: [arabella.name],
+        },
+        OPTIONS,
+      );
+    expect(run(repeat(annie, 20)).damagePerTurn).toBeGreaterThan(run([]).damagePerTurn + 3);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
