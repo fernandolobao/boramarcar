@@ -705,6 +705,51 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(withNinjutsu).damagePerTurn).toBeGreaterThan(run(plain).damagePerTurn);
   });
 
+  it('Panharmonicon dobra os gatilhos de entrada; Cryptolith Rite vira fichas fracas em mana', () => {
+    const card = (name: string, oracleText: string, typeLine = 'Enchantment'): SimCardInput => ({
+      name,
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine,
+      oracleText,
+    });
+    const maker = creature('Maker Commander', '{G}', 1, {
+      oracleText:
+        'At the beginning of your upkeep, create two 1/1 green Saproling creature tokens.',
+    });
+    const tremors = card(
+      'Tremors',
+      'Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.',
+    );
+    const panharmonicon = card(
+      'Panharmonicon',
+      'If an artifact or creature entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+      'Artifact',
+    );
+    const run = (c: SimCardInput, extra: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [c],
+          library: [...extra, ...repeat(forest, 99 - extra.length)],
+          engine: [c.name],
+        },
+        OPTIONS,
+      );
+    expect(
+      run(maker, [...repeat(tremors, 10), ...repeat(panharmonicon, 10)]).peakDamage,
+    ).toBeGreaterThan(run(maker, repeat(tremors, 20)).peakDamage);
+    // Cryptolith Rite: as fichas 1/1 viram mana; o comandante caro sai antes.
+    const big = creature('Big Commander', '{9}{G}', 10);
+    const rite = card('Rite', 'Creatures you control have "{T}: Add one mana of any color."');
+    const spawner = card(
+      'Spawner',
+      'At the beginning of your upkeep, create two 1/1 green Saproling creature tokens.',
+    );
+    expect(run(big, [...repeat(spawner, 10), ...repeat(rite, 10)]).engineTurn!).toBeLessThan(
+      run(big, repeat(spawner, 20)).engineTurn ?? Infinity,
+    );
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
