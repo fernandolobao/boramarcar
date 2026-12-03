@@ -201,7 +201,9 @@ const blank = (c: Legend) => {
     !f.stealAttacker &&
     !f.dynamicPower &&
     !f.deathDouble &&
-    !f.swapCost
+    !f.swapCost &&
+    !f.etbDouble &&
+    !f.creatureMana
   );
 };
 

@@ -375,6 +375,8 @@ function playGame(
     }
     return { factor, plus };
   };
+  /** Criaturas viradas para mana neste turno (não atacam). */
+  const tappedForMana = new Set<Permanent>();
   const enter = (power: number) => {
     events.entered += 1;
     events.enteredPower += Math.max(0, power);
@@ -488,6 +490,18 @@ function playGame(
       .reduce((n, p) => Math.max(n, (p.card.f.power ?? 0) + (p.counters ?? 0)), 0);
     // Kinnan: cada permanente que não é terreno, virado para mana, dá uma a mais.
     const manaBoost = battlefield.some((p) => p.card.f.manaBoost);
+    // Cryptolith Rite, Jaheira: criaturas fracas (poder ≤ 1) viram fonte de mana e não atacam
+    // neste turno (o jogador vira as que pouco batem).
+    const creatureMana = battlefield.find((p) => p.card.f.creatureMana)?.card.f.creatureMana;
+    tappedForMana.clear();
+    if (creatureMana)
+      for (const p of battlefield) {
+        if (!p.card.isCreature || p.sinceTurn >= turn || p.card.source) continue;
+        if (creatureMana === 'tokens' && !TOKEN_CARDS.has(p.card)) continue;
+        if ((p.card.f.power ?? 0) + (p.counters ?? 0) > 1) continue;
+        tappedForMana.add(p);
+        pool.push(ANY_COLOR);
+      }
     for (const p of battlefield) {
       if (!p.card.source) continue;
       const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
@@ -695,14 +709,17 @@ function playGame(
     // Gatilhos de criatura entrando: dano por criatura (Impact Tremors), dano igual ao poder
     // (Terror of the Peaks), marcador em cada criatura (Cathars' Crusade) e ganho de vida.
     let etbDamage = 0;
+    // Panharmonicon, Yarok: cada gatilho de entrada dispara duas vezes.
+    const etbTimes = battlefield.some((p) => p.card.f.etbDouble) ? 2 : 1;
     for (const p of battlefield) {
       const etb = p.card.f.etb;
       if (!etb || p.sinceTurn > turn || !events.entered) continue;
-      etbDamage += etb.damageEach * events.entered;
-      if (etb.powerDamage) etbDamage += events.enteredPower;
+      etbDamage += etb.damageEach * events.entered * etbTimes;
+      if (etb.powerDamage) etbDamage += events.enteredPower * etbTimes;
       if (etb.countersEach)
-        for (const c of creatures) c.counters = (c.counters ?? 0) + boost * events.entered;
-      if (etb.lifegain) events.gains += events.entered;
+        for (const c of creatures)
+          c.counters = (c.counters ?? 0) + boost * events.entered * etbTimes;
+      if (etb.lifegain) events.gains += events.entered * etbTimes;
     }
     // Um +1/+1 de Mutagen, papéis (Roles) e Map vai para a maior criatura.
     if (events.grow && creatures.length) {
@@ -787,6 +804,7 @@ function playGame(
     for (const p of battlefield) {
       if (!p.card.isCreature) continue;
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
+      if (tappedForMana.has(p)) continue;
       // Bônus próprios: por mágica do turno (prowess) e ao atacar (Ruby).
       const base =
         (p.card.f.power ?? 0) +

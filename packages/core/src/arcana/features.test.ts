@@ -1091,4 +1091,33 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       f('Whenever this creature enters or attacks, create a Food token.').lifeDefense,
     ).toContain('lifegain');
   });
+
+  it('dobrar gatilhos de entrada e criaturas como fonte de mana (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Artifact') =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText });
+    expect(
+      f(
+        'If an artifact or creature entering the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+      ).etbDouble,
+    ).toBe(true);
+    expect(
+      f(
+        'If a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+        'Legendary Creature',
+      ).etbDouble,
+    ).toBe(true);
+    expect(
+      f(
+        'If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+        'Legendary Creature',
+      ).etbDouble,
+    ).toBe(false);
+    expect(
+      f('Creatures you control have "{T}: Add one mana of any color."', 'Enchantment'),
+    ).toMatchObject({ creatureMana: 'creatures', ramp: true });
+    expect(
+      f('Tokens you control have "{T}: Add {G}."\nChoose a Background', 'Legendary Creature')
+        .creatureMana,
+    ).toBe('tokens');
+  });
 });

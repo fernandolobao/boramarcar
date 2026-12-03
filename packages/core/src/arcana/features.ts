@@ -60,6 +60,13 @@ export interface CardFeatures {
    * Sneak sai mais barata no combate. Custo em símbolos (`{1}{B}`).
    */
   swapCost: { kind: 'ninjutsu' | 'sneak'; cost: string } | null;
+  /** Gatilhos de entrada disparam de novo (Panharmonicon, Yarok). */
+  etbDouble: boolean;
+  /**
+   * Criaturas (ou só as fichas) viram fonte de mana: Cryptolith Rite ("creatures you control have
+   * '{T}: Add…'"), Jaheira ("tokens you control have…").
+   */
+  creatureMana: 'creatures' | 'tokens' | null;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
   deathDouble: boolean;
   doubleStrike: boolean;
@@ -726,6 +733,15 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
         ? { kind: m[1] === 'sneak' ? 'sneak' : 'ninjutsu', cost: m[2]!.toUpperCase() }
         : null;
     })(),
+    etbDouble:
+      /(artifact or creature|creature|permanent) entering( the battlefield)? causes a triggered ability[^.]*triggers? an additional time/.test(
+        text,
+      ),
+    creatureMana: /\btokens you control have "?\{t\}: add/.test(text)
+      ? 'tokens'
+      : /\bcreatures you control have "?\{t\}: add/.test(text)
+        ? 'creatures'
+        : null,
     deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
       text,
     ),
@@ -1037,6 +1053,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
     ramp:
       role('ramp') ||
+      // Criaturas ou fichas que viram fonte de mana (Cryptolith Rite, Jaheira).
+      /\b(creatures|tokens) you control have "?\{t\}: add/.test(text) ||
       // Conjurar de graça todo turno (Zaffai) ou sempre (Omniscience) é mana a mais.
       /you may cast spells from your hand without paying their mana costs/.test(text) ||
       /(once (during )?each of your turns|whenever|at the beginning of)[^.]*cast [^.]*without paying (its|their) mana costs?/.test(
