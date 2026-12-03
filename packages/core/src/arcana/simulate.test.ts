@@ -54,18 +54,18 @@ describe('parseManaCost', () => {
 describe('Bracket Arcana: simulação de partidas solo', () => {
   const bear = creature('Commander Bear', '{1}{G}', 2);
 
-  it('comandante 2/2 e 99 florestas: motor no turno 2, vence por dano de comandante no 13', () => {
-    // Entra no 2, ataca do 3 em diante: 2 por turno, 21 no 13º ataque… 11 ataques = turno 13.
+  it('comandante 2/2 e 99 florestas: motor no turno 2; sozinho, não derruba a mesa', () => {
+    // Entra no 2, ataca do 3 em diante: 2 por turno. Derrubar os três oponentes pede 63 de dano de
+    // comandante (21 cada): 32 ataques, além do limite de 15 turnos.
     const r = simulateGoldfish(
       { commanders: [bear], library: repeat(forest, 99), engine: ['Commander Bear'] },
       OPTIONS,
     );
     expect(r.engineTurn).toBe(2);
     expect(r.engineByTurn6).toBe(1);
-    expect(r.goldTurn).toBe(13);
+    expect(r.goldTurn).toBeNull();
     expect(r.peakDamage).toBe(2);
-    expect(r.winsByTurn[11]).toBe(0);
-    expect(r.winsByTurn[12]).toBe(1);
+    expect(r.winsByTurn.every((w) => w === 0)).toBe(true);
   });
 
   it('é determinística com a mesma semente', () => {
@@ -199,9 +199,10 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     const plain = simulateGoldfish(deck(vanilla), OPTIONS);
     expect(poison.peakDamage).toBe(12);
     expect(plain.peakDamage).toBe(3);
-    // 3 de veneno por turno a partir do 2: 30 marcadores no 11º ataque; o dano de comandante
-    // (21 em 7 ataques) do vanilla chega antes.
-    expect(plain.goldTurn).toBe(8);
+    // 3 de veneno por turno a partir do 2: 30 marcadores (a mesa toda) no 10º ataque, turno 11; o
+    // 3/3 comum precisaria de 63 de dano de comandante (21 ataques).
+    expect(poison.goldTurn).toBe(11);
+    expect(plain.goldTurn).toBeNull();
   });
 
   it('ímpeto ataca no turno em que entra; sem motor, o turno do motor é nulo', () => {
@@ -211,8 +212,8 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
       OPTIONS,
     );
     expect(r.engineTurn).toBeNull();
-    // 3 por turno desde o turno 1: 21 de comandante no turno 7.
-    expect(r.goldTurn).toBe(7);
+    // 3 por turno desde o turno 1: 63 de comandante (a mesa toda) só no turno 21, além do limite.
+    expect(r.goldTurn).toBeNull();
     expect(r.damagePerTurn).toBe(3);
   });
 
@@ -513,7 +514,8 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
       '{2}',
       'Artifact — Equipment',
     );
-    expect(run(bear, repeat(sword, 20)).goldTurn!).toBeLessThan(run(bear).goldTurn!);
+    // (Sozinho, o 2/2 não derruba a mesa no limite de turnos: conta como infinito.)
+    expect(run(bear, repeat(sword, 20)).goldTurn!).toBeLessThan(run(bear).goldTurn ?? Infinity);
     // Landfall que causa dano a cada terreno.
     const koth = card(
       'Koth',

@@ -113,7 +113,7 @@ Junto com as fichas:
 
 - **Combo que nunca fica pronto não é o motor.** O deck médio de um comandante de tribal traz, às vezes, uma dupla que "aparece" (Staff of Domination + Howlsquad Heavy no Krenko, Snap + Dualcaster Mage na Azula). Se a simulação nunca monta o combo e o deck tem menos de `COMBO_TUTORS` tutores, o motor vira o comandante ou a rota de vitória; o combo segue como rota extra. Com muitos tutores, o deck é montado para o combo e o limite é da simulação (Rograkh turbo).
 - **Dano de comandante pesa 1,9 na Força.** Ele mata com 21 em vez de 40, então em vida equivalente vale 120/63 (como o veneno vale 4). A nota usa o pico e o dano por turno ponderados; os números mostrados na aba são o dano real.
-- **Ainda em aberto:** a simulação conta como vitória 21 de dano de comandante em **um** oponente, enquanto o dano comum precisa somar 120 (os três). Voltron (Cloud, Baylen) parece rápido na Velocidade e fraco na Força; o certo é exigir os três.
+- **Vitória é a mesa toda.** Em vida equivalente, 120 derruba os três oponentes; 21 de dano de comandante num oponente só derruba um. Um comandante sozinho precisa de 63 (21 em cada), como na mesa de verdade. O veneno do comandante com infect pesa 4 e não soma com o peso de comandante.
 
 - **Combo só vira o motor em deck de combo:** um combo decisivo de 2 cartas, ou 4 ou mais tutores. Um combo de 3 cartas que "aparece" num deck de criaturas é rota extra, não o plano.
 - **"Infinito" no Spellbook** (mana, storm, compra) é como os combos de cEDH aparecem. Conta como decisivo, mas não vira o motor sozinho.
