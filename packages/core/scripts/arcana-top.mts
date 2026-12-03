@@ -89,10 +89,12 @@ if (!process.argv.includes('--cache') || !existsSync(join(dir, 'cards.json'))) {
     }
   }
   // Tags e funções refinam a leitura das cartas; se o serviço falhar, segue sem elas (avisa).
+  // Sem o serviço, `null` (não sabemos) e não `[]` (o Tagger disse que não há tags): com `null`,
+  // os padrões de texto entram no lugar, como no app.
   const optional = async <T,>(label: string, task: () => Promise<Map<string, T>>) =>
     task().catch((error: unknown) => {
-      print(`aviso: ${label} indisponível (${String(error)}); seguindo sem`);
-      return new Map<string, T>();
+      print(`aviso: ${label} indisponível (${String(error)}); seguindo pelo texto`);
+      return null;
     });
   const tags = await optional('Tagger', () =>
     fetchArcanaTags(names, { fetch: politeFetch, delayMs: 600 }),
@@ -104,8 +106,8 @@ if (!process.argv.includes('--cache') || !existsSync(join(dir, 'cards.json'))) {
   const front = (n: string) => n.split(' // ')[0]!.toLowerCase();
   const cards = got.cards.map((c) => ({
     ...c,
-    roles: roles.get(key(c.name)) ?? roles.get(front(c.name)) ?? [],
-    arcanaTags: tags.get(key(c.name)) ?? tags.get(front(c.name)) ?? [],
+    roles: roles ? (roles.get(key(c.name)) ?? roles.get(front(c.name)) ?? []) : null,
+    arcanaTags: tags ? (tags.get(key(c.name)) ?? tags.get(front(c.name)) ?? []) : null,
   }));
   writeFileSync(join(dir, 'cards.json'), JSON.stringify(cards));
 }

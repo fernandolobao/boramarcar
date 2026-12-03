@@ -724,4 +724,74 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).answers,
     ).not.toContain('creature');
   });
+
+  it('além das lendárias: encantamentos, artefatos e planeswalkers (texto real, sem tags)', () => {
+    const f = (oracleText: string, typeLine: string) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText });
+    // Motores de compra.
+    expect(
+      f(
+        'Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.',
+        'Enchantment',
+      ).draw,
+    ).toBe(true);
+    expect(
+      f('At the beginning of your upkeep, you draw a card and lose 1 life.', 'Enchantment').draw,
+    ).toBe(true);
+    expect(
+      f(
+        'Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}',
+        'Artifact — Equipment',
+      ).draw,
+    ).toBe(true);
+    // Remoção sem "destruir".
+    expect(
+      f(
+        'Whenever a creature you control dies, each other player sacrifices a creature of their choice.',
+        'Enchantment',
+      ).answers,
+    ).toContain('creature');
+    expect(
+      f(
+        'When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield.',
+        'Enchantment',
+      ).answers,
+    ).toContain('creature');
+    expect(
+      f(
+        'Enchant creature, land, or planeswalker\nEnchanted permanent is a colorless land with "{T}: Add {C}" and loses all other card types and abilities.',
+        'Enchantment — Aura',
+      ).answers,
+    ).toContain('creature');
+    expect(f('Lightning Bolt deals 3 damage to any target.', 'Instant').answers).toContain(
+      'creature',
+    );
+    // Omniscience e Animate Dead.
+    expect(
+      f('You may cast spells from your hand without paying their mana costs.', 'Enchantment').ramp,
+    ).toBe(true);
+    expect(
+      f(
+        'Enchant creature card in a graveyard\nReturn enchanted creature card to the battlefield under your control and attach this Aura to it.',
+        'Enchantment — Aura',
+      ).recursion,
+    ).toBe(true);
+    // Planeswalker: "+N:" e "0:" repetem todo turno (como {T}); "−N:" vale uma vez.
+    expect(
+      f(
+        '+1: Create three 1/1 white Soldier creature tokens.\n−3: Destroy all creatures with power 4 or greater.',
+        'Legendary Planeswalker — Elspeth',
+      ).tokens,
+    ).toEqual({ count: 3, power: 1, repeat: true });
+    expect(
+      f(
+        '0: Draw three cards, then put two cards from your hand on top of your library in any order.',
+        'Legendary Planeswalker — Jace',
+      ).draw,
+    ).toBe(true);
+    expect(
+      f('−3: Create three 1/1 white Soldier creature tokens.', 'Legendary Planeswalker — X').tokens
+        ?.repeat,
+    ).toBe(false);
+  });
 });

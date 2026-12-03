@@ -408,11 +408,23 @@ function dynamicPowerOf(text: string, front: string): CardFeatures['dynamicPower
   return each ? { count: singular(each[2]!), per: Number(each[1]), plus: 0 } : null;
 }
 
+/**
+ * O texto que os padrões leem: sem o lembrete (entre parênteses), em minúsculas, e com as
+ * habilidades de lealdade que sobem ou mantêm ("+1:", "0:") escritas como "{t}:" — o planeswalker
+ * usa uma por turno, como uma habilidade de virar. As que baixam ("−3:") valem uma vez.
+ */
+export function rulesText(oracleText: string | null | undefined): string {
+  return (oracleText ?? '')
+    .replace(/\([^)]*\)/g, '')
+    .toLowerCase()
+    .replace(/^(\+\d+|0): /gm, '{t}: ');
+}
+
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
   // do "segundo dividido" fala em "players can't cast spells").
-  const text = (card.oracleText ?? '').replace(/\([^)]*\)/g, '').toLowerCase();
+  const text = rulesText(card.oracleText);
   // O nome da própria carta vira "~" (textos antigos e novos dizem "Baylen" em vez de "this
   // creature"): só para os padrões que precisam disso.
   const selfName = card.name.split(/[ ,]/)[0]!.toLowerCase();
@@ -435,7 +447,12 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   const destroysOrExiles = /\b(destroy|exile|return)s? (target|all|each)\b/;
   if (
     tag('creature-removal') ||
-    (!card.arcanaTags && destroysOrExiles.test(text) && /creature/.test(text))
+    (!card.arcanaTags && destroysOrExiles.test(text) && /creature/.test(text)) ||
+    // Remoção por dano (Chandra, Lightning Bolt), sem tags.
+    (!card.arcanaTags &&
+      /deals? (\d+|x) damage to (target creature|any target|target creature or planeswalker)/.test(
+        text,
+      ))
   )
     answers.push('creature');
   // Atordoar por muito tempo é quase remoção: 2+ marcadores de atordoamento ou "não desvira
@@ -444,6 +461,21 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     /tap target creature[^.]*(\. (that creature|it)\b[^.]*)?(and put (two|three|\d+) stun counters|can't become untapped|doesn't untap)/.test(
       text,
     )
+  )
+    answers.push('creature');
+  // Remoção sem "destruir": sacrifício a cada morte (Grave Pact), exilar "até este sair" (Grasp
+  // of Fate) e auras que tiram as habilidades ou viram terreno (Imprisoned in the Moon).
+  if (
+    !answers.includes('creature') &&
+    (/whenever a creature you control dies, (each other player|each opponent) sacrifices a creature/.test(
+      text,
+    ) ||
+      /exile (up to (one|two|three) )?target (creature|nonland permanent)[^.]*until [^.]*leaves the battlefield/.test(
+        text,
+      ) ||
+      /enchanted (creature|permanent) (loses all abilities|is a colorless land|can't attack or block)/.test(
+        text,
+      ))
   )
     answers.push('creature');
   // Tomar o controle de vez tira a ameaça do oponente (Empress Galina, Memnarch); "até o fim do
@@ -634,6 +666,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
         text,
       ) ||
+      // Animate Dead (aura que traz uma criatura do cemitério) e Kaya's Ghostform.
+      /return enchanted creature card to the battlefield|(dies|put into exile), return (that card|it) to the battlefield/.test(
+        text,
+      ) ||
       // "Até um/dois alvos" e a própria carta voltando do cemitério (Squee, Sephiroth).
       /return (up to (one|two|three|x) )?(other )?target [^.]*cards? from your graveyard|return up to (one|two|three|x) [^.]*cards? from your graveyard|return (this card|it) from your graveyard/.test(
         text,
@@ -818,6 +854,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
         text,
       ) ||
+      // Motores de compra: "sempre que / no início de … compre" (Rhystic Study, Phyrexian Arena,
+      // Sylvan Library, Guardian Project, Skullclamp).
+      /\b(whenever|at the beginning of)\b[^.]*\b(you )?(may )?draws? (a|an|one|two|three|that many|\d+|an additional|two additional) (additional )?cards?/.test(
+        text,
+      ) ||
       // Cavar: "olhe as N do topo e ponha (uma/várias) de certo tipo na mão ou no campo"
       // (Gilgamesh, Astor, Impulse).
       /look at the top (two|three|four|five|six|seven|eight|nine|ten|x|\d+) cards of your library[^.]*\. [^.]*(put|reveal) [^.]*(into your hand|onto the battlefield)/.test(
@@ -826,7 +867,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       // Mecânicas de coleção que compram ou trazem cartas: connive, explore, discover, cascade, seek.
       CARD_ADVANTAGE_KEYWORDS.some((k) => has(keywords, k)) ||
       // Habilidade de virar que compra (Loran, Kwain) e constellation que compra.
-      /\{t\}[^:\n]*:[^\n]*\bdraw a card/.test(text) ||
+      /\{t\}[^:\n]*:[^\n]*\bdraws? (a|one|two|three|\d+) cards?/.test(text) ||
       /whenever (an|another) enchantment (you control )?enters[^.]*\bdraw/.test(text) ||
       // Compra ao conjurar certo tipo de mágica (Sram: Aura, Equipamento ou Veículo).
       /whenever you cast an? [a-z, ]*spell, draw a card/.test(text) ||
@@ -844,7 +885,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     // Tesouro é mana; reduzir custo também adianta (contam como ramp, além da tag do Tagger).
     ramp:
       role('ramp') ||
-      // Conjurar de graça todo turno (Zaffai) é mana a mais.
+      // Conjurar de graça todo turno (Zaffai) ou sempre (Omniscience) é mana a mais.
+      /you may cast spells from your hand without paying their mana costs/.test(text) ||
       /(once (during )?each of your turns|whenever|at the beginning of)[^.]*cast [^.]*without paying (its|their) mana costs?/.test(
         text,
       ) ||
