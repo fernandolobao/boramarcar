@@ -119,6 +119,9 @@ const MECHANICS: Record<string, RegExp> = {
   'dano a cada ataque':
     /attacks?,[^.]*(damage to (each opponent|(the )?defending player|the player)|loses \d+ life)/,
   'mana por criatura/terreno': /add [^.]*for each [a-z ]*you control/,
+  'virar permanentes do oponente':
+    /\btap (target|up to (one|two|three|x)|all|each)[^.]*(creatures?|permanents?|artifacts?|lands?)[^.]*(an opponent|your opponents|defending player|you don't) control/,
+  'desvirar (untap)': /\buntap (target|all|each|up to|another|it|this|those|that)\b/,
   'habilidade ativada ({T} ou custo:)': /(^|\n)[^\n]*\{(\d+|[wubrgcxt])\}[^\n:]*: /,
   'habilidade desencadeada (gatilho)':
     /\bwhenever\b|\bat the beginning of\b|\bwhen [^,]* (enters|dies)\b/,
