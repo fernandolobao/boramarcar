@@ -24,7 +24,7 @@ export interface ArcanaCardInput {
 /** Tipos de ameaça que a carta responde (eixo de Interação). */
 export type ArcanaAnswer = 'creature' | 'wide' | 'artifact' | 'enchantment' | 'stack' | 'graveyard';
 /** Tipos de dano/vitória (eixo de Força, "alcance"). */
-export type ArcanaDamage = 'combat' | 'direct' | 'drain' | 'poison' | 'altWin';
+export type ArcanaDamage = 'combat' | 'direct' | 'drain' | 'poison' | 'mill' | 'altWin';
 /** Defesa dos pontos de vida (eixo de Proteção). */
 export type ArcanaLifeDefense = 'blocker' | 'lifegain' | 'fog' | 'pillowfort';
 
@@ -67,6 +67,14 @@ export interface CardFeatures {
    * '{T}: Add…'"), Jaheira ("tokens you control have…").
    */
   creatureMana: 'creatures' | 'tokens' | null;
+  /**
+   * Moer o oponente: quantas cartas (`amount`; "metade do grimório" ≈ 40), se em cada oponente
+   * (`each`) ou num só, e quando repete (`per`: a cada turno, por terreno que entra, por permanente
+   * que entra; `null` = uma vez, ao conjurar).
+   */
+  mill: { amount: number; each: boolean; per: 'turn' | 'land' | 'enter' | null } | null;
+  /** Mói o dobro (Bruvac) ou o dano também mói (Mindcrank). */
+  millBoost: 'double' | 'fromDamage' | null;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
   deathDouble: boolean;
   doubleStrike: boolean;
@@ -514,6 +522,45 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
   return out;
 }
 
+/** Moer o oponente (ver `CardFeatures.mill`). "O jogador alvo" conta como um oponente. */
+function millOf(text: string): CardFeatures['mill'] {
+  const m = text.match(
+    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) mills? (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|x|\d+)(?: cards?)?/,
+  );
+  if (!m) return null;
+  const words: Record<string, number> = {
+    a: 1,
+    an: 1,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    thirteen: 13,
+    fourteen: 14,
+    fifteen: 15,
+    x: 3,
+  };
+  const amount = m[2] === 'half their library' ? 40 : (words[m[2]!] ?? Number(m[2]));
+  const each = /each|any number/.test(m[1]!);
+  const before = text.slice(0, m.index).split(/\n/).pop() ?? '';
+  const per = /landfall|whenever a land/.test(before)
+    ? 'land'
+    : /whenever (another )?(permanent|creature)[^.]*enters/.test(before)
+      ? 'enter'
+      : /\b(whenever|at the beginning of)\b|\{t\}[^:]*:/.test(before)
+        ? 'turn'
+        : null;
+  return { amount, each, per };
+}
+
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
@@ -620,6 +667,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     /poison counter|\b(infect|toxic)\b/.test(text)
   )
     damage.push('poison');
+  // Moer o oponente é uma rota de vitória (o oponente perde ao comprar do grimório vazio).
+  if (millOf(text)) damage.push('mill');
   if (tag('win-condition') || /\byou win the game\b/.test(text)) damage.push('altWin');
 
   const evasive =
@@ -742,6 +791,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       : /\bcreatures you control have "?\{t\}: add/.test(text)
         ? 'creatures'
         : null,
+    mill: millOf(text),
+    millBoost:
+      /would mill one or more cards, they mill twice that many|mills? twice that many/.test(text)
+        ? 'double'
+        : /whenever an opponent loses life, that player mills that many/.test(text)
+          ? 'fromDamage'
+          : null,
     deathDouble: /creature dying causes a triggered ability[^.]*triggers? an additional time/.test(
       text,
     ),

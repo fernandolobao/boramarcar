@@ -187,6 +187,7 @@ const REACH: Record<string, number> = {
   direct: 0.6,
   drain: 0.7,
   poison: 0.8,
+  mill: 0.6,
   altWin: 1,
 };
 

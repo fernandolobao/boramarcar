@@ -203,7 +203,9 @@ const blank = (c: Legend) => {
     !f.deathDouble &&
     !f.swapCost &&
     !f.etbDouble &&
-    !f.creatureMana
+    !f.creatureMana &&
+    !f.mill &&
+    !f.millBoost
   );
 };
 
