@@ -55,7 +55,8 @@ type IndicatorKey =
   | 'locks'
   | 'engineByTurn6'
   | 'drawAndTutors'
-  | 'openingHand';
+  | 'openingHand'
+  | 'colorFixing';
 
 /** Como mostrar o valor de cada indicador. */
 const KIND: Record<string, 'turn' | 'percent' | 'count' | 'damage'> = {
@@ -63,6 +64,7 @@ const KIND: Record<string, 'turn' | 'percent' | 'count' | 'damage'> = {
   goldTurn: 'turn',
   engineByTurn6: 'percent',
   openingHand: 'percent',
+  colorFixing: 'percent',
   reach: 'percent',
   commanderDependence: 'percent',
   burst: 'damage',
