@@ -97,6 +97,14 @@ describe('Bracket Arcana (aba)', () => {
     expect(screen.queryByRole('button', { name: 'Ajustar motor' })).toBeNull();
   });
 
+  it('calculando: hexágono decorativo e o texto num status, sem violações', async () => {
+    api.mockReturnValue(new Promise(() => {}));
+    const { container } = renderTab();
+    expect(screen.getByRole('status').textContent).toMatch(/Calculando o Bracket Arcana/);
+    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(await violations(container)).toEqual([]);
+  });
+
   it('erro ao carregar: aviso com "Tentar de novo"', async () => {
     api.mockRejectedValue(new Error('falhou'));
     renderTab();

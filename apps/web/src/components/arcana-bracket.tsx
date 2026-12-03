@@ -136,6 +136,27 @@ function Hexagon({ axes, label }: { axes: { name: string; score: number }[]; lab
   );
 }
 
+/** Calculando: o hexágono se preenche em ciclo (decorativo; o texto ao lado diz o que acontece). */
+function HexagonLoading() {
+  const size = 120;
+  const c = size / 2;
+  const r = 52;
+  const points = Array.from({ length: 6 }, (_, i) => {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 3;
+    return `${c + r * Math.cos(angle)},${c + r * Math.sin(angle)}`;
+  }).join(' ');
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className="size-16 shrink-0" aria-hidden="true">
+      <polygon points={points} className="fill-none stroke-line" strokeWidth={2} />
+      <polygon
+        points={points}
+        className="arcana-loading-fill fill-primary/60 stroke-primary"
+        strokeWidth={2}
+      />
+    </svg>
+  );
+}
+
 /** Ajustar o motor (só o dono): escolher as peças entre as cartas do deck. */
 function EngineEditor({
   deckId,
@@ -273,7 +294,15 @@ export function ArcanaBracket({ deckId }: { deckId: string }) {
       </p>
     );
   }
-  if (!view) return <p className="muted">{t('loading')}</p>;
+  if (!view)
+    return (
+      <div className="flex items-center gap-4 py-2">
+        <HexagonLoading />
+        <p className="muted" role="status">
+          {t('loading')}
+        </p>
+      </div>
+    );
 
   const { result } = view;
   const axisName = (a: Axis) => t(`axes.${a}.name`);
