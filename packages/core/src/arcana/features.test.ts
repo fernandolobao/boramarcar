@@ -154,4 +154,42 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expect(bare('Blood Artist').damage).toContain('drain');
     expect(bare('Propaganda').lifeDefense).toContain('pillowfort');
   });
+
+  it('fichas, ganho de vida que drena, o Anel e mana extra (levantamento das lendárias)', () => {
+    const f = (oracleText: string, extra: Partial<Parameters<typeof cardFeatures>[0]> = {}) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine: 'Legendary Creature', oracleText, ...extra });
+    // Fichas: a cada turno (gatilho ou {T}:) ou uma vez.
+    expect(
+      f(
+        "Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.",
+      ).tokens,
+    ).toEqual({ count: 1, power: 1, repeat: true });
+    expect(
+      f(
+        '{T}: Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control.',
+      ).tokens,
+    ).toEqual({ count: 2, power: 1, repeat: true });
+    expect(
+      f('When this creature enters, create two 2/2 black Zombie creature tokens.').tokens,
+    ).toEqual({ count: 2, power: 2, repeat: false });
+    // Ganho de vida recorrente (efeito, não condição) e quem drena com ele.
+    expect(f('Whenever another creature enters, you gain 1 life.').repeatLifegain).toBe(true);
+    expect(f('At the beginning of combat on your turn, create a Food token.').repeatLifegain).toBe(
+      true,
+    );
+    const bond = f('Whenever you gain life, target opponent loses that much life.');
+    expect(bond).toMatchObject({ repeatLifegain: false, lifegainDrain: 2 });
+    expect(f('Whenever you gain life, each opponent loses 1 life.').lifegainDrain).toBe(3);
+    // O Anel (O Senhor dos Anéis): também saca (compra).
+    expect(f('Whenever this creature attacks, the Ring tempts you.')).toMatchObject({
+      ringTempts: true,
+      draw: true,
+    });
+    // Tesouro e redução de custo contam como ramp.
+    expect(
+      f('Whenever this creature deals combat damage to a player, create a Treasure token.').ramp,
+    ).toBe(true);
+    expect(f('Creature spells you cast cost {1} less to cast.').ramp).toBe(true);
+    expect(f('Vigilance').ramp).toBe(false);
+  });
 });

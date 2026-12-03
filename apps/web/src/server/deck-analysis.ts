@@ -45,6 +45,22 @@ export async function ensureArcanaTags(db: Database, deckId: string, fetchFn: Fe
   return missing.length;
 }
 
+/**
+ * Bracket Arcana: completa no cache as cartas do deck salvas antes de o cache ter poder,
+ * resistência e palavras-chave (relê no Scryfall só essas). Sem isso, as criaturas ficam sem
+ * poder e as notas de Força e Resiliência caem. Retorna quantas cartas foram relidas.
+ */
+export async function ensureCardDetails(db: Database, deckId: string, fetchFn: FetchLike = fetch) {
+  const { missingMana } = await deckCardsForEnrichment(db, deckId);
+  if (!missingMana.length) return 0;
+  const { cards } = await fetchScryfallCollection(
+    missingMana.map((id) => ({ name: id, scryfallId: id })),
+    { fetch: fetchFn },
+  );
+  await upsertCards(db, cards);
+  return cards.length;
+}
+
 /** Decks sendo atualizados nesta instância (evita consultas repetidas em paralelo). */
 const running = new Set<string>();
 

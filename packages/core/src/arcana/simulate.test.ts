@@ -257,6 +257,38 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(grower, repeat(scales, 30)).goldTurn!).toBeLessThanOrEqual(run(grower).goldTurn!);
   });
 
+  it('fichas, dreno por ganho de vida e o Anel aumentam o dano', () => {
+    const plain = creature('Plain Commander', '{G}', 1);
+    const run = (c: SimCardInput, extra: SimCardInput[] = []) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...extra, ...repeat(forest, 99 - extra.length)], engine: [] },
+        OPTIONS,
+      );
+    const base = run(plain).peakDamage;
+    const tokenMaker = creature('Token Commander', '{G}', 1, {
+      oracleText: 'At the beginning of your upkeep, create a 1/1 green Saproling creature token.',
+    });
+    expect(run(tokenMaker).peakDamage).toBeGreaterThan(base + 3);
+    const warden = creature('Warden Commander', '{G}', 1, {
+      oracleText: 'At the beginning of your upkeep, you gain 1 life.',
+    });
+    const drain: SimCardInput = {
+      name: 'Drain',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Enchantment',
+      oracleText: 'Whenever you gain life, each opponent loses 1 life.',
+    };
+    // Sem quem drena, ganhar vida não causa dano; com, cada ganho vira 3 de perda de vida.
+    expect(run(warden).peakDamage).toBe(base);
+    expect(run(warden, repeat(drain, 30)).peakDamage).toBeGreaterThanOrEqual(base + 3);
+    const ring = creature('Ring Commander', '{G}', 1, {
+      oracleText: 'At the beginning of combat on your turn, the Ring tempts you.',
+    });
+    // Da 4ª tentação em diante, o ataque faz cada oponente perder 3.
+    expect(run(ring).peakDamage).toBeGreaterThanOrEqual(base + 9);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

@@ -3,7 +3,7 @@ import { getDeck, saveImportedDeck } from '@boramarcar/db';
 import { createTestDb, createTestUser } from '@boramarcar/db/testing';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Database } from '@boramarcar/db';
-import { ensureArcanaTags } from './deck-analysis';
+import { ensureArcanaTags, ensureCardDetails } from './deck-analysis';
 
 let db: Database;
 let close: () => Promise<void>;
@@ -43,6 +43,53 @@ describe('Bracket Arcana: tags das cartas', () => {
     // Já no cache: nenhuma consulta nova.
     const calls = fetchMock.mock.calls.length;
     expect(await ensureArcanaTags(db, deck.id, fetchMock)).toBe(0);
+    expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+});
+
+describe('Bracket Arcana: dados das cartas de cache antigo', () => {
+  it('relê no Scryfall só as cartas sem poder/palavras-chave, uma vez', async () => {
+    const owner = await createTestUser(db);
+    const old = card('old-bears', 'Grizzly Bears');
+    const deck = await saveImportedDeck(db, {
+      ownerId: owner.id,
+      deck: {
+        name: 'Cache antigo',
+        source: 'text',
+        entries: [
+          { name: 'Grizzly Bears', quantity: 1, board: 'mainboard', scryfallId: 'old-bears' },
+        ],
+      },
+      // Carta salva antes do Bracket Arcana: sem poder nem palavras-chave.
+      cards: [{ ...old, power: null, toughness: null, keywords: null }],
+    });
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        data: [
+          {
+            id: 'old-bears',
+            name: 'Grizzly Bears',
+            cmc: 2,
+            type_line: 'Creature — Bear',
+            color_identity: ['G'],
+            power: '2',
+            toughness: '2',
+            keywords: [],
+            set: 'tst',
+            collector_number: '1',
+            legalities: { commander: 'legal' },
+            produced_mana: [],
+          },
+        ],
+        not_found: [],
+      }),
+    );
+    expect(await ensureCardDetails(db, deck.id, fetchMock)).toBe(1);
+    const detail = await getDeck(db, { deckId: deck.id, viewerId: owner.id });
+    expect(detail.entries[0]!.card).toMatchObject({ power: '2', keywords: [] });
+    // Completa: nenhuma consulta nova.
+    const calls = fetchMock.mock.calls.length;
+    expect(await ensureCardDetails(db, deck.id, fetchMock)).toBe(0);
     expect(fetchMock.mock.calls.length).toBe(calls);
   });
 });
