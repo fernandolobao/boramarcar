@@ -869,6 +869,31 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(repeat(annie, 20)).damagePerTurn).toBeGreaterThan(run([]).damagePerTurn + 3);
   });
 
+  it('Mana Vault dá a mana uma vez (não desvira sozinha); uma pedra comum dá todo turno', () => {
+    const rock = (name: string, extra = ''): SimCardInput => ({
+      name,
+      manaCost: '{1}',
+      cmc: 1,
+      typeLine: 'Artifact',
+      oracleText: `${extra}{T}: Add {C}{C}{C}.`,
+      producedMana: ['C'],
+    });
+    const vault = rock('Vault', "This artifact doesn't untap during your untap step.\n");
+    const plain = rock('Rock');
+    const big = creature('Big Commander', '{11}{G}', 12);
+    const run = (r: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [big],
+          library: [...repeat(r, 4), ...repeat(forest, 95)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    // Com a pedra comum, o comandante de custo 12 sai antes.
+    expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
+  });
+
   it('aventura: a mágica (Fertile Footsteps, ramp) vai primeiro e acelera o deck', () => {
     const faces = [
       {
