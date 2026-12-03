@@ -51,19 +51,28 @@ Junto com as fichas:
 
 ## Outras mecânicas já modeladas
 
-| Mecânica                                | Exemplos                                                             | Sinal (`features.ts`)             | Na nota                                                 |
-| --------------------------------------- | -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------- |
-| Dano a cada ataque                      | Sanctum Seeker, Hellrider (por atacante), Arabella                   | `attackDrain`                     | Força: perda de vida a cada ataque                      |
-| Aristocratas                            | Blood Artist, Zulaport, com uma saída de sacrifício                  | `deathDrain`                      | As fichas do turno são sacrificadas e cada morte drena  |
-| Dano por mágica                         | Guttersnipe                                                          | `spellDrain`                      | Com ele em jogo, o deck conjura instantâneas e feitiços |
-| Lordes e anthems com o tamanho          | "Other Elf creatures you control get +1/+1", Goblin King, Elesh Norn | `anthemSize`                      | +N em cada criatura                                     |
-| Mana que cresce                         | Gaea's Cradle, Elvish Archdruid; Cabal Coffers                       | `dynamicMana`                     | Mana por criatura ou por terreno                        |
-| Terreno que vira criatura               | Mutavault, Lair of the Hydra                                         | `manland`                         | Ataca a partir do turno 4                               |
-| Correção de cor                         | Duals, Command Tower, fetchlands, Urborg/Yavimaya                    | `fixer`                           | Consistência (só em decks de 2+ cores)                  |
-| Cemitério                               | Flashback, escape, unearth…; Muldrotha                               | `recursion`, `selfMill`           | Resiliência                                             |
-| Compra por ataque ou dano a jogador     | Toski, Bident of Thassa                                              | `draw`                            | Consistência                                            |
-| Cartas preparadas (criatura // feitiço) | Emeritus of Woe // Demonic Tutor                                     | As duas faces vêm juntas no texto | O feitiço conta (tutor, ramp, recursão)                 |
+| Mecânica                                | Exemplos                                                                                            | Sinal (`features.ts`)             | Na nota                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------ |
+| Dano a cada ataque                      | Sanctum Seeker, Hellrider (por atacante), Arabella                                                  | `attackDrain`                     | Força: perda de vida a cada ataque                                       |
+| Aristocratas                            | Blood Artist, Zulaport, com uma saída de sacrifício                                                 | `deathDrain`                      | As fichas do turno são sacrificadas e cada morte drena                   |
+| Dano por mágica                         | Guttersnipe                                                                                         | `spellDrain`                      | Com ele em jogo, o deck conjura instantâneas e feitiços                  |
+| Lordes e anthems com o tamanho          | "Other Elf creatures you control get +1/+1", Goblin King, Elesh Norn                                | `anthemSize`                      | +N em cada criatura                                                      |
+| Mana que cresce                         | Gaea's Cradle, Elvish Archdruid; Cabal Coffers                                                      | `dynamicMana`                     | Mana por criatura ou por terreno                                         |
+| Terreno que vira criatura               | Mutavault, Lair of the Hydra                                                                        | `manland`                         | Ataca a partir do turno 4                                                |
+| Correção de cor                         | Duals, Command Tower, fetchlands, Urborg/Yavimaya                                                   | `fixer`                           | Consistência (só em decks de 2+ cores)                                   |
+| Cemitério                               | Flashback, escape, unearth…; Muldrotha                                                              | `recursion`, `selfMill`           | Resiliência                                                              |
+| Compra por ataque ou dano a jogador     | Toski, Bident of Thassa                                                                             | `draw`                            | Consistência                                                             |
+| Cartas preparadas (criatura // feitiço) | Emeritus of Woe // Demonic Tutor                                                                    | As duas faces vêm juntas no texto | O feitiço conta (tutor, ramp, recursão)                                  |
+| Sacrifício como custo                   | Culling the Weak (ritual), Diabolic Intent (tutor), Crop Rotation                                   | `sacCost`, `ritualMana`           | Sem o que sacrificar, a mágica não sai; o ritual dá mana                 |
+| Sacrifício como valor                   | Altares (Ashnod's, Phyrexian, Phyrexian Tower); Ayara (compra); Tymaret, Bosh (dano); Bontu (dreno) | `sacValue`, `sacOutlet`           | As fichas do turno viram mana (segunda fase principal), compra ou dano   |
+| Voltron                                 | "Equipped/enchanted creature gets +N/+M"                                                            | `attachBonus`                     | O bônus se soma no comandante (dano de comandante), ou na maior criatura |
+| Landfall                                | Koth (dano), Bristly Bill (+1/+1), Aesi (compra), Dal R'El (mana)                                   | `landfall`                        | A cada terreno que entra (jogada, busca, terreno-ficha)                  |
+| Terrenos a mais                         | Azusa (2), Aesi (1)                                                                                 | `extraLands`                      | Mais de um terreno por turno                                             |
+| Motor de mágica                         | Balmor (+1/+0 no time), Aziza (cópia)                                                               | `spellPump`, `spellCopy`          | +N no time a cada mágica; cópias contam em dobro                         |
 
+- **Sacrifício é uma escolha, não um reflexo.** Uma ficha 1/1 viva bate turno após turno, então trocá-la por 2 de dano piora a partida. A simulação só sacrifica se o que o sacrifício rende for pelo menos o que a ficha causaria atacando (~3 turnos do poder dela); 0/1 sempre compensa.
+- **Um sacrifício paga uma habilidade.** Cada criatura sacrificada serve de custo para uma saída só (a melhor; as de {T}, uma vez por turno cada). Já os pagamentos por morte (Blood Artist) disparam em todos.
+- **O pico de dano engana quando o deck vence antes**, porque o jogo acaba antes de o exército crescer. Para comparar planos, use o turno da vitória ou o dano por turno.
 - **Simulação que não "vê" a mágica:** sem um pagador, ela não conjura mágicas sem efeito modelado. Por isso, o dano por mágica precisou de uma regra própria. Cuidado parecido vale para qualquer gatilho de "quando conjurar".
 
 ## Simulação (partidas solo)
@@ -77,10 +86,9 @@ Junto com as fichas:
   - veneno, dano de comandante e combo decisivo;
   - ramp e busca de terreno.
 - **Ainda não modelado:**
-  - mana grátis e rituais;
+  - mana grátis (rituais já contam; "custa {0}" e alternativos, não);
   - habilidades de mana de comandantes (Kinnan, Urza);
-  - motores de compra por gatilho;
-  - "landfall" que causa dano.
+  - motores de compra por gatilho (fora sacrifício, landfall, ataque e dano).
 
   Por isso, turbo sem terrenos e mana de artefatos parecem mais lentos do que são.
 

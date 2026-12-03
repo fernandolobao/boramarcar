@@ -239,6 +239,8 @@ function pay(cost: Cost, pool: string[][]): number[] | null {
 
 /** Ficha de criatura (uma "carta" sintética por poder, para marcadores/anthem valerem nela). */
 const TOKENS = new Map<number, Prepared>();
+/** As "cartas" de ficha (para o sacrifício escolher fichas primeiro). */
+const TOKEN_CARDS = new Set<Prepared>();
 const tokenCard = (power: number): Prepared => {
   let token = TOKENS.get(power);
   if (!token) {
@@ -253,6 +255,7 @@ const tokenCard = (power: number): Prepared => {
       [],
     );
     TOKENS.set(power, token);
+    TOKEN_CARDS.add(token);
   }
   return token;
 };
@@ -335,6 +338,8 @@ function playGame(
   let ringTempts = 0;
   /** O que entrou e o que se ganhou neste turno (gatilhos de entrada e de ganho de vida). */
   const events = {
+    lands: 0,
+    deaths: 0,
     entered: 0,
     enteredPower: 0,
     gains: 0,
@@ -414,34 +419,9 @@ function playGame(
     const draws = 1 + battlefield.reduce((n, p) => n + p.card.drawEach, 0);
     hand.push(...deck.splice(0, draws));
 
-    // Terreno: prefere o que dá uma cor que falta para o que está na mão; desvirado.
-    const available = new Set(battlefield.flatMap((p) => p.card.source?.colors ?? []));
-    const wanted = new Set(
-      [...hand, ...command].flatMap((c) => c.cost.pips.flat()).filter((c) => !available.has(c)),
-    );
-    const landChoice = hand
-      .map((c, i) => [c, i] as const)
-      .filter(([c]) => c.isLand)
-      .sort(
-        ([a], [b]) =>
-          (b.source?.colors.filter((c) => wanted.has(c)).length ?? 0) * 10 -
-          (b.source?.entersTapped ? 1 : 0) -
-          ((a.source?.colors.filter((c) => wanted.has(c)).length ?? 0) * 10 -
-            (a.source?.entersTapped ? 1 : 0)),
-      )[0];
-    if (landChoice) {
-      const [land, index] = landChoice;
-      hand.splice(index, 1);
-      battlefield.push({
-        card: land,
-        sinceTurn: land.source?.entersTapped ? turn + 1 : turn,
-        commander: false,
-      });
-    }
-
-    // Mana do turno: fontes desviradas (criaturas e terrenos virados só no turno seguinte).
-    pool = [];
     Object.assign(events, {
+      lands: 0,
+      deaths: 0,
       entered: 0,
       enteredPower: 0,
       gains: 0,
@@ -449,6 +429,38 @@ function playGame(
       spells: 0,
       tokens: [],
     });
+    // Terreno: prefere o que dá uma cor que falta para o que está na mão; desvirado. Com
+    // terrenos a mais por turno (Azusa, Aesi), joga mais de um.
+    const landDrops = 1 + battlefield.reduce((n, p) => n + p.card.f.extraLands, 0);
+    for (let drop = 0; drop < landDrops; drop++) {
+      const available = new Set(battlefield.flatMap((p) => p.card.source?.colors ?? []));
+      const wanted = new Set(
+        [...hand, ...command].flatMap((c) => c.cost.pips.flat()).filter((c) => !available.has(c)),
+      );
+      const landChoice = hand
+        .map((c, i) => [c, i] as const)
+        .filter(([c]) => c.isLand)
+        .sort(
+          ([a], [b]) =>
+            (b.source?.colors.filter((c) => wanted.has(c)).length ?? 0) * 10 -
+            (b.source?.entersTapped ? 1 : 0) -
+            ((a.source?.colors.filter((c) => wanted.has(c)).length ?? 0) * 10 -
+              (a.source?.entersTapped ? 1 : 0)),
+        )[0];
+      if (landChoice) {
+        const [land, index] = landChoice;
+        hand.splice(index, 1);
+        battlefield.push({
+          card: land,
+          sinceTurn: land.source?.entersTapped ? turn + 1 : turn,
+          commander: false,
+        });
+        events.lands += 1;
+      }
+    }
+
+    // Mana do turno: fontes desviradas (criaturas e terrenos virados só no turno seguinte).
+    pool = [];
     const creatureCount = battlefield.filter((p) => p.card.isCreature).length;
     const landCount = battlefield.filter((p) => p.card.isLand).length;
     for (const p of battlefield) {
@@ -464,6 +476,9 @@ function playGame(
             : p.card.source.amount;
       if (ready) for (let k = 0; k < amount; k++) pool.push(p.card.source.colors);
     }
+    // Landfall que dá mana (Dal R'El): uma por terreno que entrou.
+    const landfallMana = battlefield.reduce((n, p) => n + (p.card.f.landfall?.mana ?? 0), 0);
+    for (let k = 0; k < landfallMana * events.lands; k++) pool.push(ANY_COLOR);
 
     // Fichas de "a cada turno" que não são criatura (Tesouro, Comida, Pista…): antes de conjurar,
     // para a mana valer no turno.
@@ -475,9 +490,32 @@ function playGame(
     let overrun = 0;
     let poisonTeam = false;
     let burn = 0;
+    /** Algo para sacrificar como custo: ficha primeiro, depois a menor criatura (não o comandante). */
+    const fodder = (kind: 'creature' | 'artifact' | 'land'): Permanent | null => {
+      if (kind === 'land') return battlefield.find((p) => p.card.isLand) ?? null;
+      if (kind === 'artifact')
+        return battlefield.find((p) => /artifact/i.test(p.card.name)) ?? null;
+      const creatures = battlefield.filter((p) => p.card.isCreature && !p.commander);
+      return (
+        creatures.find((p) => TOKEN_CARDS.has(p.card)) ??
+        creatures.sort((a, b) => (a.card.f.power ?? 0) - (b.card.f.power ?? 0))[0] ??
+        null
+      );
+    };
     const cast = (card: Prepared, fromCommand: boolean): boolean => {
+      // Custo adicional de sacrificar (Culling the Weak, Diabolic Intent): sem o que
+      // sacrificar, não dá para conjurar. (Artefato: sem rastrear artefatos-ficha, libera.)
+      const sacrificed =
+        card.f.sacCost && card.f.sacCost !== 'artifact' ? fodder(card.f.sacCost) : null;
+      if (card.f.sacCost && card.f.sacCost !== 'artifact' && !sacrificed) return false;
       const used = pay(card.cost, pool);
       if (!used) return false;
+      if (sacrificed) {
+        battlefield.splice(battlefield.indexOf(sacrificed), 1);
+        if (sacrificed.card.isCreature) events.deaths += 1;
+      }
+      // Ritual: a mana entra ao resolver.
+      for (let k = 0; k < card.f.ritualMana; k++) pool.push(ANY_COLOR);
       for (const i of used.sort((a, b) => b - a)) pool.splice(i, 1);
       if (fromCommand) command.splice(command.indexOf(card), 1);
       else hand.splice(hand.indexOf(card), 1);
@@ -501,6 +539,7 @@ function playGame(
           const i = deck.findIndex((c) => c.isLand && !c.source?.entersTapped);
           if (i < 0) break;
           const [land] = deck.splice(i, 1);
+          if (k < card.fetchLands.battlefield) events.lands += 1;
           if (k < card.fetchLands.battlefield)
             battlefield.push({ card: land!, sinceTurn: turn + 1, commander: false });
           else hand.push(land!);
@@ -570,7 +609,8 @@ function playGame(
       -1,
     );
     // Com quem paga por mágica em jogo (Guttersnipe), o plano é conjurar instantâneas e feitiços.
-    if (battlefield.some((p) => p.card.f.spellDrain > 0)) castGroup((c) => !c.isPermanent, 1);
+    if (battlefield.some((p) => p.card.f.spellDrain > 0 || p.card.f.spellPump > 0))
+      castGroup((c) => !c.isPermanent, 1);
     // Sem oponentes, o resto das permanentes também entra (artefatos, encantamentos…).
     castGroup((c) => !c.answerOnly && c.isPermanent, -1);
 
@@ -624,6 +664,19 @@ function playGame(
       }
     }
 
+    // Landfall: cada terreno que entrou dispara (dano, +1/+1, compra).
+    let landfallDamage = 0;
+    for (const p of battlefield) {
+      const lf = p.card.f.landfall;
+      if (!lf || !events.lands) continue;
+      landfallDamage += lf.damageEach * events.lands;
+      events.grow += lf.grow * events.lands;
+      if (lf.draw) hand.push(...deck.splice(0, Math.min(events.lands, 2)));
+    }
+    // Motores de mágica: +N no time a cada instantânea/feitiço (cópias contam em dobro).
+    const spellCasts = events.spells * (battlefield.some((p) => p.card.f.spellCopy) ? 2 : 1);
+    overrun += spellCasts * battlefield.reduce((n, p) => n + p.card.f.spellPump, 0);
+
     // Combate.
     // Anthems e lordes com o tamanho (+1, +2…); o lorde não se dá o bônus.
     const sizeOf = (p: Permanent) => (p.card.f.anthem ? Math.max(1, p.card.f.anthemSize) : 0);
@@ -639,13 +692,26 @@ function playGame(
     const doubleStrikeGear = battlefield.some(
       (p) => !p.card.isCreature && p.card.f.doubleStrike && p.card.f.grantsEvasion,
     );
-    let turnDamage = 0;
+    let turnDamage = landfallDamage;
     let biggest = 0;
     let attackers = 0;
+    // Voltron: equipamentos e auras (em jogo desde antes) vão para o comandante, se ataca; senão
+    // para a maior criatura.
+    const attach = battlefield
+      .filter((p) => p.card.f.attachBonus && p.sinceTurn < turn)
+      .reduce((n, p) => n + p.card.f.attachBonus, 0);
+    const canAttack = (p: Permanent) =>
+      p.card.isCreature && (p.sinceTurn < turn || p.card.haste || anyHaste);
+    const carrier = attach
+      ? (battlefield.find((p) => p.commander && canAttack(p)) ??
+        battlefield
+          .filter(canAttack)
+          .sort((a, b) => (b.card.f.power ?? 0) - (a.card.f.power ?? 0))[0])
+      : undefined;
     for (const p of battlefield) {
       if (!p.card.isCreature) continue;
       if (p.sinceTurn >= turn && !p.card.haste && !anyHaste) continue;
-      const base = (p.card.f.power ?? 0) + (p.counters ?? 0);
+      const base = (p.card.f.power ?? 0) + (p.counters ?? 0) + (p === carrier ? attach : 0);
       if (base <= 0 && overrun === 0 && anthems === 0) continue;
       const power = Math.max(0, base + anthems + anthemCreatures - sizeOf(p) + overrun);
       const hits = (p.card.f.doubleStrike ? 2 : 1) * extraCombat;
@@ -673,16 +739,45 @@ function playGame(
     // Dano a cada instantânea/feitiço conjurado (Guttersnipe).
     const spellDrain = battlefield.reduce((n, p) => n + p.card.f.spellDrain, 0);
     turnDamage += events.spells * spellDrain;
-    // Aristocratas: com uma saída de sacrifício em jogo, as fichas do turno vão para o
-    // sacrifício depois do combate, e cada morte drena (Blood Artist, Zulaport).
+    // Sacrifício como valor, depois do combate: com uma saída em jogo, as fichas do turno vão
+    // para o sacrifício. Cada uma dá o que as cartas pagam: mana (altares), compra, dano, e o
+    // dreno por morte (Blood Artist, Zulaport). Saídas com {T} valem uma vez por turno.
     const deathDrain = battlefield.reduce((n, p) => n + p.card.f.deathDrain, 0);
-    if (deathDrain && battlefield.some((p) => p.card.f.sacOutlet) && events.tokens.length) {
-      turnDamage += events.tokens.length * deathDrain;
+    const outlets = battlefield.filter((p) => p.card.f.sacOutlet || p.card.f.sacValue);
+    const freeValue = outlets.filter((p) => p.card.f.sacValue?.free);
+    const tapValue = outlets.filter((p) => p.card.f.sacValue && !p.card.f.sacValue.free);
+    const worthIt = deathDrain > 0 || outlets.some((p) => p.card.f.sacValue);
+    let afterCombatMana = 0;
+    // Cada sacrifício paga **uma** habilidade: a melhor saída de graça, ou uma de {T} (uma vez
+    // por turno cada). O dreno por morte (Blood Artist, Zulaport) dispara em todas.
+    const valueOf = (o: Permanent) => {
+      const v = o.card.f.sacValue!;
+      return v.damage + v.mana + (v.draw ? 2 : 0);
+    };
+    const bestFree = freeValue.sort((a, b) => valueOf(b) - valueOf(a))[0];
+    const taps = [...tapValue].sort((a, b) => valueOf(b) - valueOf(a));
+    if (worthIt && outlets.length && events.tokens.length) {
       for (const token of events.tokens) {
         const i = battlefield.indexOf(token);
-        if (i >= 0) battlefield.splice(i, 1);
+        if (i < 0) continue;
+        const outlet =
+          taps[0] && (!bestFree || valueOf(taps[0]) > valueOf(bestFree)) ? taps[0] : bestFree;
+        // Só compensa se o que rende for pelo menos o que a ficha causaria atacando (~3 turnos do
+        // poder dela); 0/1 sempre compensa.
+        const gain = deathDrain + (outlet ? valueOf(outlet) : 0);
+        if (gain < (token.card.f.power ?? 0) * 3) continue;
+        battlefield.splice(i, 1);
+        events.deaths += 1;
+        if (outlet) {
+          const v = outlet.card.f.sacValue!;
+          afterCombatMana += v.mana;
+          turnDamage += v.damage;
+          if (v.draw) hand.push(...deck.splice(0, 1));
+          if (outlet === taps[0]) taps.shift();
+        }
       }
     }
+    turnDamage += events.deaths * deathDrain;
     // Ganho de vida que drena: cada fonte de ganho de vida recorrente é um evento no turno, e
     // cada evento faz os oponentes perderem o que as cartas de "sempre que você ganhar vida" dão.
     const gainEvents =
@@ -697,6 +792,11 @@ function playGame(
     turnDamage += burn * amplify + etbDamage;
     damage += turnDamage;
     peak = Math.max(peak, turnDamage);
+    // Segunda fase principal: a mana dos altares conjura o que der (vale para o próximo turno).
+    if (afterCombatMana) {
+      for (let k = 0; k < afterCombatMana; k++) pool.push(ANY_COLOR);
+      castGroup((c) => !c.answerOnly && c.isPermanent, -1);
+    }
     if (engineTurn !== null || !sets.length) {
       damageAfterEngine += turnDamage;
       turnsAfterEngine++;

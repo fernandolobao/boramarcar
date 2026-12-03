@@ -118,6 +118,11 @@ const MECHANICS: Record<string, RegExp> = {
   'dano a cada ataque':
     /attacks?,[^.]*(damage to (each opponent|(the )?defending player|the player)|loses \d+ life)/,
   'mana por criatura/terreno': /add [^.]*for each [a-z ]*you control/,
+  'sacrificar: mana/compra/dano (altares e saídas)':
+    /sacrifice (a|an|another) [a-z ]*(creature|artifact|permanent|token|land)[^:.]*:/,
+  'terrenos a mais por turno': /play (an|two) additional lands?/,
+  'motor de mágica (pump/cópia)':
+    /whenever you cast an? (instant or sorcery|noncreature) spell[^.]*(creatures you control get|copy)/,
   'provocar (goad)': /\bgoad/,
   'monarca/iniciativa/masmorra': /monarch|initiative|venture into the dungeon/,
 };
@@ -156,7 +161,15 @@ const blank = (c: Legend) => {
     !f.attackDrain &&
     !f.deathDrain &&
     !f.spellDrain &&
-    !f.dynamicMana
+    !f.dynamicMana &&
+    !f.sacValue &&
+    !f.sacCost &&
+    !f.ritualMana &&
+    !f.attachBonus &&
+    !f.landfall &&
+    !f.extraLands &&
+    !f.spellPump &&
+    !f.spellCopy
   );
 };
 

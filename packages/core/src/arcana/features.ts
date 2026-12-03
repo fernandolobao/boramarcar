@@ -106,6 +106,25 @@ export interface CardFeatures {
   manland: number;
   /** Terreno que corrige cor: gera duas ou mais cores, qualquer cor, ou muda o tipo dos terrenos. */
   fixer: boolean;
+  /**
+   * Sacrificar como valor: o que a carta dá por criatura/permanente sacrificado (mana de altar,
+   * compra, dano ou dreno nos oponentes) e se é de graça (sem {T}: quantas vezes quiser).
+   */
+  sacValue: { mana: number; draw: boolean; damage: number; free: boolean } | null;
+  /** Mágica com custo adicional de sacrificar (Culling the Weak, Diabolic Intent, Crop Rotation). */
+  sacCost: 'creature' | 'artifact' | 'land' | null;
+  /** Mana que uma instantânea/feitiço dá ao resolver (ritual: Dark Ritual, Culling the Weak). */
+  ritualMana: number;
+  /** Equipamento/aura: quanto a criatura equipada/encantada recebe de poder (voltron). */
+  attachBonus: number;
+  /** Landfall: a cada terreno que entra — dano a cada oponente, +1/+1, compra, mana. */
+  landfall: { damageEach: number; grow: number; draw: boolean; mana: number } | null;
+  /** Terrenos a mais por turno (Azusa: 2; Aesi, Exploration: 1). */
+  extraLands: number;
+  /** A cada instantânea/feitiço: +N de poder no time até o fim do turno (Balmor, prowess em massa). */
+  spellPump: number;
+  /** Copia instantâneas/feitiços (Aziza, Bill Potts): cada mágica conta duas vezes. */
+  spellCopy: boolean;
   /** Protege as peças do plano (dar proteção/indestrutível/hexproof, mudar alvo, anular). */
   protectsEngine: boolean;
   lifeDefense: ArcanaLifeDefense[];
@@ -213,6 +232,49 @@ function attackDrainOf(text: string): CardFeatures['attackDrain'] {
     clause.split('attack')[0]!,
   );
   return { amount, perAttacker };
+}
+
+/** O que sacrificar dá (por criatura/permanente sacrificado), pela habilidade "Sacrifice …: …". */
+function sacValueOf(text: string): CardFeatures['sacValue'] {
+  const m = text.match(
+    /((?:\{[^}]+\}, )*)(?:\{t\}, )?(?:pay \d+ life, )?sacrifice (a|an|another) [a-z ]*?(creature|artifact|permanent|token|land)s?[^:.]*: ([^\n]*)/,
+  );
+  if (!m) return null;
+  const effect = m[4]!;
+  const cost = m[0].split(':')[0]!;
+  const n = (x: string | undefined) => (x === undefined ? 0 : x === 'x' ? 2 : Number(x));
+  const mana = /^add one mana/.test(effect)
+    ? 1
+    : (effect.match(/^add ((?:\{[wubrgc]\})+)/)?.[1]?.match(/\{/g)?.length ?? 0);
+  const damage = /damage equal to the sacrificed (creature|artifact|permanent)'s/.test(effect)
+    ? 2
+    : n(
+        effect.match(
+          /deals (\d+|x) damage to (target player|target opponent|any target|each opponent)/,
+        )?.[1],
+      ) *
+        (/each opponent/.test(effect) ? 3 : 1) +
+      n(effect.match(/each opponent loses (\d+|x) life/)?.[1]) * 3;
+  const draw = /\bdraw (a|one|two) cards?/.test(effect);
+  if (!mana && !damage && !draw) return null;
+  return { mana, draw, damage, free: !/\{t\}/.test(cost) };
+}
+
+/** Landfall: o que acontece a cada terreno que entra. */
+function landfallOf(text: string): CardFeatures['landfall'] {
+  const clause = text.match(/(landfall —|whenever a land (you control )?enters)[^.]*/)?.[0];
+  if (!clause) return null;
+  const damage = clause.match(/deals (\d+) damage to each opponent/);
+  const landfall = {
+    damageEach: damage ? 3 * Number(damage[1]) : 0,
+    grow: (() => {
+      const m = clause.match(/put (a|one|two|three|\d+) \+1\/\+1 counters? on (target|each)/);
+      return m ? (NUMBER_WORDS[m[1]!] ?? (Number(m[1]) || 1)) : 0;
+    })(),
+    draw: /\bdraw a card|\byou may draw/.test(clause),
+    mana: /\badd \{|\badd one mana/.test(clause) ? 1 : 0,
+  };
+  return landfall.damageEach || landfall.grow || landfall.draw || landfall.mana ? landfall : null;
 }
 
 /** Gatilho de criatura entrando (o que acontece a cada criatura que entra). */
@@ -454,7 +516,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
         text,
       ),
-    sacOutlet: tag('sacrifice-outlet'),
+    // Saída de sacrifício pela tag ou pelo texto ("Sacrifice a creature: …").
+    sacOutlet:
+      tag('sacrifice-outlet') ||
+      /sacrifice (a|another) (creature|artifact|permanent|token)[^:.]*:/.test(text),
     selfMill: tag('self-mill') || /\bmill (a|one|two|three|four|five|x|\d+) cards?\b/.test(text),
     lock,
     tutor,
@@ -533,6 +598,38 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       const m = text.match(/becomes an? (\d+|x)\/(\d+|x)[^.]*creature/);
       return m ? (m[1] === 'x' ? 3 : Number(m[1])) : 0;
     })(),
+    sacValue: sacValueOf(text),
+    sacCost: (() => {
+      const m = text.match(
+        /as an additional cost to cast this spell, sacrifice (a|an) (creature|artifact|land)/,
+      );
+      return m ? (m[2] as 'creature' | 'artifact' | 'land') : null;
+    })(),
+    ritualMana:
+      !front.includes('creature') && /\b(instant|sorcery)\b/.test(front)
+        ? (text.match(/^add ((?:\{[wubrgc]\})+)/m)?.[1]?.match(/\{/g)?.length ?? 0)
+        : 0,
+    attachBonus: (() => {
+      const m = text.match(/(equipped|enchanted) creature gets \+(\d+)\/\+\d+/);
+      return m && /equipment|aura/.test(front) ? Number(m[2]) : 0;
+    })(),
+    landfall: landfallOf(text),
+    extraLands: /play two additional lands/.test(text)
+      ? 2
+      : /play an additional land on each of your turns/.test(text)
+        ? 1
+        : 0,
+    spellPump: (() => {
+      const m = text.match(
+        /whenever you cast an? (instant or sorcery|noncreature) spell[^.]*creatures you control get \+(\d+)\/\+\d+/,
+      );
+      return m ? Number(m[2]) : 0;
+    })(),
+    // A cópia pode vir na frase seguinte ("If you do, copy that spell": Aziza).
+    spellCopy:
+      /whenever you cast an? (instant or sorcery|instant|sorcery) spell[^\n]*copy (that|it)/.test(
+        text,
+      ),
     fixer:
       front.includes('land') &&
       ((card.producedMana ?? []).filter((c) => c !== 'C').length >= 2 ||
@@ -543,6 +640,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       role('draw') ||
       // Compra por exílio ("exile the top N cards… you may play/cast them": Etali, Dragonhawk).
       /exile the top (a|an|one|two|three|x|\d+)?[^.]*cards? of your library[^.]*\.?[^.]*you may (play|cast)/.test(
+        text,
+      ) ||
+      // Compra ao sacrificar (Ayara) ou a cada terreno (Aesi).
+      /sacrifice [^:\n]*:[^\n]*\bdraw (a|one|two) cards?/.test(text) ||
+      /(landfall —|whenever a land (you control )?enters)[^.]*\b(draw a card|you may draw)/.test(
         text,
       ) ||
       // Compra a cada ataque ou dano de combate a jogador (Toski, Bident of Thassa).
