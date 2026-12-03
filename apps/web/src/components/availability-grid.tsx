@@ -3,8 +3,22 @@
 import type { WeekGrid } from '@boramarcar/core/availability';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { api } from '@/lib/api';
+import * as Sentry from '@sentry/nextjs';
+import { api, ApiError } from '@/lib/api';
 import { FormError, useApiAction } from './use-api-action';
+
+/**
+ * DIAGNÓSTICO TEMPORÁRIO (03/12/2026): no Samsung Internet, tocar nas células não marca para
+ * uma jogadora (outros botões funcionam; não reproduz em emulação). Avisa o Sentry (sem dados
+ * pessoais: o navegador e a versão vêm do próprio Sentry) em que ponto o toque se perde. Remover
+ * depois de achar a causa.
+ */
+const diag = (step: string, extra: Record<string, unknown> = {}) =>
+  Sentry.captureMessage(`[grade-disponibilidade] ${step}`, {
+    level: 'warning',
+    tags: { diag: 'availability-grid' },
+    extra,
+  });
 
 interface Props {
   groupId: string;
@@ -23,6 +37,8 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   const { run, error, pending } = useApiAction();
   const [active, setActive] = useState<[number, number]>([0, 0]); // [hora, dia]
   const cellRefs = useRef<(HTMLButtonElement | null)[][]>([]);
+  /** Toque terminado que ainda não virou clique (diagnóstico). */
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const names = new Map(members.map((m) => [m.userId, m.name]));
   const dayDate = (day: string) => new Date(`${day}T12:00:00Z`);
 
@@ -51,14 +67,25 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   };
 
   const toggle = (dayIndex: number, hourIndex: number) => {
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    tapTimer.current = null;
     const cell = grid.cells[dayIndex]![hourIndex]!;
     if (cell.mine === 'weekly') return;
-    void run(() =>
-      api(`/api/v1/groups/${groupId}/availability/range`, {
-        method: 'PUT',
-        body: { start: cell.start, end: cell.end, available: cell.mine === 'none' },
-      }),
-    );
+    if (pending) diag('clique com outro pedido em andamento');
+    void run(async () => {
+      try {
+        return await api(`/api/v1/groups/${groupId}/availability/range`, {
+          method: 'PUT',
+          body: { start: cell.start, end: cell.end, available: cell.mine === 'none' },
+        });
+      } catch (error) {
+        diag('pedido falhou', {
+          status: error instanceof ApiError ? error.status : null,
+          code: error instanceof ApiError ? error.code : String(error),
+        });
+        throw error;
+      }
+    });
   };
 
   const first = grid.days[0]!;
@@ -178,6 +205,16 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                         onFocus={() => setActive([hourIndex, dayIndex])}
                         onKeyDown={(e) => onKeyDown(e, hourIndex, dayIndex)}
                         onClick={() => toggle(dayIndex, hourIndex)}
+                        // Diagnóstico: toque que termina sem virar clique em 1,2 s. (Rolar a
+                        // página cancela o toque: pointercancel, não pointerup.)
+                        onPointerUp={(e) => {
+                          if (e.pointerType === 'mouse') return;
+                          if (tapTimer.current) clearTimeout(tapTimer.current);
+                          tapTimer.current = setTimeout(
+                            () => diag('toque sem clique', { pointerType: e.pointerType }),
+                            1200,
+                          );
+                        }}
                         className={[
                           'flex h-8 w-full items-center justify-center gap-0.5 rounded-md tabular-nums',
                           'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500',
