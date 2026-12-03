@@ -81,8 +81,10 @@ export const ARCANA_CUTS: Record<ArcanaAxis, readonly number[]> = {
   protection: [0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.82],
   resilience: [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
   // O 7 subiu (0,58 → 0,63) em 03/12/2026: motor "comandante", mão inicial e correção de cor já
-  // davam ~0,62 a qualquer pré-construído; o 7 pede compra e tutores acima disso.
-  consistency: [0.2, 0.27, 0.33, 0.4, 0.5, 0.63, 0.66, 0.72, 0.8],
+  // davam ~0,62 a qualquer pré-construído; o 7 pede compra e tutores acima disso. O 9 e o 10
+  // subiram (0,72 → 0,76 e 0,80 → 0,85) no mesmo dia: com a compra lida melhor pelo texto, decks
+  // médios de bracket 3 (Sauron, Kefka, Yuriko) davam 10 junto com o cEDH (0,87).
+  consistency: [0.2, 0.27, 0.33, 0.4, 0.5, 0.63, 0.66, 0.76, 0.85],
 };
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
