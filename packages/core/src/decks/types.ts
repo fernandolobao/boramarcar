@@ -91,6 +91,19 @@ export interface CardData {
   rarity?: string | null;
   /** Preço da versão foil (USD). */
   priceUsdFoil?: string | null;
+  /**
+   * Cartas de duas ou mais faces (aventura, dividida, transformar, MDFC): custo, tipo e texto de
+   * cada face. `[]` = uma face só; `null` = cache anterior (relê a carta uma vez).
+   */
+  faces?: CardFace[] | null;
+}
+
+/** Uma face de uma carta de várias faces (Scryfall `card_faces`). */
+export interface CardFace {
+  name: string;
+  manaCost: string | null;
+  typeLine: string;
+  oracleText: string | null;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

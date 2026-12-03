@@ -105,6 +105,15 @@ export function mapScryfallCard(raw: unknown): CardData {
     power: card.power ?? front?.power ?? null,
     toughness: card.toughness ?? front?.toughness ?? null,
     keywords: card.keywords ?? [],
+    faces:
+      card.card_faces && card.card_faces.length > 1
+        ? card.card_faces.map((f) => ({
+            name: f.name ?? '',
+            manaCost: f.mana_cost || null,
+            typeLine: f.type_line ?? '',
+            oracleText: f.oracle_text ?? null,
+          }))
+        : [],
   };
 }
 

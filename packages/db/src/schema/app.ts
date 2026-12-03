@@ -1,4 +1,4 @@
-import { DECK_BOARDS, DECK_SOURCES, GAME_RESULTS } from '@boramarcar/core';
+import { type CardFace, DECK_BOARDS, DECK_SOURCES, GAME_RESULTS } from '@boramarcar/core';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -527,6 +527,11 @@ export const cards = pgTable(
     keywords: text('keywords').array(),
     /** Tags do Tagger do Bracket Arcana (`ARCANA_TAGS`); `null` = ainda não consultado. */
     arcanaTags: text('arcana_tags').array(),
+    /**
+     * Faces de cartas de várias faces (aventura, dividida, transformar, MDFC): custo, tipo e texto
+     * de cada uma. `[]` = uma face; `null` = cache anterior a 03/12/2026 (relê uma vez).
+     */
+    faces: jsonb('faces').$type<CardFace[]>(),
     arcanaTagsCheckedAt: timestamp('arcana_tags_checked_at', { withTimezone: true }),
     updatedAt: updatedAt(),
   },
