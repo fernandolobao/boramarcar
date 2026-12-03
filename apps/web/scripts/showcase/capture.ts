@@ -45,6 +45,8 @@ async function startServer(databaseUrl: string): Promise<ChildProcess> {
       BETTER_AUTH_URL: BASE,
       GOOGLE_CLIENT_ID: 'showcase',
       GOOGLE_CLIENT_SECRET: 'showcase',
+      // O Bracket Arcana é para todos (flag aberta na Vercel): as capturas mostram a aba.
+      FLAG_ARCANA_EMAILS: '*',
     },
     stdio: ['ignore', 'ignore', 'inherit'],
   });

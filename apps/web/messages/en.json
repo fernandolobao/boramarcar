@@ -1511,8 +1511,8 @@
         },
         "deck": {
           "tab": "Deck analysis",
-          "caption": "A deck score based on Commander targets: lands, ramp, card draw, removal and mana curve.",
-          "alt": "Analysis of the Ezuri Elves deck scoring 83 out of 100: lands, ramp, draw and curve complete, removal at half, no board wipes, and the mana curve chart."
+          "caption": "A deck score based on Commander targets, plus the Arcana Bracket: six scores on how the deck plays.",
+          "alt": "Analysis of the Ezuri Elves deck, with the Overview, Mana, Opening hand, Roles, Bracket, Arcana Bracket and History tabs, scoring 83 out of 100: lands, ramp, draw and curve complete, removal at half, no board wipes, and the mana curve chart."
         },
         "colecao": {
           "tab": "Collection",

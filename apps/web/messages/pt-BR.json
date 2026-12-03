@@ -1511,8 +1511,8 @@
         },
         "deck": {
           "tab": "Análise de deck",
-          "caption": "Nota do deck pelas metas de Commander: terrenos, ramp, compra, remoção e curva de mana.",
-          "alt": "Análise do deck Ezuri Elfos com nota 83 de 100: terrenos, ramp, compra e curva completos, remoção pela metade, nenhum board wipe, e o gráfico da curva de mana."
+          "caption": "Nota do deck pelas metas de Commander, e o Bracket Arcana: seis notas sobre como o deck joga.",
+          "alt": "Análise do deck Ezuri Elfos, com as abas Visão geral, Mana, Mão inicial, Funções, Bracket, Bracket Arcana e Histórico, e nota 83 de 100: terrenos, ramp, compra e curva completos, remoção pela metade, nenhum board wipe, e o gráfico da curva de mana."
         },
         "colecao": {
           "tab": "Coleção",
