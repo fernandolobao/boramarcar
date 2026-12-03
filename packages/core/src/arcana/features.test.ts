@@ -652,4 +652,51 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       ).stealAttacker,
     ).toBe(true);
   });
+
+  it('poder variável, gatilhos de morte em dobro e vínculo dado ao time (texto real)', () => {
+    const f = (name: string, oracleText: string) =>
+      cardFeatures({
+        name,
+        cmc: 3,
+        typeLine: 'Legendary Creature',
+        oracleText,
+        power: '*',
+        toughness: '4',
+      });
+    expect(
+      f('Adeline', "Adeline's power is equal to the number of creatures you control.").dynamicPower,
+    ).toEqual({ count: 'creature', per: 1, plus: 0 });
+    expect(
+      f('Lumra', "Lumra's power and toughness are each equal to the number of lands you control.")
+        .dynamicPower,
+    ).toEqual({ count: 'land', per: 1, plus: 0 });
+    expect(
+      f('Krang', 'Krang gets +1/+0 for each other artifact you control.').dynamicPower,
+    ).toEqual({ count: 'artifact', per: 1, plus: 0 });
+    expect(
+      f('Elf Lord', 'This creature gets +1/+1 for each other Elves you control.').dynamicPower
+        ?.count,
+    ).toBe('elf');
+    expect(
+      f(
+        'Karn',
+        "Karn's power and toughness are each equal to the greatest mana value among artifacts you control.",
+      ).dynamicPower,
+    ).toEqual({ count: null, per: 0, plus: 3 });
+    // Equipamento fica com attachBonus.
+    expect(
+      cardFeatures({
+        name: 'B',
+        cmc: 3,
+        typeLine: 'Artifact — Equipment',
+        oracleText: 'Equipped creature gets +1/+1 for each land you control.',
+      }).dynamicPower,
+    ).toBeNull();
+    expect(
+      f(
+        'Teysa',
+        'If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\nCreature tokens you control have vigilance and lifelink.',
+      ),
+    ).toMatchObject({ deathDouble: true, repeatLifegain: true });
+  });
 });

@@ -668,6 +668,20 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(edea).damagePerTurn).toBeGreaterThanOrEqual(run(plain).damagePerTurn + 2);
   });
 
+  it('poder variável: o comandante "*" cresce com os terrenos em jogo', () => {
+    const lumra = creature('Lumra Commander', '{G}', 0, {
+      power: '*',
+      oracleText:
+        "This creature's power and toughness are each equal to the number of lands you control.",
+    });
+    const r = simulateGoldfish(
+      { commanders: [lumra], library: repeat(forest, 99), engine: [lumra.name] },
+      OPTIONS,
+    );
+    // Antes ficava sem poder e nunca atacava; agora bate com um por terreno.
+    expect(r.peakDamage).toBeGreaterThanOrEqual(10);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
