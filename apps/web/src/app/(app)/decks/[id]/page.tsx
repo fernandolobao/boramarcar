@@ -6,6 +6,7 @@ import {
   artCropUrl,
   DECK_BOARDS,
   DECK_VISIBILITIES,
+  DC500_CAP_BRL,
   deckFormatProfile,
   edhrecCommanderUrl,
   leastPopularCards,
@@ -154,6 +155,15 @@ export default async function DeckPage({ params, searchParams }: Props) {
   const usd = (value: number) => fmt.number(value, { style: 'currency', currency: 'USD' });
   const brl = (value: number) => fmt.number(value, { style: 'currency', currency: 'BRL' });
   const rate = price.total > 0 ? await getUsdBrlRate() : null;
+  // DC500: o teto vale para as cartas do deck sem o comandante.
+  const dc500 =
+    format === 'duel_commander' && rate
+      ? usdToBrl(
+          deckPrice(deck.entries.filter((e) => !outsideDeck(e.board) && e.board !== 'commander'))
+            .total,
+          rate.rate,
+        )
+      : null;
   const background = artCropUrl(hero?.card?.imageUri);
   const profile = deckFormatProfile(format);
   // Bracket Arcana: só Commander e só quem tem a flag `arcana-bracket` (lista de e-mails).
@@ -348,6 +358,14 @@ export default async function DeckPage({ params, searchParams }: Props) {
                       <span className="muted">
                         {' '}
                         · {t('priceMissing', { count: price.missing })}
+                      </span>
+                    )}
+                    {dc500 !== null && (
+                      <span className="block">
+                        {t('priceDc500', {
+                          total: brl(dc500),
+                          fits: String(dc500 <= DC500_CAP_BRL),
+                        })}
                       </span>
                     )}
                     <span className="muted block text-xs">

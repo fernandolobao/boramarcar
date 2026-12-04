@@ -523,6 +523,7 @@
     },
     "visibilityLabel": "Who can see this deck",
     "priceBrl": "≈ {total} (proxies: {proxies})",
+    "priceDc500": "DC500: ≈ {total} without the commander, {fits, select, true {within the R$ 500 cap} other {above the R$ 500 cap}} (estimate from US dollar prices; the tournament uses its own price list).",
     "priceHintBrl": "Scryfall prices in US dollars, updated on import; in reais, converted using the Central Bank of Brazil PTAX rate ({rate} on {date}). These aren't Brazilian store prices — check each card on LigaMagic.",
     "ligaMagic": "See price on LigaMagic",
     "cardPrice": "Price: {usd}",
@@ -1130,6 +1131,7 @@
   },
   "formats": {
     "commander": "Commander",
+    "duel_commander": "Duel Commander (1v1, DC500)",
     "brawl": "Brawl",
     "oathbreaker": "Oathbreaker",
     "two_headed_giant": "Two-Headed Giant (2×2)",

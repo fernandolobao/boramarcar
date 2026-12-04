@@ -417,6 +417,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'New "Commander for beginners" part in "Learn to play": the commander, color identity, the multiplayer table, Rule 0 and brackets, with an achievement for completing it.',
   },
   {
+    date: '2026-12-03',
+    pt: 'Novo tipo de jogo: Duel Commander (1×1), também para o DC500. A análise usa as regras e a lista de banidas dele, e a página do deck mostra se ele cabe no teto de R$ 500.',
+    en: 'New game type: Duel Commander (1v1), also for DC500. The analysis uses its rules and banned list, and the deck page shows whether it fits the R$ 500 cap.',
+  },
+  {
     date: '2026-11-20',
     pt: 'O aviso do resumo da noite no celular agora dá as boas-vindas a quem jogou a primeira partida com o grupo, e o perfil de outra pessoa no app mostra o placar entre vocês.',
     en: 'The night recap notification on your phone now welcomes whoever played their first game with the group, and someone else’s profile in the app shows the score between you two.',

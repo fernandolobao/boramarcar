@@ -132,6 +132,10 @@ describe('Moxfield', () => {
     expect(deck.sourceUrl).toBe('https://moxfield.com/decks/abc-123');
     expect(deck.format).toBe('modern');
     expect(mapMoxfieldDeck({ ...moxfieldPayload, format: 'canlander' }).format).toBeUndefined();
+    // Duel Commander (e o DC500): formato próprio, não "Outro".
+    expect(mapMoxfieldDeck({ ...moxfieldPayload, format: 'duelCommander' }).format).toBe(
+      'duel_commander',
+    );
     expect(deck.entries.map((e) => [e.name, e.board, e.quantity])).toEqual([
       ['Omnath, Locus of Mana', 'commander', 1],
       ['Sol Ring', 'mainboard', 1],

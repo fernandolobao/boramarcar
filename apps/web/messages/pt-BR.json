@@ -523,6 +523,7 @@
     },
     "visibilityLabel": "Quem vê este deck",
     "priceBrl": "≈ {total} (proxies: {proxies})",
+    "priceDc500": "DC500: ≈ {total} sem o comandante, {fits, select, true {dentro do teto de R$ 500} other {acima do teto de R$ 500}} (estimativa pelo preço em dólar; o torneio usa a tabela de preços dele).",
     "priceHintBrl": "Preços do Scryfall em dólar, atualizados na importação; em reais, convertidos pelo dólar PTAX do Banco Central ({rate} em {date}). Não são os preços das lojas brasileiras — veja cada carta na LigaMagic.",
     "ligaMagic": "Ver preço na LigaMagic",
     "cardPrice": "Preço: {usd}",
@@ -1130,6 +1131,7 @@
   },
   "formats": {
     "commander": "Commander",
+    "duel_commander": "Duel Commander (1×1, DC500)",
     "brawl": "Brawl",
     "oathbreaker": "Oathbreaker",
     "two_headed_giant": "Two-Headed Giant (2×2)",
