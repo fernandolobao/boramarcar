@@ -387,6 +387,19 @@ export const tableSetupSchema = z
             commanders: z.array(z.string()).default([]),
           }),
         ),
+        /**
+         * Decks em rascunho (só os de quem abre): entram só em partida de Draft. Num campo à parte
+         * para versões antigas do app não oferecerem rascunho em outros tipos de jogo.
+         */
+        draftDecks: z
+          .array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              commanders: z.array(z.string()).default([]),
+            }),
+          )
+          .default([]),
       }),
     ),
   })

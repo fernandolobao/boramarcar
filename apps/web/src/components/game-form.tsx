@@ -1,6 +1,12 @@
 'use client';
 
-import { FORMAT_RULES, GAME_FORMATS, type GameFormat, type GameResult } from '@boramarcar/core';
+import {
+  acceptsDraftDecks,
+  FORMAT_RULES,
+  GAME_FORMATS,
+  type GameFormat,
+  type GameResult,
+} from '@boramarcar/core';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
@@ -16,6 +22,8 @@ export interface GamePlayerOption {
   userId: string;
   name: string;
   decks: { id: string; name: string }[];
+  /** Decks em rascunho do jogador (só os seus): entram só em partida de Draft. */
+  draftDecks?: { id: string; name: string }[];
 }
 
 export interface GameInitial {
@@ -50,6 +58,21 @@ const toNumber = (value: string) => (value === '' ? null : Number(value));
  * Formulário de partida (registrar ou editar). As regras mudam com o tipo de jogo:
  * todos contra todos (um vencedor), duelo (2 jogadores) ou times (vence o time).
  */
+/** O deck escolhido vale neste tipo de jogo (rascunho só no Draft). */
+function deckAllowed(
+  players: GamePlayerOption[],
+  format: GameFormat,
+  userId: string,
+  deckId: string | undefined,
+) {
+  const player = players.find((p) => p.userId === userId);
+  if (!player || !deckId) return false;
+  return (
+    player.decks.some((d) => d.id === deckId) ||
+    (acceptsDraftDecks(format) && (player.draftDecks ?? []).some((d) => d.id === deckId))
+  );
+}
+
 export function GameForm({ players, defaultFormat, eventId, gameId, initial, onSaved }: Props) {
   const t = useTranslations('events');
   const tf = useTranslations('formats');
@@ -119,7 +142,8 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
           seat: index + 1,
           team,
           result,
-          deckId: deckBy[userId] || null,
+          // Rascunho escolhido e depois troca para outro tipo de jogo: não vai junto.
+          deckId: deckAllowed(players, format, userId, deckBy[userId]) ? deckBy[userId]! : null,
           eliminatedOrder: result === 'win' ? null : toNumber(eliminatedBy[userId] ?? ''),
         };
       }),
@@ -138,8 +162,21 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
       winner,
       deckBy,
       eliminatedBy,
+      players,
     ],
   );
+
+  /** Decks que o jogador pode usar neste tipo de jogo (rascunhos só no Draft). */
+  function deckOptions(userId: string) {
+    const player = players.find((p) => p.userId === userId);
+    if (!player) return [];
+    return [
+      ...player.decks,
+      ...(acceptsDraftDecks(format)
+        ? (player.draftDecks ?? []).map((d) => ({ ...d, name: t('draftDeck', { name: d.name }) }))
+        : []),
+    ];
+  }
 
   function changeFormat(next: GameFormat) {
     const nextRules = FORMAT_RULES[next];
@@ -262,16 +299,20 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
                 </div>
 
                 <div className="ps-7 sm:ps-0">
-                  {player.decks.length > 0 ? (
+                  {deckOptions(player.userId).length > 0 ? (
                     <Select
                       label={t('deckOf', { name: player.name })}
                       hideLabel
-                      value={String(deckBy[player.userId] ?? '')}
+                      value={
+                        deckOptions(player.userId).some((d) => d.id === deckBy[player.userId])
+                          ? String(deckBy[player.userId])
+                          : ''
+                      }
                       onChange={(v) => setDeckBy((prev) => ({ ...prev, [player.userId]: v }))}
                       disabled={!isPlaying}
                       options={[
                         { value: '', label: `${t('deck')}: —` },
-                        ...player.decks.map((deck) => ({
+                        ...deckOptions(player.userId).map((deck) => ({
                           value: String(deck.id),
                           label: deck.name,
                         })),

@@ -105,7 +105,7 @@ describe('deck do zero e rascunho (11.1 e 11.2)', () => {
     expect(await listCollection(db, ana.id)).toEqual([]);
   });
 
-  it('rascunho é só do dono: ninguém mais vê, e não entra na escolha de deck nem numa partida', async () => {
+  it('rascunho é só do dono: ninguém mais vê; entra em partida de Draft, não nas outras', async () => {
     const { players, group, owner } = await seedGroup(db, 2);
     const [ana, bia] = players;
     const draft = await createDeck(db, {
@@ -115,7 +115,11 @@ describe('deck do zero e rascunho (11.1 e 11.2)', () => {
       draft: true,
     });
     await expect(getDeck(db, { deckId: draft.id, viewerId: bia!.id })).rejects.toBeTruthy();
-    expect(await listDecksForUsers(db, [ana!.id], ana!.id)).toEqual([]);
+    // Na escolha de deck, só para a dona e marcado como rascunho.
+    expect(await listDecksForUsers(db, [ana!.id], ana!.id)).toEqual([
+      expect.objectContaining({ id: draft.id, draft: true }),
+    ]);
+    expect(await listDecksForUsers(db, [ana!.id], bia!.id)).toEqual([]);
     const event = await createEvent(db, {
       groupId: group.id,
       userId: owner.id,
@@ -133,6 +137,17 @@ describe('deck do zero e rascunho (11.1 e 11.2)', () => {
         ],
       }),
     ).rejects.toMatchObject({ code: 'invalid_input' });
+    // Draft: o deck montado na hora pode ser o rascunho.
+    const game = await recordGame(db, {
+      eventId: event.id,
+      userId: owner.id,
+      format: 'draft',
+      players: [
+        { userId: ana!.id, result: 'win', deckId: draft.id },
+        { userId: bia!.id, result: 'loss' },
+      ],
+    });
+    expect(game).toBeTruthy();
   });
 });
 

@@ -23,6 +23,8 @@ export interface TableSetup {
     confirmed: boolean;
     /** `commanders`: nomes dos comandantes do deck (dois com parceiros). */
     decks: { id: string; name: string; commanders: string[] }[];
+    /** Decks em rascunho (só os de quem abre a mesa): entram só em partida de Draft. */
+    draftDecks: { id: string; name: string; commanders: string[] }[];
   }[];
 }
 
@@ -55,7 +57,10 @@ export async function getTableSetup(
       name: m.name,
       confirmed: confirmed.has(m.userId),
       decks: decks
-        .filter((d) => d.ownerId === m.userId)
+        .filter((d) => d.ownerId === m.userId && !d.draft)
+        .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
+      draftDecks: decks
+        .filter((d) => d.ownerId === m.userId && d.draft)
         .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
     }));
   return {
@@ -106,7 +111,10 @@ export async function getTournamentTableSetup(
       name: e.name,
       confirmed: true,
       decks: decks
-        .filter((d) => d.ownerId === e.memberIds[0])
+        .filter((d) => d.ownerId === e.memberIds[0] && !d.draft)
+        .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
+      draftDecks: decks
+        .filter((d) => d.ownerId === e.memberIds[0] && d.draft)
         .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
     })),
     tournament: {
