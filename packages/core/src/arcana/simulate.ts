@@ -48,6 +48,11 @@ export interface GoldfishDeck {
    * qualquer um completo, e cada um vence quando completo. Vale no lugar de `engine`/`winCombo`.
    */
   engineSets?: readonly (readonly string[])[];
+  /**
+   * Peças usadas no cemitério (Necrotic Ooze com Devoted Druid): contam como prontas desde que
+   * estejam na mão ou já tenham sido usadas (os decks que as usam têm descarte e Entomb).
+   */
+  graveyardPieces?: readonly string[];
   /** Cores do deck (terrenos sem `producedMana`, como fetchlands, geram estas). */
   colorIdentity?: readonly string[];
 }
@@ -445,6 +450,7 @@ function playGame(
   combos: { pieces: string[]; mana: number }[],
   random: () => number,
   maxTurns: number,
+  graveyard: ReadonlySet<string> = new Set(),
 ): GameOutcome {
   const shuffle = (cards: Prepared[]) => {
     const deck = [...cards];
@@ -480,7 +486,9 @@ function playGame(
   const onAdventure: Prepared[] = [];
   const played = new Set<string>(); // instantâneas e feitiços conjurados
   const inPlay = (name: string) =>
-    played.has(name) || battlefield.some((p) => p.card.name === name);
+    played.has(name) ||
+    battlefield.some((p) => p.card.name === name) ||
+    (graveyard.has(name) && hand.some((c) => c.name === name));
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
   /** Mortes de criaturas até aqui (Black Market). */
@@ -1264,7 +1272,18 @@ export function simulateGoldfish(
 
   const outcomes: GameOutcome[] = [];
   for (let g = 0; g < games; g++)
-    outcomes.push(playGame(commanders, library, engine, sets, combos, random, maxTurns));
+    outcomes.push(
+      playGame(
+        commanders,
+        library,
+        engine,
+        sets,
+        combos,
+        random,
+        maxTurns,
+        new Set(deck.graveyardPieces ?? []),
+      ),
+    );
 
   const never = maxTurns + 1;
   const engineMedian = median(outcomes.map((o) => o.engineTurn ?? never));

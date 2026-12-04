@@ -115,6 +115,24 @@ describe('estimativa de bracket', () => {
 });
 
 describe('Commander Spellbook', () => {
+  it('sinais guardados antes da zona das peças não valem (o deck consulta de novo)', async () => {
+    const { parseBracketSignals } = await import('./brackets');
+    const base = { gameChangers: [], massLandDenial: [], extraTurns: [] };
+    const combo = {
+      id: '1',
+      cards: ['A', 'B'],
+      produces: [],
+      twoCard: true,
+      arguablyTwoCard: true,
+    };
+    expect(parseBracketSignals({ ...base, combos: [combo] })).toBeNull();
+    expect(
+      parseBracketSignals({ ...base, combos: [{ ...combo, graveyard: ['B'] }] })?.combos[0]
+        ?.graveyard,
+    ).toEqual(['B']);
+    expect(parseBracketSignals({ ...base, combos: [] })).not.toBeNull();
+  });
+
   it('lê a classificação das cartas e os combos relevantes', async () => {
     const { fetchSpellbookSignals } = await import('./brackets');
     const card = (name: string) => ({ name, id: 1 });
@@ -150,7 +168,10 @@ describe('Commander Spellbook', () => {
           {
             combo: {
               id: '742-1295',
-              uses: [{ card: card("Thassa's Oracle") }, { card: card('Demonic Consultation') }],
+              uses: [
+                { card: card("Thassa's Oracle"), zoneLocations: ['H'] },
+                { card: card('Demonic Consultation'), zoneLocations: ['H'] },
+              ],
               produces: [{ feature: { name: 'Win the game' }, quantity: 1 }],
             },
             relevant: true,
@@ -158,6 +179,19 @@ describe('Commander Spellbook', () => {
             arguablyTwoCard: true,
           },
           { combo: { id: 'z', uses: [], produces: [] }, relevant: false },
+          {
+            // Necrotic Ooze em jogo; as outras duas no cemitério.
+            combo: {
+              id: '1656-4762-5007',
+              uses: [
+                { card: card('Necrotic Ooze'), zoneLocations: ['B'] },
+                { card: card('Devoted Druid'), zoneLocations: ['G'] },
+                { card: card('Morselhoarder'), zoneLocations: ['G'] },
+              ],
+              produces: [{ feature: { name: 'Infinite mana' } }],
+            },
+            relevant: true,
+          },
         ],
       });
     };
@@ -180,6 +214,15 @@ describe('Commander Spellbook', () => {
           produces: ['Win the game'],
           twoCard: true,
           arguablyTwoCard: true,
+          graveyard: [],
+        },
+        {
+          id: '1656-4762-5007',
+          cards: ['Necrotic Ooze', 'Devoted Druid', 'Morselhoarder'],
+          produces: ['Infinite mana'],
+          twoCard: false,
+          arguablyTwoCard: false,
+          graveyard: ['Devoted Druid', 'Morselhoarder'],
         },
       ],
     });
