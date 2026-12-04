@@ -1343,3 +1343,40 @@ describe('terceira leva na simulação', () => {
     ).toBeGreaterThan(peak(bruenor('')));
   });
 });
+
+describe('remoção do motor (opção B)', () => {
+  const big = creature('Engine', '{2}{G}', 5);
+  const shield: SimCardInput = {
+    name: 'Shield',
+    manaCost: '{G}',
+    cmc: 1,
+    typeLine: 'Instant',
+    oracleText: 'Target creature you control gains hexproof and indestructible until end of turn.',
+  };
+  const filler: SimCardInput = { ...shield, name: 'Filler', oracleText: 'Draw a card.' };
+  const run = (extra: SimCardInput) =>
+    simulateGoldfish(
+      {
+        commanders: [big],
+        library: [...repeat(extra, 30), ...repeat(forest, 69)],
+        engine: [big.name],
+      },
+      { games: 300, seed: 7, blockers: false, removal: true },
+    );
+
+  it('a mesa tenta remover o motor; a proteção na mão impede parte das remoções', () => {
+    const protectedRun = run(shield);
+    const bare = run(filler);
+    expect(bare.removalAttempts!).toBeGreaterThan(0);
+    expect(bare.removalStopped).toBe(0);
+    expect(protectedRun.removalStopped!).toBeGreaterThan(0.3);
+  });
+
+  it('sem a remoção ligada, não há tentativas nem números de remoção', () => {
+    const r = simulateGoldfish(
+      { commanders: [big], library: repeat(forest, 99), engine: [big.name] },
+      { games: 100, seed: 7 },
+    );
+    expect(r.removalAttempts).toBeUndefined();
+  });
+});

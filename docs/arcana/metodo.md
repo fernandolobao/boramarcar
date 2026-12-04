@@ -147,7 +147,7 @@ Junto com as fichas:
 Atualize esta lista a cada rodada: o que entrou sai daqui; o que for achado entra. O levantamento (`--branco`) e o `arcana:top` são as fontes.
 
 - **Leitura pelo texto, sem o Tagger (a maior, em andamento):** meça com `pnpm --filter @boramarcar/core arcana:concordancia` (as 1500 cartas mais jogadas, com o Tagger como gabarito; `-- --sinal remocao` lista todos os erros de um sinal). Em 03/12/2026, a primeira rodada levou remoção de artefato de 36% para 86% de cobertura, de encantamento de 24% para 82%, a precisão de remoção de criatura de 69% para 87% e a de varrer o campo de 41% para 88%, e a compra de 45% para 71%; nos 30 decks mais jogados sem o Tagger, o erro médio da Interação caiu de 2,2 para 1,0 ponto. A segunda rodada levou proteção de 50% para 77% de cobertura (precisão de 47% para 75%), recursão de 62% para 76%, dano direto de 56% para 65% (precisão de 60% para 100%) e saída de sacrifício de 36% para 46%; tutor, só mágicas, está em 69%. A terceira rodada levou ramp (só mágicas) a 82% de precisão e 92% de cobertura, e evasão a 86% e 84%, e achou um erro da nota: mágica com terreno atrás (Fell the Profane // Fell Mire) contava como aceleração pelo "{T}: Add" da face de terreno. A quarta rodada levou compra (só mágicas) a 90% de cobertura (96% nas 300 mais jogadas) e tutor a 85% (100% nas 300); a compra mais ampla subiu a Consistência de Radha e Kinnan. Ganho de vida, na sexta rodada: vínculo dado a outra criatura e Comida levaram a cobertura de 76% para 91% (de 64% para 91% nas 300 mais jogadas); o que sobra é vida do oponente (Swords to Plowshares), que o modelo não conta de propósito. A quinta rodada levou varrer o campo a 86% de cobertura (precisão 97%), ódio ao cemitério a 85%, remoção de criatura a 76% (100% nas 300 mais jogadas) e dano (direto ou a criaturas) a 75%. Placar: todos os sinais com precisão de 75% ou mais e, nas 300 mais jogadas, cobertura de 83% ou mais, exceto ganho de vida (64%) e saída de sacrifício (67%; o Tagger também chama de saída o sacrifício de terrenos e Comida, que não alimenta os aristocratas).
-- **Interação do oponente:** bloqueadores ligados desde 04/12/2026 (opção A de [proposta-interacao.md](proposta-interacao.md), ver "Bloqueadores na mesa" abaixo). Remoção do motor e contramágica (opções B e C) ainda não: proteção e resiliência medem o deck, não a mesa.
+- **Interação do oponente:** bloqueadores e remoção do motor ligados desde 04/12/2026 (opções A e B de [proposta-interacao.md](proposta-interacao.md), ver "Bloqueadores na mesa" e "Remoção do motor" abaixo). Contramágica da mesa (opção C) ainda não: combo segue sem ser interrompido na simulação.
 - **Gatilhos de ataque e de dano de combate de uma carta só** (Etali, Six, Ulamog, Grenzo): cauda longa; modelar quando aparecer em queixa ou num deck do `arcana:top`.
 - **Cartas novas de cada coleção:** rodar `--palavras` a cada lançamento.
 
@@ -178,6 +178,18 @@ A simulação deixou de ser totalmente solo: a partir do turno 3, cada oponente 
 - **Velocidade:** cortes mantidos. Com o bloqueio, o cEDH ficou igual (média 8,4), os casuais e pré-construídos caíram de 5,9 para 5,0 e os 30 mais jogados de 7,1 para 6,2: a separação que se queria.
 - **Força:** o dano de combate caiu em quase todo deck e o topo ficou vazio. Cortes novos pela mesma distribuição das 50 listas de antes, suavizados (`[0,16; 0,24; 0,32; 0,44; 0,53; 0,63; 0,7; 0,76; 0,84]`); médias por grupo iguais às de antes, com a ordem entre os decks refletindo a evasão.
 - **Interação, Proteção, Resiliência e Consistência:** cortes mantidos (mudam pouco: Resiliência +0,3 e Consistência −0,2 nos 30 mais jogados).
+
+## Remoção do motor (ligada desde 04/12/2026)
+
+Opção B de [proposta-interacao.md](proposta-interacao.md). Uma **segunda simulação**, só para a Resiliência e a Proteção (a Velocidade e a Força vêm da simulação sem remoção), com metade das partidas:
+
+- **A remoção:** depois que o motor fica pronto, cada oponente, a cada turno, remove a peça mais valiosa em jogo (uma do motor, de preferência o comandante; senão, o comandante) com 25% de chance (`removalChance`, mesa média fixa para todos os formatos).
+- **O que impede:** proteção em jogo (Lightning Greaves e afins) ou uma instantânea de proteção na mão, que é gasta.
+- **A peça removida:** o comandante volta à zona de comando e custa 2 a mais; outra peça volta à mão se houver recursão (instantânea ou feitiço) na mão; senão, vai embora.
+- **Proteção, `removalsStopped`:** a fração das remoções impedidas (peso 0,35). Sem tentativas (o motor nunca ficou pronto, ou o combo vence no mesmo turno), o indicador não entra e os pesos voltam aos de antes.
+- **Resiliência, `survivesRemoval`:** as vitórias até o turno 10 com remoção divididas pelas sem remoção (peso 0,35). Até o 15, quase todo deck acaba vencendo e a razão ficava perto de 1. Deck que quase não vence até o 10 sem oponente (controle) fica em 0,5.
+- **Recalibração:** cortes de Proteção e Resiliência pela mesma distribuição das 50 listas de antes, suavizados nas pontas. Médias por grupo quase iguais. Mudam 2 pontos: Counter Intelligence, Proteção 4 → 6 (impede 81% das remoções); Yuriko, Resiliência 2 → 4; Radha e Sephiroth, Resiliência 7 → 5.
+- **Limite:** o cEDH quase não sofre tentativas, porque o combo vence no mesmo turno em que o motor fica pronto. Contra combo, o que pesa é a contramágica (opção C), que ainda não está modelada.
 
 ## Duel Commander (mesa de duelo)
 
