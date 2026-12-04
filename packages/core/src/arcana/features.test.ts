@@ -1119,6 +1119,87 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
       f('Tokens you control have "{T}: Add {G}."\nChoose a Background', 'Legendary Creature')
         .creatureMana,
     ).toBe('tokens');
+    // Urza (texto real): artefatos que não dão mana viram fonte de {U}.
+    expect(
+      f(
+        'When Urza, Lord High Artificer enters, create a 0/0 colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you control."\nTap an untapped artifact you control: Add {U}.\n{5}: Shuffle your library, then exile the top card. Until end of turn, you may play that card without paying its mana cost.',
+        'Legendary Creature — Human Artificer',
+      ).artifactMana,
+    ).toBe('U');
+    expect(f('{T}: Add {C}{C}.', 'Artifact').artifactMana).toBeNull();
+  });
+
+  it('redutores de custo (texto real): de quais mágicas e quanto; nunca os dos oponentes', () => {
+    const r = (oracleText: string, typeLine = 'Creature') =>
+      cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText }).costReduction;
+    expect(
+      r(
+        'Instant and sorcery spells you cast cost {1} less to cast.\n{T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.',
+      ),
+    ).toEqual({ amount: 1, types: ['instant', 'sorcery'], minPower: 0 });
+    expect(
+      r(
+        'Creature spells you cast with power 4 or greater cost {2} less to cast.\nWhenever Goreclaw, Terror of Qal Sisma attacks, each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn.',
+      ),
+    ).toEqual({ amount: 2, types: ['creature'], minPower: 4 });
+    expect(r('Spells cost {1} less to cast.', 'Artifact')).toEqual({
+      amount: 1,
+      types: [],
+      minPower: 0,
+    });
+    expect(r('Noncreature spells your opponents cast cost {1} more to cast.')).toBeNull();
+    expect(r('Spells your opponents cast that target Lady cost {2} more to cast.')).toBeNull();
+    expect(
+      r('This spell costs {1} less to cast for each creature you control.\nTrample'),
+    ).toBeNull();
+  });
+
+  it('compra ao conjurar (texto real): tipo, quantas, só a primeira', () => {
+    const d = (oracleText: string) =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine: 'Creature', oracleText }).castDraw;
+    expect(d('Whenever you cast a creature spell, draw a card.')).toEqual({
+      types: ['creature'],
+      amount: 1,
+      firstOnly: false,
+    });
+    expect(
+      d('Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card.'),
+    ).toEqual({ types: ['instant', 'sorcery'], amount: 1, firstOnly: false });
+    expect(
+      d(
+        'Whenever you cast a historic spell, draw a card. (Artifacts, legendaries, and Sagas are historic.)',
+      )?.types,
+    ).toEqual(['artifact', 'legendary', 'saga']);
+    expect(
+      d('Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.')?.types,
+    ).toEqual(['aura', 'equipment', 'vehicle']);
+    expect(
+      d('Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.'),
+    ).toBeNull();
+  });
+
+  it('compra quando criatura entra (texto real): poder mínimo, só as que não são ficha, só as suas', () => {
+    const d = (oracleText: string, typeLine = 'Enchantment') =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText }).enterDraw;
+    expect(
+      d(
+        'Whenever another creature you control with power 3 or greater enters, you may draw a card.',
+        'Creature — Wolf',
+      ),
+    ).toEqual({ minPower: 3, nontoken: false });
+    expect(
+      d(
+        "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card.",
+      ),
+    ).toEqual({ minPower: 0, nontoken: true });
+    expect(
+      d('Whenever a creature you control with power 3 or greater enters, you may draw a card.'),
+    ).toEqual({ minPower: 3, nontoken: false });
+    expect(
+      d(
+        "Whenever a creature enters the battlefield under an opponent's control, you may draw a card.",
+      ),
+    ).toBeNull();
   });
 
   it('Spirit Guide (texto real) é um ritual de 1; a criatura que dá mana virando não', () => {
