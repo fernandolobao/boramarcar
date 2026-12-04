@@ -102,6 +102,13 @@ test.describe('deck', () => {
     await page.getByRole('button', { name: 'Publicar deck' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('radio', { name: 'Usar a da coleção' })).toBeChecked();
+    // A lista de edições abre por cima do diálogo modal e dá para escolher (antes abria atrás dele).
+    await dialog.getByRole('button', { name: /Edição da coleção$/ }).click();
+    const option = page.getByRole('listbox').getByRole('option').first();
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect(page.getByRole('listbox')).toBeHidden();
+    await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Publicar com estas escolhas' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Deck publicado' })).toBeVisible();
   });
