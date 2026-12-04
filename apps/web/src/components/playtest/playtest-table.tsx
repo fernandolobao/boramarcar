@@ -19,15 +19,8 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { createContext, useContext, useId, useMemo, useRef, useState } from 'react';
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Menu,
-  MenuItem,
-  MenuTrigger,
-  Popover,
-} from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Menu, MenuItem, MenuTrigger } from 'react-aria-components';
+import { Popover } from '../ds/popover';
 import { HelpPopover } from '../ds/help-popover';
 import { Icon } from '@/components/icons';
 import { ManaCost, ManaSymbol, ManaText } from '@/components/mana';

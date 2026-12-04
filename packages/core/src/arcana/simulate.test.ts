@@ -894,6 +894,286 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
   });
 
+  it('aventura: a mágica (Fertile Footsteps, ramp) vai primeiro e acelera o deck', () => {
+    const faces = [
+      {
+        name: 'Beanstalk Giant',
+        manaCost: '{6}{G}',
+        typeLine: 'Creature — Giant',
+        oracleText:
+          "Beanstalk Giant's power and toughness are each equal to the number of lands you control.",
+      },
+      {
+        name: 'Fertile Footsteps',
+        manaCost: '{2}{G}',
+        typeLine: 'Sorcery — Adventure',
+        oracleText:
+          'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+      },
+    ];
+    const giant = (withFaces: boolean): SimCardInput => ({
+      name: 'Beanstalk Giant // Fertile Footsteps',
+      manaCost: '{6}{G}',
+      cmc: 7,
+      typeLine: 'Creature — Giant // Sorcery — Adventure',
+      oracleText: `${faces[0]!.oracleText}\n//\n${faces[1]!.oracleText}`,
+      power: '*',
+      toughness: '*',
+      faces: withFaces ? faces : null,
+    });
+    const big = creature('Big Commander', '{7}{G}', 8);
+    const run = (card: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [big],
+          library: [...repeat(card, 15), ...repeat(forest, 84)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    // Com as faces, a aventura de ramp sai no turno 3 e o comandante de custo 8 sai antes.
+    expect(run(giant(true)).engineTurn!).toBeLessThan(run(giant(false)).engineTurn!);
+  });
+
+  it('carta que transforma vira a face de trás em jogo; MDFC (custo atrás) não', () => {
+    const delver = (backCost: string | null): SimCardInput => ({
+      name: 'Delver // Aberration',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Legendary Creature — Human Wizard // Legendary Creature — Human Insect',
+      oracleText: 'At the beginning of your upkeep, transform this creature.\n//\nFlying',
+      power: '1',
+      toughness: '1',
+      keywords: [],
+      faces: [
+        {
+          name: 'Delver',
+          manaCost: '{G}',
+          typeLine: 'Legendary Creature — Human Wizard',
+          oracleText: 'At the beginning of your upkeep, transform this creature.',
+          power: '1',
+          toughness: '1',
+        },
+        {
+          name: 'Aberration',
+          manaCost: backCost,
+          typeLine: 'Legendary Creature — Human Insect',
+          oracleText: 'Flying',
+          power: '5',
+          toughness: '2',
+        },
+      ],
+    });
+    const run = (c: SimCardInput) =>
+      simulateGoldfish({ commanders: [c], library: repeat(forest, 99), engine: [c.name] }, OPTIONS);
+    // Transforma (face de trás sem custo): bate 5 em vez de 1.
+    expect(run(delver(null)).peakDamage).toBeGreaterThan(run(delver('{3}{G}')).peakDamage);
+  });
+
+  it('Urza: artefatos que não dão mana viram fonte de {U} e o motor sai antes', () => {
+    const urza = (text: string): SimCardInput =>
+      creature('Urza', '{2}{U}', 1, {
+        typeLine: 'Legendary Creature — Human Artificer',
+        oracleText: text,
+      });
+    const bauble: SimCardInput = {
+      name: 'Bauble',
+      manaCost: '{0}',
+      cmc: 0,
+      typeLine: 'Artifact',
+      oracleText: '',
+    };
+    const big = creature('Big', '{8}{U}', 9);
+    const run = (u: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [u],
+          library: [...repeat(bauble, 30), ...repeat(big, 10), ...repeat(island, 59)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    expect(run(urza('Tap an untapped artifact you control: Add {U}.')).engineTurn!).toBeLessThan(
+      run(urza('')).engineTurn ?? Infinity,
+    );
+  });
+
+  it('redutor de custo em jogo (criaturas custam {2} a menos) adianta o motor', () => {
+    const reducer = (text: string): SimCardInput => ({
+      name: 'Reducer',
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Enchantment',
+      oracleText: text,
+    });
+    const big = creature('Big', '{7}{G}', 8);
+    const run = (r: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [r],
+          library: [...repeat(big, 10), ...repeat(forest, 89)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    expect(
+      run(reducer('Creature spells you cast cost {2} less to cast.')).engineTurn!,
+    ).toBeLessThan(
+      run(reducer('Instant and sorcery spells you cast cost {2} less to cast.')).engineTurn!,
+    );
+  });
+
+  it('compra ao conjurar: o comandante que compra a cada criatura acha o motor antes; outro tipo não compra', () => {
+    const whisperer = (text: string) =>
+      creature('Whisperer', '{2}{G}', 2, {
+        typeLine: 'Legendary Creature — Elf',
+        oracleText: text,
+      });
+    const bear = creature('Bear', '{0}', 1);
+    const engine = creature('Engine', '{2}{G}', 3);
+    const run = (w: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [w],
+          library: [...repeat(bear, 40), ...repeat(engine, 4), ...repeat(forest, 55)],
+          engine: [engine.name],
+        },
+        OPTIONS,
+      );
+    // Fração das partidas com o motor pronto até o turno 6 (mais fina que a mediana).
+    const by6 = (w: SimCardInput) => run(w).engineByTurn6;
+    expect(by6(whisperer('Whenever you cast a creature spell, draw a card.'))).toBeGreaterThan(
+      by6(whisperer('')) + 0.04,
+    );
+    // Só criaturas disparam: um motor de instantâneas, num deck sem elas, não compra.
+    expect(by6(whisperer('Whenever you cast an instant spell, draw a card.'))).toBe(
+      by6(whisperer('')),
+    );
+  });
+
+  it('compra quando criatura entra: só as de poder suficiente disparam', () => {
+    const packleader = (text: string) =>
+      creature('Packleader', '{2}{G}', 2, {
+        typeLine: 'Legendary Creature — Wolf',
+        oracleText: text,
+      });
+    const bear = creature('Bear', '{0}', 3);
+    const engine = creature('Engine', '{2}{G}', 3);
+    const by6 = (w: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [w],
+          library: [...repeat(bear, 40), ...repeat(engine, 4), ...repeat(forest, 55)],
+          engine: [engine.name],
+        },
+        OPTIONS,
+      ).engineByTurn6;
+    expect(
+      by6(
+        packleader(
+          'Whenever another creature you control with power 3 or greater enters, you may draw a card.',
+        ),
+      ),
+    ).toBeGreaterThan(by6(packleader('')) + 0.04);
+    // Poder 3 não chega a 4: não compra.
+    expect(
+      by6(
+        packleader(
+          'Whenever another creature you control with power 4 or greater enters, you may draw a card.',
+        ),
+      ),
+    ).toBe(by6(packleader('')));
+  });
+
+  it('arrancada: rituais e Spirit Guides na mão adiantam o comandante', () => {
+    const ritual: SimCardInput = {
+      name: 'Dark Ritual',
+      manaCost: '{B}',
+      cmc: 1,
+      typeLine: 'Instant',
+      oracleText: 'Add {B}{B}{B}.',
+    };
+    const guide: SimCardInput = {
+      name: 'Simian Spirit Guide',
+      manaCost: '{2}{R}',
+      cmc: 3,
+      typeLine: 'Creature — Ape Spirit',
+      oracleText: 'Exile this card from your hand: Add {R}.',
+      power: '2',
+      toughness: '2',
+    };
+    const swamp: SimCardInput = {
+      ...island,
+      name: 'Swamp',
+      oracleText: '({T}: Add {B}.)',
+      producedMana: ['B'],
+    };
+    const big = creature('Big Commander', '{5}{B}', 6);
+    const run = (fast: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [big],
+          library: [...fast, ...repeat(swamp, 99 - fast.length)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      ).engineTurn!;
+    const none = run([]);
+    expect(run(repeat(ritual, 15))).toBeLessThan(none);
+    expect(run(repeat(guide, 15))).toBeLessThan(none);
+  });
+
+  it('peça de combo usada no cemitério conta na mão (não precisa ser conjurada)', () => {
+    const ooze = creature('Ooze', '{2}{G}', 2);
+    // Caro demais para conjurar até o limite: só serve no cemitério.
+    const druid = creature('Druid', '{20}{G}', 0);
+    const run = (graveyardPieces: string[]) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(ooze, 12), ...repeat(druid, 12), ...repeat(forest, 75)],
+          engine: [],
+          engineSets: [['Ooze', 'Druid']],
+          graveyardPieces,
+        },
+        OPTIONS,
+      );
+    expect(run([]).engineTurn).toBeNull();
+    expect(run(['Druid']).engineTurn).not.toBeNull();
+  });
+
+  it('combate contra a mesa (opcional): bloqueadores param quem não tem evasão', () => {
+    const bear = creature('Bear', '{1}{G}', 3);
+    const bird = creature('Bird', '{1}{G}', 3, { keywords: ['Flying'] });
+    const run = (c: SimCardInput, blockers: boolean) =>
+      simulateGoldfish(
+        { commanders: [], library: [...repeat(c, 30), ...repeat(forest, 69)], engine: [] },
+        { ...OPTIONS, blockers },
+      ).damagePerTurn;
+    // Solo (o padrão): voar não muda nada.
+    expect(run(bird, false)).toBe(run(bear, false));
+    // Contra a mesa: os ursos são bloqueados; os pássaros passam.
+    expect(run(bear, true)).toBeLessThan(run(bear, false));
+    expect(run(bird, true)).toBe(run(bird, false));
+  });
+
+  it('contra a mesa, o ninja entra sem bloqueio (troca só por atacante que passou)', () => {
+    const bird = creature('Bird', '{U}', 1, { keywords: ['Flying'] });
+    const ninja = (text: string) =>
+      creature('Ninja', '{4}{U}{U}', 6, { typeLine: 'Creature — Human Ninja', oracleText: text });
+    const run = (n: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(bird, 20), ...repeat(n, 20), ...repeat(island, 59)],
+          engine: [],
+        },
+        { ...OPTIONS, blockers: true },
+      ).damagePerTurn;
+    // Sem a regra, o ninja trocado seria bloqueado e o ganho cairia para quase nada (~0,1).
+    expect(run(ninja('Ninjutsu {U}'))).toBeGreaterThan(run(ninja('')) + 1);
+  });
+
   it('Isshin dobra o dreno ao atacar; Kediss leva o dano do comandante aos outros oponentes', () => {
     const seeker = creature('Seeker', '{1}{G}', 1, {
       oracleText:

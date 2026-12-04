@@ -32,7 +32,11 @@ export interface CardFeatures {
   answers: ArcanaAnswer[];
   /** Instantânea, com Lampejo ou com "segundo dividido": responde na hora. */
   instantSpeed: boolean;
-  /** Custo de mana até 2. */
+  /**
+   * Custo de mana até 2, ou um custo alternativo sem mana: Force of Will ("rather than pay this
+   * spell's mana cost"), Fierce Guardianship e Deadly Rollick ("if you control a commander… without
+   * paying its mana cost"), Solitude (evocar exilando uma carta da mão).
+   */
   cheap: boolean;
   damage: ArcanaDamage[];
   /** Poder numérico (criaturas); `null` sem poder ou com "*". */
@@ -41,6 +45,13 @@ export interface CardFeatures {
   evasive: boolean;
   /** Dá evasão a outras criaturas (ex.: Rogue's Passage). */
   grantsEvasion: boolean;
+  /**
+   * Evasão para o combate contra a mesa: o time inteiro (Craterhoof, Surrak, Nylea), a criatura
+   * equipada ou encantada (Whispersilk Cloak) e as fichas criadas (Bitterblossom, Talrand).
+   */
+  teamEvasion: boolean;
+  attachEvasion: boolean;
+  evasiveTokens: boolean;
   /**
    * Vira os bloqueadores ou os impede de bloquear (Sleep, Staff of Domination, "can't block"): o
    * ataque do time passa, como evasão.
@@ -67,6 +78,27 @@ export interface CardFeatures {
    * '{T}: Add…'"), Jaheira ("tokens you control have…").
    */
   creatureMana: 'creatures' | 'tokens' | null;
+  /**
+   * Artefatos que não dão mana viram fonte (Urza, Lord High Artificer: "tap an untapped artifact
+   * you control: add {U}"). Cor da mana gerada.
+   */
+  artifactMana: string | null;
+  /**
+   * Redutor de custo em jogo ("creature spells you cast cost {1} less", Goblin Electromancer,
+   * Helm of Awakening): quanto desconta e de quais mágicas (`types`: palavras do tipo, com "non"
+   * para exclusão; vazio = todas; `minPower`: "with power 4 or greater").
+   */
+  costReduction: { amount: number; types: string[]; minPower: number } | null;
+  /**
+   * Compra ao conjurar (Beast Whisperer, Archmage Emeritus, Jhoira, Sram): cartas por mágica do
+   * tipo indicado (`types` como em `costReduction`); `firstOnly`: só a primeira do turno.
+   */
+  castDraw: { types: string[]; amount: number; firstOnly: boolean } | null;
+  /**
+   * Compra quando uma criatura sua entra (Guardian Project, Garruk's Packleader, Elemental Bond,
+   * The Great Henge): poder mínimo e se só as que não são ficha.
+   */
+  enterDraw: { minPower: number; nontoken: boolean } | null;
   /**
    * Moer o oponente: quantas cartas (`amount`; "metade do grimório" ≈ 40), se em cada oponente
    * (`each`) ou num só, e quando repete (`per`: a cada turno, por terreno que entra, por permanente
@@ -596,6 +628,43 @@ function millOf(text: string): CardFeatures['mill'] {
 }
 
 /** O que a carta faz para os seis eixos do Bracket Arcana. */
+/**
+ * Redutor de custo de outras mágicas (não o da própria carta, "this spell costs…"): só as suas
+ * ("spells you cast") ou as de todos ("spells cost"), nunca as dos oponentes.
+ */
+function costReductionOf(text: string): CardFeatures['costReduction'] {
+  const m =
+    /(?:^|[.\n] ?)([a-z, -]*?)\bspells (?:you cast )?(?:with (?:mana value|power) (\d+) or greater )?cost \{(\d+)\} less to cast/.exec(
+      text,
+    );
+  if (!m || /opponents?|this spell/.test(m[0])) return null;
+  const types = m[1]!
+    .replace(/\b(the first|each|and|or)\b/g, ' ')
+    .split(/[ ,]+/)
+    .filter(Boolean);
+  return {
+    amount: Number(m[3]),
+    types,
+    minPower: /with power/.test(m[0]) ? Number(m[2]) : 0,
+  };
+}
+
+/** Compra a cada mágica sua de um tipo ("whenever you cast a creature spell, draw a card"). */
+function castDrawOf(text: string): CardFeatures['castDraw'] {
+  const m =
+    /whenever you cast (?:or copy )?(an?|your first) ([a-z ,-]*?)\bspells?(?: each turn)?, (?:you may )?draw (a|two) cards?/.exec(
+      text,
+    );
+  if (!m) return null;
+  const types = m[2]!
+    .replace(/\b(and|or)\b/g, ' ')
+    .split(/[ ,]+/)
+    .filter(Boolean)
+    // Histórica: artefato, lendária ou saga.
+    .flatMap((t) => (t === 'historic' ? ['artifact', 'legendary', 'saga'] : [t]));
+  return { types, amount: m[3] === 'two' ? 2 : 1, firstOnly: m[1] === 'your first' };
+}
+
 export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   // Sem o texto de lembrete (entre parênteses): ele explica regras e engana os padrões (ex.: o
   // do "segundo dividido" fala em "players can't cast spells").
@@ -800,11 +869,27 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   return {
     answers,
     instantSpeed,
-    cheap: card.cmc <= 2,
+    cheap:
+      card.cmc <= 2 ||
+      /rather than pay this spell's mana cost/.test(text) ||
+      /if you control a commander, you may cast this spell without paying its mana cost/.test(
+        text,
+      ) ||
+      /\bevoke[^a-z]+exile an? [a-z]+ card from your hand/.test(text),
     damage,
     power,
     evasive,
     grantsEvasion,
+    teamEvasion:
+      /(other )?creatures you control (have|gain) [^.]*\b(flying|trample|menace)\b|(other )?creatures you control can't be blocked/.test(
+        text,
+      ),
+    attachEvasion:
+      /equipment|aura/.test(front) &&
+      /(equipped|enchanted) creature [^.]*(can't be blocked|\b(flying|trample|menace|shadow)\b)/.test(
+        text,
+      ),
+    evasiveTokens: /create [^.]*creature tokens? with [^.]*\b(flying|menace|trample)\b/.test(text),
     tapsBlockers:
       /\btap all (other )?(nonland permanents|creatures|permanents) (your opponents control|defending player controls|target player controls|target opponent controls|an opponent controls)/.test(
         text,
@@ -831,6 +916,21 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       : /\bcreatures you control have "?\{t\}: add/.test(text)
         ? 'creatures'
         : null,
+    artifactMana:
+      /\btap an untapped artifact you control: add \{([wubrgc])\}/.exec(text)?.[1]?.toUpperCase() ??
+      null,
+    costReduction: costReductionOf(text),
+    castDraw: castDrawOf(text),
+    enterDraw: (() => {
+      const m =
+        /whenever (?:another |a |one or more )?(nontoken )?creatures?(?: you control)?(?: with power (\d+) or greater)? enters?(?: the battlefield)?(?: under your control)?[^.]*?, (?:you may )?draw a card/.exec(
+          text,
+        );
+      // Só as suas: "you control" / "under your control" (as dos oponentes não contam).
+      return m && /you control|under your control/.test(m[0])
+        ? { minPower: m[2] ? Number(m[2]) : 0, nontoken: !!m[1] }
+        : null;
+    })(),
     mill: millOf(text),
     millBoost:
       /would mill one or more cards, they mill twice that many|mills? twice that many/.test(text)
@@ -1064,7 +1164,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     ritualMana:
       !front.includes('creature') && /\b(instant|sorcery)\b/.test(front)
         ? (text.match(/^add ((?:\{[wubrgc]\})+)/m)?.[1]?.match(/\{/g)?.length ?? 0)
-        : 0,
+        : // Mana tirada da mão (Elvish e Simian Spirit Guide): um ritual de custo 0.
+          (text.match(/exile [^.:]* from your hand: add ((?:\{[wubrgc]\})+)/)?.[1]?.match(/\{/g)
+            ?.length ?? 0),
     attachBonus: (() => {
       if (!/equipment|aura/.test(front)) return 0;
       // "+1/+1 para cada terreno" (Blackblade) ≈ 5; "para cada cor" (Conqueror's Flail) ≈ 3.

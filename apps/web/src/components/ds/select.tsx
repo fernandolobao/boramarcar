@@ -8,11 +8,11 @@ import {
   Label,
   ListBox,
   ListBoxItem,
-  Popover,
   Select as AriaSelect,
   SelectValue,
   Text,
 } from 'react-aria-components';
+import { Popover } from './popover';
 import { Icon } from '../icons';
 
 /** O React Aria não aceita chave vazia: o "Todos" (`''`) vira esta chave por dentro. */
