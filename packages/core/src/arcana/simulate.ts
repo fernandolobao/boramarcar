@@ -679,6 +679,23 @@ function playGame(
       battlefield
         .filter((p) => p.card.isCreature && !p.commander && p.sinceTurn < turn)
         .sort((a, b) => (a.card.f.power ?? 0) - (b.card.f.power ?? 0))[0] ?? null;
+    // Redutores em jogo (Goblin Electromancer, Goreclaw): descontam do genérico das mágicas
+    // que casam com o tipo.
+    const discounted = (card: Prepared): Cost => {
+      let off = 0;
+      for (const p of battlefield) {
+        const r = p.card.f.costReduction;
+        if (!r || (card.f.power ?? 0) < r.minPower) continue;
+        // "Instant and sorcery": basta um dos tipos; "noncreature": exclui; "colorless": sem cor.
+        const kinds = r.types.filter((t) => !t.startsWith('non') && t !== 'colorless');
+        const fits =
+          (kinds.length === 0 || kinds.some((t) => card.typeLine.includes(t))) &&
+          r.types.every((t) => !t.startsWith('non') || !card.typeLine.includes(t.slice(3))) &&
+          (!r.types.includes('colorless') || card.cost.pips.length === 0);
+        if (fits) off += r.amount;
+      }
+      return off ? { ...card.cost, generic: Math.max(0, card.cost.generic - off) } : card.cost;
+    };
     const cast = (card: Prepared, fromCommand: boolean): boolean => {
       // Custo adicional de sacrificar (Culling the Weak, Diabolic Intent): sem o que
       // sacrificar, não dá para conjurar. (Artefato: sem rastrear artefatos-ficha, libera.)
@@ -718,7 +735,7 @@ function playGame(
           return true;
         }
       }
-      const used = swapUsed ?? pay(card.cost, pool);
+      const used = swapUsed ?? pay(discounted(card), pool);
       if (!used) return false;
       if (swapUsed && swapOut) {
         battlefield.splice(battlefield.indexOf(swapOut), 1);

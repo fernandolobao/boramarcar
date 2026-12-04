@@ -1129,6 +1129,31 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expect(f('{T}: Add {C}{C}.', 'Artifact').artifactMana).toBeNull();
   });
 
+  it('redutores de custo (texto real): de quais mágicas e quanto; nunca os dos oponentes', () => {
+    const r = (oracleText: string, typeLine = 'Creature') =>
+      cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText }).costReduction;
+    expect(
+      r(
+        'Instant and sorcery spells you cast cost {1} less to cast.\n{T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.',
+      ),
+    ).toEqual({ amount: 1, types: ['instant', 'sorcery'], minPower: 0 });
+    expect(
+      r(
+        'Creature spells you cast with power 4 or greater cost {2} less to cast.\nWhenever Goreclaw, Terror of Qal Sisma attacks, each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn.',
+      ),
+    ).toEqual({ amount: 2, types: ['creature'], minPower: 4 });
+    expect(r('Spells cost {1} less to cast.', 'Artifact')).toEqual({
+      amount: 1,
+      types: [],
+      minPower: 0,
+    });
+    expect(r('Noncreature spells your opponents cast cost {1} more to cast.')).toBeNull();
+    expect(r('Spells your opponents cast that target Lady cost {2} more to cast.')).toBeNull();
+    expect(
+      r('This spell costs {1} less to cast for each creature you control.\nTrample'),
+    ).toBeNull();
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
