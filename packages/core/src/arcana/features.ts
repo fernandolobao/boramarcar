@@ -68,6 +68,11 @@ export interface CardFeatures {
    */
   creatureMana: 'creatures' | 'tokens' | null;
   /**
+   * Artefatos que não dão mana viram fonte (Urza, Lord High Artificer: "tap an untapped artifact
+   * you control: add {U}"). Cor da mana gerada.
+   */
+  artifactMana: string | null;
+  /**
    * Redutor de custo em jogo ("creature spells you cast cost {1} less", Goblin Electromancer,
    * Helm of Awakening): quanto desconta e de quais mágicas (`types`: palavras do tipo, com "non"
    * para exclusão; vazio = todas; `minPower`: "with power 4 or greater").
@@ -837,6 +842,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       : /\bcreatures you control have "?\{t\}: add/.test(text)
         ? 'creatures'
         : null,
+    artifactMana:
+      /\btap an untapped artifact you control: add \{([wubrgc])\}/.exec(text)?.[1]?.toUpperCase() ??
+      null,
     costReduction: costReductionOf(text),
     mill: millOf(text),
     millBoost:
