@@ -1146,9 +1146,15 @@ function playGame(
     const revealTribe = revealSource?.card.f.revealDrain ?? null;
     // Voltron: equipamentos e auras (em jogo desde antes) vão para o comandante, se ataca; senão
     // para a maior criatura.
+    // Bruenor: cada equipamento ligado dá mais poder.
+    const equipBoost = battlefield.reduce((n, p) => n + p.card.f.equipBoost, 0);
     const attach = battlefield
       .filter((p) => p.card.f.attachBonus && p.sinceTurn < turn)
-      .reduce((n, p) => n + p.card.f.attachBonus, 0);
+      .reduce(
+        (n, p) =>
+          n + p.card.f.attachBonus + (p.card.typeLine.includes('equipment') ? equipBoost : 0),
+        0,
+      );
     const canAttack = (p: Permanent) =>
       p.card.isCreature && (p.sinceTurn < turn || p.card.haste || anyHaste);
     const equippedDoubleStrike = battlefield.some((p) => p.card.f.equippedDoubleStrike);
@@ -1254,6 +1260,11 @@ function playGame(
         if (drain && p.sinceTurn <= turn)
           turnDamage += drain.amount * (drain.perAttacker ? attackers : 1) * twice(p) * attackTimes;
       }
+    // Perda de vida recorrente no início da manutenção ou na etapa final (Mogis).
+    turnDamage += battlefield.reduce(
+      (n, p) => n + (p.sinceTurn < turn ? p.card.f.upkeepDrain * twice(p) : 0),
+      0,
+    );
     // Dano a cada instantânea/feitiço conjurado (Guttersnipe).
     const spellDrain = battlefield.reduce((n, p) => n + p.card.f.spellDrain * twice(p), 0);
     turnDamage += events.spells * spellDrain;

@@ -180,6 +180,13 @@ export interface CardFeatures {
   /** Perda de vida dos oponentes a cada ataque (por atacante, quando o gatilho é por criatura). */
   attackDrain: { amount: number; perAttacker: boolean } | null;
   /**
+   * Perda de vida recorrente, a cada turno, no início da manutenção ou na etapa final (Mogis,
+   * Sulfuric Vortex): quanto a mesa perde por turno, já com "cada oponente" × 3.
+   */
+  upkeepDrain: number;
+  /** Cada equipamento ligado dá mais poder (Bruenor Battlehammer: +2/+0 por equipamento). */
+  equipBoost: number;
+  /**
    * Yuriko: a cada criatura desse tipo (`ninja`) que causa dano de combate, revela o topo e cada
    * oponente perde o custo da carta revelada.
    */
@@ -319,6 +326,8 @@ function anthemSizeOf(text: string, tagged: boolean): number {
     /(?:other )?(?:[a-z]+ )?(?:creatures|[a-z]+s)(?: you control)? get \+(\d+)\/\+\d+(?! until)/,
   );
   if (m) return Number(m[1]);
+  // Arwen: marcadores iguais à resistência dela (2) em cada criatura que entra.
+  if (/each other creature you control enters with [^.]*\+1\/\+1 counters?/.test(text)) return 2;
   return tagged ? 1 : 0;
 }
 
@@ -592,7 +601,7 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
 /** Moer o oponente (ver `CardFeatures.mill`). "O jogador alvo" conta como um oponente. */
 function millOf(text: string): CardFeatures['mill'] {
   const m = text.match(
-    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) (?:mills?|exiles the top) (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|\d+)(?: cards?)?/,
+    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) (?:mills?|exiles the top) (half their library|half of their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|\d+)(?: cards?)?/,
   );
   if (!m) return null;
   const words: Record<string, number> = {
@@ -616,7 +625,8 @@ function millOf(text: string): CardFeatures['mill'] {
     twenty: 20,
     x: 3,
   };
-  const amount = m[2] === 'half their library' ? 40 : (words[m[2]!] ?? Number(m[2]));
+  // Metade do grimório ≈ 40 cartas (Traumatize; Ulamog, the Defiler: "exiles the top half").
+  const amount = /^half/.test(m[2]!) ? 40 : (words[m[2]!] ?? Number(m[2]));
   const each = /each|any number/.test(m[1]!);
   const before = text.slice(0, m.index).split(/\n/).pop() ?? '';
   const per = /landfall|whenever a land/.test(before)
@@ -778,7 +788,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
 
   const evasive =
     isCreature &&
-    (EVASIVE_KEYWORDS.some((k) => has(keywords, k)) || /this creature can't be blocked/.test(text));
+    (EVASIVE_KEYWORDS.some((k) => has(keywords, k)) ||
+      /this creature can't be blocked/.test(text) ||
+      // Só pelas pequenas (Questing Beast: "can't be blocked by creatures with power 2 or less").
+      /can't be blocked by creatures with power \d or less/.test(text));
   const grantsEvasion =
     (!isCreature &&
       /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
@@ -868,13 +881,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
 
   // Consistência: tutor que busca uma carta (não terreno básico).
   const searches =
-    /search your (library|library and\/or graveyard|graveyard and\/or library) for (an? |up to (one|two|three|four|five|x) |x |two |three |any number of )/;
+    /search your (library|library and\/or graveyard|graveyard and\/or library) for (an? |up to (one|two|three|four|five|x) |x |two |three |any number of )|target player searches their library for a card/;
   const tutor =
     (role('tutor') || tag('tutor-creature') || searches.test(text)) &&
     // Buscar terreno básico ou de tipo básico (Cultivate, fetchland "Forest or Island card") é
     // ramp/correção; terreno específico ("a land card": Expedition Map) é tutor.
     !/search your library for[^.]*\b(basic|forest|island|swamp|mountain|plains)\b/.test(text) &&
-    /search your (library|graveyard)/.test(text);
+    /search your (library|graveyard)|target player searches their library for a card/.test(text);
 
   return {
     answers,
@@ -919,6 +932,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     })(),
     etbDouble:
       /(artifact or creature|creature|permanent) entering( the battlefield)? causes a triggered ability[^.]*triggers? an additional time/.test(
+        text,
+      ) ||
+      /(legendary permanent|artifact)[^.]*entering[^.]*causes a triggered ability[^.]*triggers? an additional time/.test(
         text,
       ),
     creatureMana: /\btokens you control have "?\{t\}: add/.test(text)
@@ -1000,7 +1016,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       ) ||
       // Tribo escolhida (Morophon) e "+X/+X" fixo, sem "até o fim do turno" (Jodah).
       /creatures you control of the chosen type get \+\d/.test(text) ||
-      /(creatures|[a-z]+s) you control get \+x\/\+x(?![^.]*until end of turn)/.test(text),
+      /(creatures|[a-z]+s) you control get \+x\/\+x(?![^.]*until end of turn)/.test(text) ||
+      // As outras criaturas entram com marcadores (Arwen, Weaver of Hope): como um bônus fixo.
+      /each other creature you control enters with [^.]*\+1\/\+1 counters?/.test(text),
     amplifier:
       /(deals|it deals) (double|triple|that much damage plus)/.test(text) ||
       /\bdamage[^.]*is doubled\b/.test(text),
@@ -1011,7 +1029,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /\+1\/\+1 counters? on (each|all)\b/.test(text) ||
       /on each (other )?(creature|of those creatures|[a-z]+ you control)/.test(text)
         ? 'each'
-        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|it|this creature|that creature|equipped|enchanted|~)/.test(
+        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|another target|it|this creature|that creature|equipped|enchanted|~)/.test(
               selfText,
             ) &&
             // Repete: gatilho, {T} ou "vire N fichas/criaturas" (Baylen).
@@ -1117,13 +1135,18 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
               }) ?? null,
           }
         : null,
-    copies: /token that'?s a copy of/.test(text)
-      ? {
-          repeat: /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*token that'?s a copy/.test(
-            text,
-          ),
-        }
-      : null,
+    // Fichas-cópia (também no plural: Rionya) e clones que entram como cópia (Sakashima, Chameleon).
+    copies:
+      /tokens? that(?:'?s| are) (?:a )?cop(?:y|ies) of|enter as a copy of (?:another |any |a )?creature/.test(
+        text,
+      )
+        ? {
+            repeat:
+              /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*tokens? that(?:'?s| are) (?:a )?cop/.test(
+                text,
+              ),
+          }
+        : null,
     etb: etbOf(text),
     anthemSize: anthemSizeOf(text, tag('anthem')),
     attackDrain: attackDrainOf(text),
@@ -1133,6 +1156,19 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent/.test(
         text,
       ),
+    upkeepDrain: (() => {
+      const m = text.match(
+        /at the beginning of (?:your|each opponent's|each player's|each) (?:upkeep|end step)[^.]*?(?:each opponent loses (\d+) life|deals (\d+) damage to (?:that player|each opponent))/,
+      );
+      // Condicional ("if there are thirty or more counters…", Lux Artillery) não conta, nem a
+      // habilidade entre aspas de uma ficha criada (Kuja: a ficha drena, não o gatilho).
+      return m && !/,? if /.test(m[0]) && !m[0].includes('"') ? 3 * Number(m[1] ?? m[2]) : 0;
+    })(),
+    equipBoost: Number(
+      text.match(
+        /creatures? you control gets? \+(\d+)\/\+0 for each equipment attached to it/,
+      )?.[1] ?? 0,
+    ),
     revealDrain:
       text.match(
         /whenever an? ([a-z]+)(?: or [a-z]+)? you control deals combat damage to a player[^\n]*each opponent loses life equal to (that card's|its) mana value/,
@@ -1264,6 +1300,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       // Jogar do topo do grimório (Bolas's Citadel, Mystic Forge) ou exilar o topo para jogar
       // (Ragavan, Light Up the Stage).
       /(play|cast) [^.]*from the top of your library/.test(text) ||
+      // Jogar cartas do oponente (Gonti, Tinybones, Plargg and Nassari): cartas a mais.
+      /exile one of them face down[^.]*\. you may cast that card/.test(text) ||
+      /you may cast target [^.]*card from that player's graveyard/.test(text) ||
+      /you may cast (up to two spells|[^.]*spells?) from among the other cards exiled/.test(text) ||
       // Dar cascata às suas mágicas (Zhulodok): uma mágica a mais de graça.
       /spells you cast [^.]*have "?cascade/.test(text) ||
       /exile the top (card|two cards|\w+ cards) of [^.]*library[^.]*\. [^.]*you may (play|cast)/.test(
@@ -1332,7 +1372,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       // Terrenos a mais (Explore, Azusa), da mão para o campo (Spelunking) ou de volta do
       // cemitério (Splendid Reclamation).
       /play (an|two|three) additional lands?/.test(text) ||
-      /put (a|up to (one|two)|any number of) land cards? from your hand onto the battlefield/.test(
+      /put (a|up to (one|two)|any number of) (land|permanent) cards? (with [^.]*)?from your hand onto the battlefield/.test(
         text,
       ) ||
       /return (all|up to (one|two|three|x)|target)? ?land cards? from your graveyard (to|onto) the battlefield/.test(
