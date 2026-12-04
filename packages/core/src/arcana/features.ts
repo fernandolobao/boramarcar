@@ -759,7 +759,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
 
   const evasive =
     isCreature &&
-    (EVASIVE_KEYWORDS.some((k) => has(keywords, k)) || /this creature can't be blocked/.test(text));
+    (EVASIVE_KEYWORDS.some((k) => has(keywords, k)) ||
+      /this creature can't be blocked/.test(text) ||
+      // Só pelas pequenas (Questing Beast: "can't be blocked by creatures with power 2 or less").
+      /can't be blocked by creatures with power \d or less/.test(text));
   const grantsEvasion =
     (!isCreature &&
       /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
@@ -837,13 +840,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
 
   // Consistência: tutor que busca uma carta (não terreno básico).
   const searches =
-    /search your (library|library and\/or graveyard|graveyard and\/or library) for (an? |up to (one|two|three|four|five|x) |x |two |three |any number of )/;
+    /search your (library|library and\/or graveyard|graveyard and\/or library) for (an? |up to (one|two|three|four|five|x) |x |two |three |any number of )|target player searches their library for a card/;
   const tutor =
     (role('tutor') || tag('tutor-creature') || searches.test(text)) &&
     // Buscar terreno básico ou de tipo básico (Cultivate, fetchland "Forest or Island card") é
     // ramp/correção; terreno específico ("a land card": Expedition Map) é tutor.
     !/search your library for[^.]*\b(basic|forest|island|swamp|mountain|plains)\b/.test(text) &&
-    /search your (library|graveyard)/.test(text);
+    /search your (library|graveyard)|target player searches their library for a card/.test(text);
 
   return {
     answers,
@@ -888,6 +891,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     })(),
     etbDouble:
       /(artifact or creature|creature|permanent) entering( the battlefield)? causes a triggered ability[^.]*triggers? an additional time/.test(
+        text,
+      ) ||
+      /(legendary permanent|artifact)[^.]*entering[^.]*causes a triggered ability[^.]*triggers? an additional time/.test(
         text,
       ),
     creatureMana: /\btokens you control have "?\{t\}: add/.test(text)
@@ -1075,11 +1081,12 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
               }) ?? null,
           }
         : null,
-    copies: /token that'?s a copy of/.test(text)
+    copies: /tokens? that(?:'?s| are) (?:a )?cop(?:y|ies) of/.test(text)
       ? {
-          repeat: /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*token that'?s a copy/.test(
-            text,
-          ),
+          repeat:
+            /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*tokens? that(?:'?s| are) (?:a )?cop/.test(
+              text,
+            ),
         }
       : null,
     etb: etbOf(text),
@@ -1215,6 +1222,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       // Jogar do topo do grimório (Bolas's Citadel, Mystic Forge) ou exilar o topo para jogar
       // (Ragavan, Light Up the Stage).
       /(play|cast) [^.]*from the top of your library/.test(text) ||
+      // Jogar cartas do oponente (Gonti, Tinybones, Plargg and Nassari): cartas a mais.
+      /exile one of them face down[^.]*\. you may cast that card/.test(text) ||
+      /you may cast target [^.]*card from that player's graveyard/.test(text) ||
+      /you may cast (up to two spells|[^.]*spells?) from among the other cards exiled/.test(text) ||
       /exile the top (card|two cards|\w+ cards) of [^.]*library[^.]*\. [^.]*you may (play|cast)/.test(
         text,
       ) ||
@@ -1281,7 +1292,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       // Terrenos a mais (Explore, Azusa), da mão para o campo (Spelunking) ou de volta do
       // cemitério (Splendid Reclamation).
       /play (an|two|three) additional lands?/.test(text) ||
-      /put (a|up to (one|two)|any number of) land cards? from your hand onto the battlefield/.test(
+      /put (a|up to (one|two)|any number of) (land|permanent) cards? (with [^.]*)?from your hand onto the battlefield/.test(
         text,
       ) ||
       /return (all|up to (one|two|three|x)|target)? ?land cards? from your graveyard (to|onto) the battlefield/.test(
