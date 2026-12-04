@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode, RefObject } from 'react';
-import { Popover } from 'react-aria-components';
+import { Popover } from './popover';
 
 /**
  * Bloco flutuante de ajuda (dicas, definições), preso ao botão que o abre: fica por cima do
