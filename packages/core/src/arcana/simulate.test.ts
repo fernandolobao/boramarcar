@@ -1300,3 +1300,46 @@ describe('mesa de duelo (Duel Commander, 20 de vida)', () => {
     expect(sim(deck, 'duel').engineTurn).not.toBeNull();
   });
 });
+
+describe('terceira leva na simulação', () => {
+  it('dano recorrente na manutenção soma a cada turno', () => {
+    const vortex: SimCardInput = {
+      name: 'Vortex',
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Enchantment',
+      oracleText:
+        "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.",
+    };
+    const plain: SimCardInput = { ...vortex, name: 'Plain', oracleText: '' };
+    const dpt = (c: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [], library: [...repeat(c, 10), ...repeat(forest, 89)], engine: [] },
+        OPTIONS,
+      ).damagePerTurn;
+    expect(dpt(vortex)).toBeGreaterThan(dpt(plain));
+  });
+
+  it('Bruenor: cada equipamento ligado dá +2 de poder', () => {
+    const gear: SimCardInput = {
+      name: 'Gear',
+      manaCost: '{1}',
+      cmc: 1,
+      typeLine: 'Artifact — Equipment',
+      oracleText: 'Equipped creature gets +1/+0.\nEquip {1}',
+    };
+    const bruenor = (text: string) =>
+      creature('Bruenor', '{2}{G}', 3, {
+        typeLine: 'Legendary Creature — Dwarf',
+        oracleText: text,
+      });
+    const peak = (c: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...repeat(gear, 10), ...repeat(forest, 89)], engine: [] },
+        OPTIONS,
+      ).peakDamage;
+    expect(
+      peak(bruenor('Each creature you control gets +2/+0 for each Equipment attached to it.')),
+    ).toBeGreaterThan(peak(bruenor('')));
+  });
+});

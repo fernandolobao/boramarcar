@@ -180,6 +180,13 @@ export interface CardFeatures {
   /** Perda de vida dos oponentes a cada ataque (por atacante, quando o gatilho é por criatura). */
   attackDrain: { amount: number; perAttacker: boolean } | null;
   /**
+   * Perda de vida recorrente, a cada turno, no início da manutenção ou na etapa final (Mogis,
+   * Sulfuric Vortex): quanto a mesa perde por turno, já com "cada oponente" × 3.
+   */
+  upkeepDrain: number;
+  /** Cada equipamento ligado dá mais poder (Bruenor Battlehammer: +2/+0 por equipamento). */
+  equipBoost: number;
+  /**
    * Yuriko: a cada criatura desse tipo (`ninja`) que causa dano de combate, revela o topo e cada
    * oponente perde o custo da carta revelada.
    */
@@ -319,6 +326,8 @@ function anthemSizeOf(text: string, tagged: boolean): number {
     /(?:other )?(?:[a-z]+ )?(?:creatures|[a-z]+s)(?: you control)? get \+(\d+)\/\+\d+(?! until)/,
   );
   if (m) return Number(m[1]);
+  // Arwen: marcadores iguais à resistência dela (2) em cada criatura que entra.
+  if (/each other creature you control enters with [^.]*\+1\/\+1 counters?/.test(text)) return 2;
   return tagged ? 1 : 0;
 }
 
@@ -998,7 +1007,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       ) ||
       // Tribo escolhida (Morophon) e "+X/+X" fixo, sem "até o fim do turno" (Jodah).
       /creatures you control of the chosen type get \+\d/.test(text) ||
-      /(creatures|[a-z]+s) you control get \+x\/\+x(?![^.]*until end of turn)/.test(text),
+      /(creatures|[a-z]+s) you control get \+x\/\+x(?![^.]*until end of turn)/.test(text) ||
+      // As outras criaturas entram com marcadores (Arwen, Weaver of Hope): como um bônus fixo.
+      /each other creature you control enters with [^.]*\+1\/\+1 counters?/.test(text),
     amplifier:
       /(deals|it deals) (double|triple|that much damage plus)/.test(text) ||
       /\bdamage[^.]*is doubled\b/.test(text),
@@ -1009,7 +1020,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /\+1\/\+1 counters? on (each|all)\b/.test(text) ||
       /on each (other )?(creature|of those creatures|[a-z]+ you control)/.test(text)
         ? 'each'
-        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|it|this creature|that creature|equipped|enchanted|~)/.test(
+        : /(put|with) (a|one|two|three|an additional|\d+|x) \+1\/\+1 counters? on (target|another target|it|this creature|that creature|equipped|enchanted|~)/.test(
               selfText,
             ) &&
             // Repete: gatilho, {T} ou "vire N fichas/criaturas" (Baylen).
@@ -1112,7 +1123,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
               }) ?? null,
           }
         : null,
-    copies: /token that'?s a copy of/.test(text)
+    // Fichas-cópia e clones que entram como cópia de uma criatura (Sakashima, Chameleon).
+    copies: /token that'?s a copy of|enter as a copy of (?:another |any |a )?creature/.test(text)
       ? {
           repeat: /(\b(whenever|at the beginning of)\b|\{t\}[^:]*:)[^.]*token that'?s a copy/.test(
             text,
@@ -1128,6 +1140,19 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent/.test(
         text,
       ),
+    upkeepDrain: (() => {
+      const m = text.match(
+        /at the beginning of (?:your|each opponent's|each player's|each) (?:upkeep|end step)[^.]*?(?:each opponent loses (\d+) life|deals (\d+) damage to (?:that player|each opponent))/,
+      );
+      // Condicional ("if there are thirty or more counters…", Lux Artillery) não conta, nem a
+      // habilidade entre aspas de uma ficha criada (Kuja: a ficha drena, não o gatilho).
+      return m && !/,? if /.test(m[0]) && !m[0].includes('"') ? 3 * Number(m[1] ?? m[2]) : 0;
+    })(),
+    equipBoost: Number(
+      text.match(
+        /creatures? you control gets? \+(\d+)\/\+0 for each equipment attached to it/,
+      )?.[1] ?? 0,
+    ),
     revealDrain:
       text.match(
         /whenever an? ([a-z]+)(?: or [a-z]+)? you control deals combat damage to a player[^\n]*each opponent loses life equal to (that card's|its) mana value/,

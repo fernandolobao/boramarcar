@@ -1416,3 +1416,61 @@ describe('lendárias populares em branco, segunda leva (texto real)', () => {
     ).toContain('pillowfort');
   });
 });
+
+describe('lendárias populares em branco, terceira leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '2', toughness: '2' });
+  it('clones que entram como cópia (Sakashima, Chameleon)', () => {
+    expect(
+      f(
+        "You may have Sakashima enter as a copy of another creature you control, except it has Sakashima's other abilities.",
+      ).copies,
+    ).toEqual({ repeat: false });
+    expect(
+      f(
+        'You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.',
+      ).copies,
+    ).toEqual({ repeat: false });
+  });
+  it('Arwen: as outras criaturas entram com marcadores (bônus de 2)', () => {
+    expect(
+      f(
+        "Each other creature you control enters with a number of additional +1/+1 counters on it equal to Arwen's toughness.",
+      ),
+    ).toMatchObject({ anthem: true, anthemSize: 2 });
+  });
+  it('Bruenor: +2/+0 por equipamento ligado', () => {
+    expect(
+      f('Each creature you control gets +2/+0 for each Equipment attached to it.').equipBoost,
+    ).toBe(2);
+  });
+  it('Halana and Alena: marcadores em outra criatura a cada combate', () => {
+    expect(
+      f(
+        "At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is Halana and Alena's power.",
+      ).counters,
+    ).toBe('one');
+  });
+  it('dano recorrente na manutenção ou na etapa final; condicional e habilidade de ficha não contam', () => {
+    expect(
+      f(
+        "At the beginning of each opponent's upkeep, Mogis deals 2 damage to that player unless they sacrifice a creature of their choice.",
+        'Legendary Enchantment Creature — God',
+      ).upkeepDrain,
+    ).toBe(6);
+    expect(
+      f('At the beginning of your end step, each opponent loses 1 life.', 'Artifact').upkeepDrain,
+    ).toBe(3);
+    expect(
+      f(
+        'At the beginning of your end step, if there are thirty or more counters among artifacts and creatures you control, this artifact deals 10 damage to each opponent.',
+        'Artifact',
+      ).upkeepDrain,
+    ).toBe(0);
+    expect(
+      f(
+        'At the beginning of your end step, create a tapped 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."',
+      ).upkeepDrain,
+    ).toBe(0);
+  });
+});
