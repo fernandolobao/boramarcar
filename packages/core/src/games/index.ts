@@ -112,10 +112,10 @@ export const isGameFormat = (value: unknown): value is GameFormat =>
   typeof value === 'string' && (GAME_FORMATS as readonly string[]).includes(value);
 
 /**
- * Partidas de Draft aceitam deck em rascunho: o deck é montado na hora, com as cartas abertas
- * no draft, e não precisa ir para a coleção. Nos outros tipos, só deck publicado.
+ * Partidas de Draft e de Selado aceitam deck em rascunho: o deck é montado na hora, com as cartas
+ * abertas, e não precisa ir para a coleção. Nos outros tipos, só deck publicado.
  */
-export const acceptsDraftDecks = (format: string) => format === 'draft';
+export const acceptsDraftDecks = (format: string) => format === 'draft' || format === 'sealed';
 
 /** Formato conhecido ou `other` (dados antigos/desconhecidos não quebram a tela). */
 export const formatRules = (format: string): FormatRules =>
