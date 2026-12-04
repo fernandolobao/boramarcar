@@ -114,6 +114,14 @@ interface TableRules {
   commanderBonus: number;
   /** Provocar só faz sentido com outros oponentes. */
   goad: boolean;
+  /** Oponentes na mesa: cada um põe um bloqueador por turno a partir do 3º, até dois. */
+  opponents: number;
+  /**
+   * Fator dos valores de dano que a nota de Força usa. Duelo: 1 (os valores já vêm na escala × 3
+   * por dentro); calibrado em 04/12/2026 para a Força média dos 20 decks de referência no duelo
+   * (6,2) ficar perto da da mesa de 4 (5,9). Com × 2 (120/60), o duelo saturava em 9 e 10.
+   */
+  powerScale: number;
   /**
    * Vitória antes do motor conta o motor como pronto naquele turno. No duelo (20 de vida) isso é
    * comum e, sem a regra, o motor "nunca" ficaria pronto; na mesa de 4, fica como está (mudaria a
@@ -130,6 +138,8 @@ const TABLES: Record<ArcanaTable, TableRules> = {
     millSingle: 1,
     commanderBonus: 120 / (3 * 21) - 1,
     goad: true,
+    opponents: 3,
+    powerScale: 1,
     engineOnWin: false,
   },
   duel: {
@@ -140,11 +150,13 @@ const TABLES: Record<ArcanaTable, TableRules> = {
     millSingle: 3,
     commanderBonus: 0,
     goad: false,
+    opponents: 1,
+    powerScale: 1,
     engineOnWin: true,
   },
 };
-/** Bloqueadores da mesa no combate: dois por oponente, no máximo (ver o combate). */
-const TABLE_BLOCKERS = 6;
+/** Bloqueadores por oponente no combate, no máximo (ver o combate). */
+const BLOCKERS_PER_OPPONENT = 2;
 const COLORS = ['W', 'U', 'B', 'R', 'G'];
 
 /** Gerador pseudoaleatório com semente (mulberry32). */
@@ -581,7 +593,9 @@ function playGame(
   /** Criaturas viradas para mana neste turno (não atacam). */
   /** Bloqueadores da mesa no turno (só com `blockers`; ver o combate). */
   const blockersAt = (turn: number) =>
-    tableBlocks && turn >= 3 ? Math.min(3 * (turn - 2), TABLE_BLOCKERS) : 0;
+    tableBlocks && turn >= 3
+      ? Math.min(table.opponents * (turn - 2), BLOCKERS_PER_OPPONENT * table.opponents)
+      : 0;
   const tappedForMana = new Set<Permanent>();
   /** Compras por gatilho (ao conjurar, ao entrar) já feitas por cada motor neste turno. */
   const castDraws = new Map<Permanent, number>();
@@ -1400,9 +1414,9 @@ export function simulateGoldfish(
     blockers = false,
   } = options;
   const rules = TABLES[table];
-  // Mostrado: dano real (no duelo, no único oponente). Para a nota: na escala da mesa de 4.
+  // Mostrado: dano real (no duelo, no único oponente). Para a nota: o fator da mesa (`powerScale`).
   const shown = 1 / rules.single;
-  const toScore = TABLES.multiplayer.life / rules.life;
+  const toScore = rules.powerScale;
   const identity = [...(deck.colorIdentity ?? [])];
   const cache = new Map<string, Prepared>();
   const prep = (c: SimCardInput) => {

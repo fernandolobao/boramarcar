@@ -81,7 +81,11 @@ export const ARCANA_CUTS: Record<ArcanaAxis, readonly number[]> = {
   // 7–9 subiram em 03/12/2026: com os 30 decks médios mais jogados (bracket 3), a maioria caía
   // em 8–9, junto do cEDH.
   speed: [0.06, 0.12, 0.18, 0.24, 0.3, 0.42, 0.5, 0.57, 0.68],
-  power: [0.2, 0.3, 0.4, 0.5, 0.6, 0.68, 0.75, 0.82, 0.9],
+  // Recalibrados em 04/12/2026, com os bloqueadores ligados: o dano de combate caiu em quase todo
+  // deck e o topo ficou vazio. Cortes pela mesma distribuição das 50 listas de antes (20 de
+  // referência + 30 mais jogadas), suavizados. A Velocidade ficou como estava: com o bloqueio, os
+  // casuais caíram ~1 ponto e o cEDH não, que é a separação que se queria.
+  power: [0.16, 0.24, 0.32, 0.44, 0.53, 0.63, 0.7, 0.76, 0.84],
   interaction: [0.12, 0.2, 0.28, 0.36, 0.46, 0.56, 0.66, 0.76, 0.86],
   protection: [0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.82],
   resilience: [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
@@ -232,7 +236,8 @@ export function scoreArcana(
         games: options.games ?? 2000,
         seed: options.seed ?? 1,
         table: options.table,
-        blockers: options.blockers,
+        // A mesa bloqueia (opção A de docs/arcana/proposta-interacao.md), ligado desde 04/12/2026.
+        blockers: options.blockers ?? true,
       },
     );
   let engine = detectEngine(input, all);

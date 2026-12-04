@@ -192,8 +192,9 @@ describe('Bracket Arcana no duelo', () => {
       library: [...Array(30).fill(bear), ...Array(69).fill(forest)],
       colorIdentity: ['G'],
     };
-    const four = scoreArcana(input, { games: 300 });
-    const duel = scoreArcana(input, { games: 300, table: 'duel' });
+    // Só a escala de turnos: sem bloqueio (ursos sem evasão não vencem a mesa de 4 bloqueando).
+    const four = scoreArcana(input, { games: 300, blockers: false });
+    const duel = scoreArcana(input, { games: 300, table: 'duel', blockers: false });
     expect(duel.simulation.goldTurn!).toBeLessThan(four.simulation.goldTurn!);
     const gold = (r: typeof four) =>
       r.axes.find((a) => a.axis === 'speed')!.indicators.find((i) => i.key === 'goldTurn')!.score;
