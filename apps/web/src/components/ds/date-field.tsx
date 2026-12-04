@@ -17,9 +17,9 @@ import {
   Heading,
   I18nProvider,
   Label,
-  Popover,
   Text,
 } from 'react-aria-components';
+import { Popover } from './popover';
 import { Icon } from '../icons';
 
 const toCalendar = (value: string | null | undefined) => (value ? parseDate(value) : null);
