@@ -1417,6 +1417,123 @@ describe('lendárias populares em branco, segunda leva (texto real)', () => {
   });
 });
 
+describe('lendárias populares em branco, terceira leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '2', toughness: '2' });
+  it('clones que entram como cópia (Sakashima, Chameleon)', () => {
+    expect(
+      f(
+        "You may have Sakashima enter as a copy of another creature you control, except it has Sakashima's other abilities.",
+      ).copies,
+    ).toEqual({ repeat: false });
+    expect(
+      f(
+        'You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.',
+      ).copies,
+    ).toEqual({ repeat: false });
+  });
+  it('Arwen: as outras criaturas entram com marcadores (bônus de 2)', () => {
+    expect(
+      f(
+        "Each other creature you control enters with a number of additional +1/+1 counters on it equal to Arwen's toughness.",
+      ),
+    ).toMatchObject({ anthem: true, anthemSize: 2 });
+  });
+  it('Bruenor: +2/+0 por equipamento ligado', () => {
+    expect(
+      f('Each creature you control gets +2/+0 for each Equipment attached to it.').equipBoost,
+    ).toBe(2);
+  });
+  it('Halana and Alena: marcadores em outra criatura a cada combate', () => {
+    expect(
+      f(
+        "At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is Halana and Alena's power.",
+      ).counters,
+    ).toBe('one');
+  });
+  it('dano recorrente na manutenção ou na etapa final; condicional e habilidade de ficha não contam', () => {
+    expect(
+      f(
+        "At the beginning of each opponent's upkeep, Mogis deals 2 damage to that player unless they sacrifice a creature of their choice.",
+        'Legendary Enchantment Creature — God',
+      ).upkeepDrain,
+    ).toBe(6);
+    expect(
+      f('At the beginning of your end step, each opponent loses 1 life.', 'Artifact').upkeepDrain,
+    ).toBe(3);
+    expect(
+      f(
+        'At the beginning of your end step, if there are thirty or more counters among artifacts and creatures you control, this artifact deals 10 damage to each opponent.',
+        'Artifact',
+      ).upkeepDrain,
+    ).toBe(0);
+    expect(
+      f(
+        'At the beginning of your end step, create a tapped 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."',
+      ).upkeepDrain,
+    ).toBe(0);
+  });
+});
+
+describe('lendárias populares em branco, quarta leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '3', toughness: '3' });
+  it('Kona e Kodama põem permanentes da mão em jogo (ramp)', () => {
+    expect(
+      f(
+        'Survival — At the beginning of your second main phase, if Kona is tapped, you may put a permanent card from your hand onto the battlefield.',
+      ).ramp,
+    ).toBe(true);
+    expect(
+      f(
+        "Whenever another permanent you control enters, if it wasn't put onto the battlefield with this ability, you may put a permanent card with equal or lesser mana value from your hand onto the battlefield.",
+      ).ramp,
+    ).toBe(true);
+  });
+  it('Gonti, Tinybones e Plargg and Nassari jogam cartas do oponente (compra)', () => {
+    expect(
+      f(
+        "When Gonti enters, look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order. You may cast that card for as long as it remains exiled.",
+      ).draw,
+    ).toBe(true);
+    expect(
+      f(
+        "Whenever Tinybones deals combat damage to a player, you may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that spell.",
+      ).draw,
+    ).toBe(true);
+    expect(
+      f(
+        'At the beginning of your upkeep, each player exiles cards from the top of their library until they exile a nonland card. An opponent chooses a nonland card exiled this way. You may cast up to two spells from among the other cards exiled this way without paying their mana costs.',
+      ).draw,
+    ).toBe(true);
+  });
+  it('Varragoth busca uma carta (tutor); Questing Beast tem evasão parcial', () => {
+    expect(
+      f(
+        'Boast — {1}{B}: Target player searches their library for a card, then shuffles and puts that card on top.',
+      ).tutor,
+    ).toBe(true);
+    expect(
+      f(
+        "Questing Beast can't be blocked by creatures with power 2 or less.",
+        'Legendary Creature — Beast',
+      ).evasive,
+    ).toBe(true);
+  });
+  it('Gandalf dobra gatilhos de lendárias e artefatos entrando; Rionya cria cópias a cada combate', () => {
+    expect(
+      f(
+        'If a legendary permanent or an artifact entering or leaving the battlefield causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+      ).etbDouble,
+    ).toBe(true);
+    expect(
+      f(
+        "At the beginning of combat on your turn, create X tokens that are copies of another target creature you control, where X is one plus the number of instant and sorcery spells you've cast this turn.",
+      ).copies,
+    ).toEqual({ repeat: true });
+  });
+});
+
 describe('Ulamog, the Defiler (texto real)', () => {
   it('exilar metade do grimório do oponente ao conjurar conta como moer ~40, uma vez', () => {
     const f = cardFeatures({

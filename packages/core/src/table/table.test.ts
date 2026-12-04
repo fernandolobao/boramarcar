@@ -37,6 +37,7 @@ describe('modo mesa', () => {
   it('vida inicial e formatos', () => {
     expect(startingLifeFor('commander')).toBe(40);
     expect(startingLifeFor('modern')).toBe(20);
+    expect(startingLifeFor('duel_commander')).toBe(20);
     expect(tableSupportsFormat('commander')).toBe(true);
     expect(tableSupportsFormat('two_headed_giant')).toBe(false);
     const t = createTable({ format: 'commander', players, now: new Date('2026-11-07T22:00:00Z') });

@@ -382,7 +382,8 @@ function ArcanaFeedback({
  * cada nota (indicadores e cartas) e o motor do deck, com "ajustar" para o dono. Carrega quando a
  * aba é aberta (pode consultar o Scryfall Tagger na primeira vez).
  */
-export function ArcanaBracket({ deckId }: { deckId: string }) {
+/** `duel`: Duel Commander (1 contra 1, sem bracket oficial); o padrão é o Commander. */
+export function ArcanaBracket({ deckId, duel = false }: { deckId: string; duel?: boolean }) {
   const t = useTranslations('decks.arcana');
   const format = useFormatter();
   const [view, setView] = useState<ArcanaView | null>(null);
@@ -449,7 +450,7 @@ export function ArcanaBracket({ deckId }: { deckId: string }) {
 
   return (
     <div className="space-y-6">
-      <p className="muted text-sm">{t('intro')}</p>
+      <p className="muted text-sm">{t(duel ? 'introDuel' : 'intro')}</p>
 
       <div className="grid items-center gap-6 md:grid-cols-2">
         <Hexagon

@@ -1245,3 +1245,101 @@ describe('Delney na simulação', () => {
     expect(dpt(delney(text), big)).toBeCloseTo(dpt(delney(''), big), 5);
   });
 });
+
+describe('mesa de duelo (Duel Commander, 20 de vida)', () => {
+  const sim = (deck: Parameters<typeof simulateGoldfish>[0], table: 'multiplayer' | 'duel') =>
+    simulateGoldfish(deck, { games: 300, seed: 7, table });
+  const bears = (power: number, extra: Partial<SimCardInput> = {}) => ({
+    commanders: [],
+    library: [...repeat(creature('Bear', '{1}{G}', power, extra), 30), ...repeat(forest, 69)],
+    engine: [],
+  });
+
+  it('dano de combate: vence muito antes (20 de vida, não 120) e o dano mostrado não é inflado', () => {
+    const four = sim(bears(3), 'multiplayer');
+    const duel = sim(bears(3), 'duel');
+    expect(duel.goldTurn!).toBeLessThan(four.goldTurn!);
+    // O duelo conta o combate três vezes por dentro (escala), mas mostra o dano real.
+    expect(duel.peakDamage).toBeLessThanOrEqual(four.peakDamage);
+  });
+
+  it('dano em "cada oponente" vale três vezes o de um alvo na mesa de 4; no duelo, o mesmo', () => {
+    const spell = (text: string): SimCardInput => ({
+      name: text,
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Sorcery',
+      oracleText: text,
+    });
+    const deck = (s: SimCardInput) => ({
+      commanders: [],
+      library: [...repeat(s, 30), ...repeat(forest, 69)],
+      engine: [],
+    });
+    const each = spell('This spell deals 3 damage to each opponent.');
+    const single = spell('This spell deals 3 damage to target opponent.');
+    const ratio = (table: 'multiplayer' | 'duel') =>
+      sim(deck(each), table).damagePerTurn / sim(deck(single), table).damagePerTurn;
+    expect(ratio('multiplayer')).toBeCloseTo(3, 1);
+    expect(ratio('duel')).toBeCloseTo(1, 1);
+  });
+
+  it('veneno mata com 10 marcadores no duelo: infect vence antes do que o dano comum', () => {
+    const infect = sim(bears(2, { keywords: ['Infect'], oracleText: 'Infect' }), 'duel').goldTurn!;
+    const plain = sim(bears(2), 'duel').goldTurn!;
+    expect(infect).toBeLessThan(plain);
+  });
+
+  it('vencer antes do motor conta o motor como pronto (só no duelo)', () => {
+    const big = creature('Engine', '{9}{G}{G}', 11);
+    const deck = {
+      commanders: [],
+      library: [big, ...repeat(creature('Bear', '{G}', 3), 40), ...repeat(forest, 58)],
+      engine: [big.name],
+    };
+    expect(sim(deck, 'duel').engineTurn).not.toBeNull();
+  });
+});
+
+describe('terceira leva na simulação', () => {
+  it('dano recorrente na manutenção soma a cada turno', () => {
+    const vortex: SimCardInput = {
+      name: 'Vortex',
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Enchantment',
+      oracleText:
+        "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.",
+    };
+    const plain: SimCardInput = { ...vortex, name: 'Plain', oracleText: '' };
+    const dpt = (c: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [], library: [...repeat(c, 10), ...repeat(forest, 89)], engine: [] },
+        OPTIONS,
+      ).damagePerTurn;
+    expect(dpt(vortex)).toBeGreaterThan(dpt(plain));
+  });
+
+  it('Bruenor: cada equipamento ligado dá +2 de poder', () => {
+    const gear: SimCardInput = {
+      name: 'Gear',
+      manaCost: '{1}',
+      cmc: 1,
+      typeLine: 'Artifact — Equipment',
+      oracleText: 'Equipped creature gets +1/+0.\nEquip {1}',
+    };
+    const bruenor = (text: string) =>
+      creature('Bruenor', '{2}{G}', 3, {
+        typeLine: 'Legendary Creature — Dwarf',
+        oracleText: text,
+      });
+    const peak = (c: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...repeat(gear, 10), ...repeat(forest, 89)], engine: [] },
+        OPTIONS,
+      ).peakDamage;
+    expect(
+      peak(bruenor('Each creature you control gets +2/+0 for each Equipment attached to it.')),
+    ).toBeGreaterThan(peak(bruenor('')));
+  });
+});

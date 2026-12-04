@@ -20,6 +20,11 @@ export interface DeckFormatProfile {
   /** Brackets oficiais só existem em Commander. */
   brackets: boolean;
   /**
+   * Bracket Arcana: a mesa da simulação (de 4 no Commander; duelo, com 20 de vida, no Duel
+   * Commander). `null` = formato sem Bracket Arcana.
+   */
+  arcana: 'multiplayer' | 'duel' | null;
+  /**
    * Nota dos formatos sem comandante (60 e 40 cartas): meta de interação (remoção + wipes) e,
    * no limitado, a faixa de criaturas. `null` nos formatos com comandante e no livre.
    */
@@ -41,6 +46,7 @@ const constructed = (format: GameFormat, scryfallFormat: string | null): DeckFor
   averageCmc: { ideal: 2.5, max: 3.5 },
   scryfallFormat,
   brackets: false,
+  arcana: null,
   interaction: 8,
   creatures: null,
 });
@@ -57,6 +63,7 @@ const limited = (format: GameFormat): DeckFormatProfile => ({
   averageCmc: { ideal: 3.0, max: 4.0 },
   scryfallFormat: null,
   brackets: false,
+  arcana: null,
   interaction: 4,
   creatures: { min: 15, max: 17 },
 });
@@ -74,6 +81,25 @@ export const DECK_FORMAT_PROFILES: Record<GameFormat, DeckFormatProfile> = {
     averageCmc: { ideal: 3.0, max: 4.5 },
     scryfallFormat: 'commander',
     brackets: true,
+    arcana: 'multiplayer',
+    interaction: null,
+    creatures: null,
+  },
+  // Duel Commander (e o DC500): as regras de montagem do Commander, em partidas 1 contra 1 com 20
+  // de vida e a banlist do Duel Commander (legalidade `duel` no Scryfall).
+  duel_commander: {
+    format: 'duel_commander',
+    kind: 'commander',
+    deckSize: { min: 100, max: 100 },
+    maxCopies: 1,
+    sideboardMax: null,
+    commanders: { min: 1, max: 2 },
+    lands: { min: 35, max: 38 },
+    roleTargets: COMMANDER_ROLE_TARGETS,
+    averageCmc: { ideal: 2.8, max: 4 },
+    scryfallFormat: 'duel',
+    brackets: false,
+    arcana: 'duel',
     interaction: null,
     creatures: null,
   },
@@ -90,6 +116,7 @@ export const DECK_FORMAT_PROFILES: Record<GameFormat, DeckFormatProfile> = {
     averageCmc: { ideal: 3.0, max: 4.5 },
     scryfallFormat: 'brawl',
     brackets: false,
+    arcana: null,
     interaction: null,
     creatures: null,
   },
@@ -106,6 +133,7 @@ export const DECK_FORMAT_PROFILES: Record<GameFormat, DeckFormatProfile> = {
     averageCmc: { ideal: 2.8, max: 4 },
     scryfallFormat: 'oathbreaker',
     brackets: false,
+    arcana: null,
     interaction: null,
     creatures: null,
   },
@@ -130,10 +158,14 @@ export const DECK_FORMAT_PROFILES: Record<GameFormat, DeckFormatProfile> = {
     averageCmc: null,
     scryfallFormat: null,
     brackets: false,
+    arcana: null,
     interaction: null,
     creatures: null,
   },
 };
+
+/** DC500: Duel Commander com o deck (sem o comandante) até R$ 500. */
+export const DC500_CAP_BRL = 500;
 
 /** Perfil do formato (desconhecido → `other`). */
 export const deckFormatProfile = (format: string): DeckFormatProfile =>

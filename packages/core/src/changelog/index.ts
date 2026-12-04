@@ -93,6 +93,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    pt: 'Ao trocar a edição de só algumas cópias de uma carta, o aviso das cópias que ficam não aperta mais o campo de busca.',
+    en: 'When changing the printing of only some copies of a card, the note about the remaining copies no longer squeezes the search field.',
+  },
+  {
+    date: '2026-12-03',
     pt: 'Ao trocar a edição de uma carta foil, a lista de edições mostra o preço da versão foil.',
     en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
   },
@@ -425,6 +430,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-25',
     pt: 'Novo bloco "Commander para iniciantes" em "Aprender a jogar": comandante, identidade de cor, a mesa com várias pessoas, Rule 0 e brackets, com uma conquista para quem concluir.',
     en: 'New "Commander for beginners" part in "Learn to play": the commander, color identity, the multiplayer table, Rule 0 and brackets, with an achievement for completing it.',
+  },
+  {
+    date: '2026-12-03',
+    pt: 'Novo tipo de jogo: Duel Commander (1×1), também para o DC500. A análise usa as regras e a lista de banidas dele, e a página do deck mostra se ele cabe no teto de R$ 500.',
+    en: 'New game type: Duel Commander (1v1), also for DC500. The analysis uses its rules and banned list, and the deck page shows whether it fits the R$ 500 cap.',
   },
   {
     date: '2026-11-20',

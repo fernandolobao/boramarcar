@@ -5,6 +5,8 @@ import { DEFAULT_POINTS, validateGameResult, type GamePlayerResult } from '../ra
 /** Tipos de jogo suportados. Guardados como texto no banco, então dá para adicionar novos. */
 export const GAME_FORMATS = [
   'commander',
+  // Commander 1 contra 1 (20 de vida, banlist própria); o DC500 brasileiro é ele com teto de R$ 500.
+  'duel_commander',
   'brawl',
   'oathbreaker',
   'two_headed_giant',
@@ -54,6 +56,14 @@ export const FORMAT_RULES: Record<GameFormat, FormatRules> = {
     usesCommander: true,
     limited: false,
     defaultTableSize: 4,
+  },
+  duel_commander: {
+    structure: 'duel',
+    minPlayers: 2,
+    maxPlayers: 2,
+    usesCommander: true,
+    limited: false,
+    defaultTableSize: 2,
   },
   brawl: {
     structure: 'free_for_all',
