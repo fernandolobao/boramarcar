@@ -83,6 +83,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    pt: 'Ao publicar um rascunho, a lista "Edição da coleção" abre e dá para escolher a edição; antes ela abria escondida atrás da janela.',
+    en: 'When publishing a draft, the "Collection printing" list opens and lets you choose the printing; before, it opened hidden behind the window.',
+  },
+  {
+    date: '2026-12-03',
     pt: 'Ao trocar a edição de uma carta foil, a lista de edições mostra o preço da versão foil.',
     en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
   },

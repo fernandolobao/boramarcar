@@ -1106,7 +1106,9 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     ritualMana:
       !front.includes('creature') && /\b(instant|sorcery)\b/.test(front)
         ? (text.match(/^add ((?:\{[wubrgc]\})+)/m)?.[1]?.match(/\{/g)?.length ?? 0)
-        : 0,
+        : // Mana tirada da mão (Elvish e Simian Spirit Guide): um ritual de custo 0.
+          (text.match(/exile [^.:]* from your hand: add ((?:\{[wubrgc]\})+)/)?.[1]?.match(/\{/g)
+            ?.length ?? 0),
     attachBonus: (() => {
       if (!/equipment|aura/.test(front)) return 0;
       // "+1/+1 para cada terreno" (Blackblade) ≈ 5; "para cada cor" (Conqueror's Flail) ≈ 3.

@@ -215,6 +215,7 @@ export function scoreArcana(
         engineMode: engine.mode,
         // Motor de combo: qualquer combo decisivo completo vale (e vence).
         engineSets: engine.combos.map((c) => c.cards),
+        graveyardPieces: engine.combos.flatMap((c) => c.graveyard ?? []),
         colorIdentity: input.colorIdentity,
       },
       { games: options.games ?? 2000, seed: options.seed ?? 1 },

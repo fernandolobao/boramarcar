@@ -1202,6 +1202,20 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toBeNull();
   });
 
+  it('Spirit Guide (texto real) é um ritual de 1; a criatura que dá mana virando não', () => {
+    const r = (oracleText: string) =>
+      cardFeatures({
+        name: 'X',
+        cmc: 3,
+        typeLine: 'Creature — Elf Spirit',
+        oracleText,
+        power: '2',
+        toughness: '2',
+      }).ritualMana;
+    expect(r('Exile this card from your hand: Add {G}.')).toBe(1);
+    expect(r('{T}: Add {G}.')).toBe(0);
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });

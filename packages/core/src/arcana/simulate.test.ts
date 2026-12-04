@@ -1085,6 +1085,63 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     ).toBe(by6(packleader('')));
   });
 
+  it('arrancada: rituais e Spirit Guides na mão adiantam o comandante', () => {
+    const ritual: SimCardInput = {
+      name: 'Dark Ritual',
+      manaCost: '{B}',
+      cmc: 1,
+      typeLine: 'Instant',
+      oracleText: 'Add {B}{B}{B}.',
+    };
+    const guide: SimCardInput = {
+      name: 'Simian Spirit Guide',
+      manaCost: '{2}{R}',
+      cmc: 3,
+      typeLine: 'Creature — Ape Spirit',
+      oracleText: 'Exile this card from your hand: Add {R}.',
+      power: '2',
+      toughness: '2',
+    };
+    const swamp: SimCardInput = {
+      ...island,
+      name: 'Swamp',
+      oracleText: '({T}: Add {B}.)',
+      producedMana: ['B'],
+    };
+    const big = creature('Big Commander', '{5}{B}', 6);
+    const run = (fast: SimCardInput[]) =>
+      simulateGoldfish(
+        {
+          commanders: [big],
+          library: [...fast, ...repeat(swamp, 99 - fast.length)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      ).engineTurn!;
+    const none = run([]);
+    expect(run(repeat(ritual, 15))).toBeLessThan(none);
+    expect(run(repeat(guide, 15))).toBeLessThan(none);
+  });
+
+  it('peça de combo usada no cemitério conta na mão (não precisa ser conjurada)', () => {
+    const ooze = creature('Ooze', '{2}{G}', 2);
+    // Caro demais para conjurar até o limite: só serve no cemitério.
+    const druid = creature('Druid', '{20}{G}', 0);
+    const run = (graveyardPieces: string[]) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(ooze, 12), ...repeat(druid, 12), ...repeat(forest, 75)],
+          engine: [],
+          engineSets: [['Ooze', 'Druid']],
+          graveyardPieces,
+        },
+        OPTIONS,
+      );
+    expect(run([]).engineTurn).toBeNull();
+    expect(run(['Druid']).engineTurn).not.toBeNull();
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

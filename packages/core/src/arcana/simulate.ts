@@ -48,6 +48,11 @@ export interface GoldfishDeck {
    * qualquer um completo, e cada um vence quando completo. Vale no lugar de `engine`/`winCombo`.
    */
   engineSets?: readonly (readonly string[])[];
+  /**
+   * Peças usadas no cemitério (Necrotic Ooze com Devoted Druid): contam como prontas desde que
+   * estejam na mão ou já tenham sido usadas (os decks que as usam têm descarte e Entomb).
+   */
+  graveyardPieces?: readonly string[];
   /** Cores do deck (terrenos sem `producedMana`, como fetchlands, geram estas). */
   colorIdentity?: readonly string[];
 }
@@ -209,8 +214,11 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
   const text = rulesText(card.oracleText);
   const type = card.typeLine.toLowerCase().split('//')[0]!;
   const isLand = type.includes('land');
-  const isCreature = type.includes('creature');
-  const isPermanent = !type.includes('instant') && !type.includes('sorcery');
+  // Mana tirada da mão (Spirit Guide): vira um ritual de custo 0, nunca a criatura (quase
+  // ninguém conjura um 2/2 por 3).
+  const pitch = f.ritualMana > 0 && /from your hand: add/.test(text);
+  const isCreature = type.includes('creature') && !pitch;
+  const isPermanent = !type.includes('instant') && !type.includes('sorcery') && !pitch;
 
   let source: Prepared['source'] = null;
   const produced = (card.producedMana ?? []).filter((c) => c);
@@ -261,7 +269,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     typeLine: card.typeLine.toLowerCase(),
     cmc: card.cmc,
     f,
-    cost: parseManaCost(card.manaCost),
+    cost: pitch ? { generic: 0, pips: [] } : parseManaCost(card.manaCost),
     noUntap: /doesn't untap during your untap step/.test(text),
     swapCost: f.swapCost ? parseManaCost(f.swapCost.cost) : null,
     isLand,
@@ -442,6 +450,7 @@ function playGame(
   combos: { pieces: string[]; mana: number }[],
   random: () => number,
   maxTurns: number,
+  graveyard: ReadonlySet<string> = new Set(),
 ): GameOutcome {
   const shuffle = (cards: Prepared[]) => {
     const deck = [...cards];
@@ -477,7 +486,9 @@ function playGame(
   const onAdventure: Prepared[] = [];
   const played = new Set<string>(); // instantâneas e feitiços conjurados
   const inPlay = (name: string) =>
-    played.has(name) || battlefield.some((p) => p.card.name === name);
+    played.has(name) ||
+    battlefield.some((p) => p.card.name === name) ||
+    (graveyard.has(name) && hand.some((c) => c.name === name));
   /** Quantas vezes o Anel tentou (O Senhor dos Anéis). */
   let ringTempts = 0;
   /** Mortes de criaturas até aqui (Black Market). */
@@ -890,6 +901,24 @@ function playGame(
     // Peças de qualquer conjunto do motor (as de outros combos também adiantam), e o comandante.
     const engineOrCommander = (c: Prepared) =>
       (engine.has(c.name) && !inPlay(c.name)) || command.includes(c);
+    // Arrancada: se os rituais e Spirit Guides da mão cobrem o que falta para uma peça do motor
+    // (ou o comandante), gasta-os agora (os de mais mana líquida primeiro). Sem isso, a mana
+    // deles nunca vira motor (o turbo parecia lento).
+    const rituals = hand.filter((c) => !c.isPermanent && c.f.ritualMana > costSize(c.cost));
+    if (rituals.length) {
+      const extra = rituals.reduce((n, c) => n + c.f.ritualMana - costSize(c.cost), 0);
+      const target = [...command, ...hand.filter((c) => engine.has(c.name) && !inPlay(c.name))]
+        .filter((c) => !rituals.includes(c) && !pay(c.cost, pool))
+        .filter((c) => costSize(c.cost) <= pool.length + extra)
+        .sort((a, b) => costSize(a.cost) - costSize(b.cost))[0];
+      if (target)
+        for (const r of rituals.sort(
+          (a, b) => b.f.ritualMana - costSize(b.cost) - (a.f.ritualMana - costSize(a.cost)),
+        )) {
+          if (pay(target.cost, pool)) break;
+          cast(r, false);
+        }
+    }
     castGroup(engineOrCommander, -1);
     // Tutores: buscam a peça do motor que falta e tentam conjurá-la.
     castGroup((c) => c.f.tutor && missingEngine().some((n) => deck.some((d) => d.name === n)), 1);
@@ -1243,7 +1272,18 @@ export function simulateGoldfish(
 
   const outcomes: GameOutcome[] = [];
   for (let g = 0; g < games; g++)
-    outcomes.push(playGame(commanders, library, engine, sets, combos, random, maxTurns));
+    outcomes.push(
+      playGame(
+        commanders,
+        library,
+        engine,
+        sets,
+        combos,
+        random,
+        maxTurns,
+        new Set(deck.graveyardPieces ?? []),
+      ),
+    );
 
   const never = maxTurns + 1;
   const engineMedian = median(outcomes.map((o) => o.engineTurn ?? never));
