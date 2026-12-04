@@ -1121,6 +1121,33 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toBe('tokens');
   });
 
+  it('custo alternativo sem mana conta como barata (texto real)', () => {
+    const cheap = (cmc: number, typeLine: string, oracleText: string) =>
+      cardFeatures({ name: 'X', cmc, typeLine, oracleText }).cheap;
+    expect(
+      cheap(
+        5,
+        'Instant',
+        "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
+      ),
+    ).toBe(true);
+    expect(
+      cheap(
+        3,
+        'Instant',
+        'If you control a commander, you may cast this spell without paying its mana cost.\nCounter target noncreature spell.',
+      ),
+    ).toBe(true);
+    expect(
+      cheap(
+        5,
+        'Creature — Elemental Incarnation',
+        "Flash\nLifelink\nWhen Solitude enters, exile up to one other target creature. That creature's controller gains life equal to its power.\nEvoke—Exile a white card from your hand.",
+      ),
+    ).toBe(true);
+    expect(cheap(3, 'Instant', 'Counter target spell.')).toBe(false);
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
