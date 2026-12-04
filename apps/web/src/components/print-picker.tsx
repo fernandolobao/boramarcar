@@ -232,7 +232,13 @@ export function PrintPicker({
                   </button>
                 </div>
 
-                <div className="grid gap-3 border-b border-ink-200 p-4 sm:grid-cols-[1fr_auto] dark:border-ink-800">
+                {/* Duas colunas iguais com o seletor de cópias: o aviso do resto quebra linha na
+                    metade dele, em vez de alargar a coluna e espremer a busca. */}
+                <div
+                  className={`grid gap-3 border-b border-ink-200 p-4 dark:border-ink-800 ${
+                    !onSelect && line.quantity > 1 ? 'sm:grid-cols-2' : ''
+                  }`}
+                >
                   <div>
                     <label className="label" htmlFor={`${id}-filter`}>
                       {t('printFilter')}

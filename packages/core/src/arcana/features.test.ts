@@ -1216,6 +1216,86 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expect(r('{T}: Add {G}.')).toBe(0);
   });
 
+  it('evasão para o combate contra a mesa (texto real): time, equipada e fichas', () => {
+    const f = (oracleText: string, typeLine: string) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText });
+    expect(
+      f('Other creatures you control have trample.', 'Legendary Creature — Human').teamEvasion,
+    ).toBe(true);
+    expect(
+      f("Equipped creature can't be blocked and has shroud.\nEquip {2}", 'Artifact — Equipment')
+        .attachEvasion,
+    ).toBe(true);
+    expect(
+      f(
+        'At the beginning of your upkeep, create a 1/1 black Faerie Rogue creature token with flying. You lose 1 life.',
+        'Tribal Enchantment — Faerie',
+      ).evasiveTokens,
+    ).toBe(true);
+    expect(f('Create two 1/1 white Soldier creature tokens.', 'Sorcery').evasiveTokens).toBe(false);
+  });
+
+  it('custo alternativo sem mana conta como barata (texto real)', () => {
+    const cheap = (cmc: number, typeLine: string, oracleText: string) =>
+      cardFeatures({ name: 'X', cmc, typeLine, oracleText }).cheap;
+    expect(
+      cheap(
+        5,
+        'Instant',
+        "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell.",
+      ),
+    ).toBe(true);
+    expect(
+      cheap(
+        3,
+        'Instant',
+        'If you control a commander, you may cast this spell without paying its mana cost.\nCounter target noncreature spell.',
+      ),
+    ).toBe(true);
+    expect(
+      cheap(
+        5,
+        'Creature — Elemental Incarnation',
+        "Flash\nLifelink\nWhen Solitude enters, exile up to one other target creature. That creature's controller gains life equal to its power.\nEvoke—Exile a white card from your hand.",
+      ),
+    ).toBe(true);
+    expect(cheap(3, 'Instant', 'Counter target spell.')).toBe(false);
+  });
+
+  it('lendárias populares que o modelo não lia (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText, power: '2', toughness: '2' });
+    expect(
+      f(
+        'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+      ).attackDouble,
+    ).toBe(true);
+    expect(
+      f(
+        'Whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent.\nPartner',
+      ).commanderSplash,
+    ).toBe(true);
+    expect(
+      f(
+        'If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.\nChoose a Background',
+      ).counterBoost,
+    ).toBe(true);
+    expect(
+      f(
+        'Landfall — Whenever a land you control enters, you may have target player lose 3 life. If you do, put three +1/+1 counters on Ob Nixilis, the Fallen.',
+      ).landfall,
+    ).toEqual({ damageEach: 3, grow: 3, draw: false, mana: 0 });
+    expect(
+      f("Creatures you control with power or toughness 1 or less can't be blocked.").grantsEvasion,
+    ).toBe(true);
+    expect(
+      f(
+        "Indestructible\n{1}{U}: Target creature you control can't be blocked this turn.",
+        'Legendary Enchantment Creature — God',
+      ).grantsEvasion,
+    ).toBe(true);
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
@@ -1291,5 +1371,48 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
         'Enchantment',
       ),
     ).toMatchObject({ deathMana: true, triggerDouble: null });
+  });
+});
+
+describe('lendárias populares em branco, segunda leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '2', toughness: '2' });
+  it('Emry conjura artefatos do cemitério (recursão)', () => {
+    expect(
+      f(
+        'Affinity for artifacts\nWhen Emry enters, mill four cards.\n{T}: Choose target artifact card in your graveyard. You may cast that card this turn.',
+      ).recursion,
+    ).toBe(true);
+  });
+  it('Ulamog exila 20 cartas do grimório a cada ataque (moer)', () => {
+    expect(
+      f(
+        'Indestructible\nWhenever Ulamog attacks, defending player exiles the top twenty cards of their library.',
+      ).mill,
+    ).toEqual({ amount: 20, each: false, per: 'turn' });
+  });
+  it('Jin-Gitaxias copia a mágica (lista com vírgula antes do "or")', () => {
+    expect(
+      f(
+        'Whenever you cast an artifact, instant, or sorcery spell, copy that spell. You may choose new targets for the copy. This ability triggers only once each turn.',
+      ).spellCopy,
+    ).toBe(true);
+  });
+  it('Delney dobra os gatilhos das criaturas de poder até 2', () => {
+    expect(
+      f(
+        'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.',
+      ).triggerDouble,
+    ).toBe('small');
+  });
+  it('Thalia e Urabrask: criaturas dos oponentes entram viradas (defesa)', () => {
+    expect(
+      f('First strike\nCreatures and nonbasic lands your opponents control enter tapped.')
+        .lifeDefense,
+    ).toContain('pillowfort');
+    expect(
+      f('Creatures you control have haste.\nCreatures your opponents control enter tapped.')
+        .lifeDefense,
+    ).toContain('pillowfort');
   });
 });

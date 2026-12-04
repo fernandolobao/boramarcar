@@ -1142,6 +1142,73 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(['Druid']).engineTurn).not.toBeNull();
   });
 
+  it('combate contra a mesa (opcional): bloqueadores param quem não tem evasão', () => {
+    const bear = creature('Bear', '{1}{G}', 3);
+    const bird = creature('Bird', '{1}{G}', 3, { keywords: ['Flying'] });
+    const run = (c: SimCardInput, blockers: boolean) =>
+      simulateGoldfish(
+        { commanders: [], library: [...repeat(c, 30), ...repeat(forest, 69)], engine: [] },
+        { ...OPTIONS, blockers },
+      ).damagePerTurn;
+    // Solo (o padrão): voar não muda nada.
+    expect(run(bird, false)).toBe(run(bear, false));
+    // Contra a mesa: os ursos são bloqueados; os pássaros passam.
+    expect(run(bear, true)).toBeLessThan(run(bear, false));
+    expect(run(bird, true)).toBe(run(bird, false));
+  });
+
+  it('contra a mesa, o ninja entra sem bloqueio (troca só por atacante que passou)', () => {
+    const bird = creature('Bird', '{U}', 1, { keywords: ['Flying'] });
+    const ninja = (text: string) =>
+      creature('Ninja', '{4}{U}{U}', 6, { typeLine: 'Creature — Human Ninja', oracleText: text });
+    const run = (n: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(bird, 20), ...repeat(n, 20), ...repeat(island, 59)],
+          engine: [],
+        },
+        { ...OPTIONS, blockers: true },
+      ).damagePerTurn;
+    // Sem a regra, o ninja trocado seria bloqueado e o ganho cairia para quase nada (~0,1).
+    expect(run(ninja('Ninjutsu {U}'))).toBeGreaterThan(run(ninja('')) + 1);
+  });
+
+  it('Isshin dobra o dreno ao atacar; Kediss leva o dano do comandante aos outros oponentes', () => {
+    const seeker = creature('Seeker', '{1}{G}', 1, {
+      oracleText:
+        'Whenever a creature you control attacks, each opponent loses 1 life and you gain 1 life.',
+    });
+    const isshin = (text: string) =>
+      creature('Isshin', '{3}{G}', 3, {
+        typeLine: 'Legendary Creature — Human Samurai',
+        oracleText: text,
+      });
+    const dpt = (c: SimCardInput, lib: SimCardInput[]) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...lib, ...repeat(forest, 99 - lib.length)], engine: [] },
+        OPTIONS,
+      ).damagePerTurn;
+    const isshinText =
+      'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.';
+    expect(dpt(isshin(isshinText), repeat(seeker, 20))).toBeGreaterThan(
+      dpt(isshin(''), repeat(seeker, 20)),
+    );
+    const kediss = (text: string) =>
+      creature('Kediss', '{1}{G}', 3, {
+        typeLine: 'Legendary Creature — Elemental Lizard',
+        oracleText: text,
+      });
+    expect(
+      dpt(
+        kediss(
+          'Whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent.',
+        ),
+        [],
+      ),
+    ).toBeGreaterThan(dpt(kediss(''), []) * 2);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
@@ -1154,6 +1221,28 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(r.engineTurn).toBeNull();
     expect(r.goldTurn).toBeNull();
     expect(r.peakDamage).toBe(0);
+  });
+});
+
+describe('Delney na simulação', () => {
+  it('dobra o dreno ao atacar das criaturas pequenas, não das grandes', () => {
+    const drain = 'Whenever this creature attacks, each opponent loses 1 life.';
+    const small = creature('Small', '{1}{G}', 1, { oracleText: drain });
+    const big = creature('Big', '{1}{G}', 4, { oracleText: drain });
+    const delney = (text: string) =>
+      creature('Delney', '{1}{G}', 2, {
+        typeLine: 'Legendary Creature — Human Scout',
+        oracleText: text,
+      });
+    const text =
+      'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.';
+    const dpt = (c: SimCardInput, lib: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...repeat(lib, 20), ...repeat(forest, 79)], engine: [] },
+        { games: 300, seed: 7 },
+      ).damagePerTurn;
+    expect(dpt(delney(text), small)).toBeGreaterThan(dpt(delney(''), small));
+    expect(dpt(delney(text), big)).toBeCloseTo(dpt(delney(''), big), 5);
   });
 });
 

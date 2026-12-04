@@ -117,6 +117,7 @@ export default async function DeckPage({ params, searchParams }: Props) {
       name: l.name,
       board: l.board,
       fromScryfallId: l.scryfallId,
+      fromFoil: l.foil,
       fromLabel: printLabel(l.card),
       options: matchOf.get(l.name.toLowerCase())!.options.map((o) => ({
         scryfallId: o.scryfallId,
