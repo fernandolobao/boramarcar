@@ -336,16 +336,27 @@ export function scoreArcana(
     ['enchantment', 4],
     ['stack', 8],
   ] as const;
+  const answerWeight = (c: Analyzed) => 0.4 + (c.f.instantSpeed ? 0.3 : 0) + (c.f.cheap ? 0.3 : 0);
+  /** A contramágica responde a ameaça quando ela é conjurada: meia resposta (04/12/2026). */
+  const counterCovers = (c: Analyzed, threat: string) =>
+    (c.f.counterScope === 'any' && ['creature', 'artifact', 'enchantment'].includes(threat)) ||
+    (c.f.counterScope === 'noncreature' && ['artifact', 'enchantment'].includes(threat)) ||
+    (c.f.counterScope === 'creature' && threat === 'creature');
   const coverage = THREATS.map(([threat, cap]) => {
     // Terrenos que respondem (Otawara, Boseiju…) também contam.
     const answers = all.filter((c) => c.f.answers.includes(threat));
-    const weighted = answers.reduce(
-      (n, c) => n + 0.4 + (c.f.instantSpeed ? 0.3 : 0) + (c.f.cheap ? 0.3 : 0),
-      0,
-    );
-    return { threat, cards: names(answers), cover: ratio(weighted, cap) };
+    const counters = all.filter((c) => !c.f.answers.includes(threat) && counterCovers(c, threat));
+    const direct = answers.reduce((n, c) => n + answerWeight(c), 0);
+    const weighted = direct + counters.reduce((n, c) => n + answerWeight(c) / 2, 0);
+    return {
+      threat,
+      cards: names([...answers, ...counters]),
+      cover: ratio(weighted, cap),
+      // "Tipos cobertos" só com respostas diretas: a contramágica sozinha não cobre um tipo.
+      directCover: ratio(direct, cap),
+    };
   });
-  const covered = coverage.filter((c) => c.cover >= 0.6).length;
+  const covered = coverage.filter((c) => c.directCover >= 0.6).length;
   const interaction = axis('interaction', [
     ...coverage.map((c) => ({
       key: `answers.${c.threat}`,

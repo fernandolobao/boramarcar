@@ -209,3 +209,43 @@ describe('Bracket Arcana no duelo', () => {
     );
   });
 });
+
+describe('Interação: contramágica vale meia resposta', () => {
+  it('dez Counterspells sobem a Interação, mas não cobrem um tipo sozinhas', () => {
+    const forest = {
+      name: 'Island',
+      cmc: 0,
+      typeLine: 'Basic Land — Island',
+      oracleText: '({T}: Add {U}.)',
+      producedMana: ['U'],
+    };
+    const commander = {
+      name: 'Bear',
+      manaCost: '{1}{U}',
+      cmc: 2,
+      typeLine: 'Legendary Creature — Bear',
+      oracleText: '',
+      power: '2',
+      toughness: '2',
+      keywords: [],
+    };
+    const spell = (oracleText: string) => ({
+      name: oracleText,
+      manaCost: '{U}{U}',
+      cmc: 2,
+      typeLine: 'Instant',
+      oracleText,
+    });
+    const deck = (s: ReturnType<typeof spell>) => ({
+      commanders: [commander],
+      library: [...Array(10).fill(s), ...Array(89).fill(forest)],
+      colorIdentity: ['U'],
+    });
+    const inter = (r: ReturnType<typeof scoreArcana>) =>
+      r.axes.find((a) => a.axis === 'interaction')!;
+    const counter = scoreArcana(deck(spell('Counter target spell.')), { games: 100 });
+    const plain = scoreArcana(deck(spell('Draw a card.')), { games: 100 });
+    expect(inter(counter).raw).toBeGreaterThan(inter(plain).raw);
+    expect(inter(counter).indicators.find((i) => i.key === 'covered')!.value).toBe(1);
+  });
+});
