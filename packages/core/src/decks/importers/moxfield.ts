@@ -43,6 +43,7 @@ const moxfieldDeckSchema = z.object({
 /** Formatos do Moxfield que têm equivalente aqui. */
 const MOXFIELD_FORMATS: Record<string, GameFormat> = {
   commander: 'commander',
+  duelCommander: 'duel_commander',
   brawl: 'brawl',
   historicBrawl: 'brawl',
   oathbreaker: 'oathbreaker',

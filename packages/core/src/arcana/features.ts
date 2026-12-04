@@ -32,7 +32,11 @@ export interface CardFeatures {
   answers: ArcanaAnswer[];
   /** Instantânea, com Lampejo ou com "segundo dividido": responde na hora. */
   instantSpeed: boolean;
-  /** Custo de mana até 2. */
+  /**
+   * Custo de mana até 2, ou um custo alternativo sem mana: Force of Will ("rather than pay this
+   * spell's mana cost"), Fierce Guardianship e Deadly Rollick ("if you control a commander… without
+   * paying its mana cost"), Solitude (evocar exilando uma carta da mão).
+   */
   cheap: boolean;
   damage: ArcanaDamage[];
   /** Poder numérico (criaturas); `null` sem poder ou com "*". */
@@ -117,7 +121,8 @@ export interface CardFeatures {
    * Gatilhos de um tipo de fonte disparam de novo: das lendárias (Annie Joins Up) ou das criaturas
    * do tipo escolhido (Roaming Throne; aproximado como todas as criaturas).
    */
-  triggerDouble: 'legendary' | 'creature' | null;
+  /** `small`: criaturas suas de poder até 2 (Delney). */
+  triggerDouble: 'legendary' | 'creature' | 'small' | null;
   /** Black Market: um marcador a cada criatura que morre; mana igual aos marcadores no seu turno. */
   deathMana: boolean;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
@@ -224,6 +229,13 @@ export interface CardFeatures {
   spellPumpSelf: number;
   /** Ao atacar, a própria criatura ganha +N (Ruby; "whenever ~ attacks, ~ gets +N/+N"). */
   attackPump: number;
+  /** Gatilhos de ataque disparam de novo (Isshin, Two Heavens as One). */
+  attackDouble: boolean;
+  /**
+   * O dano de combate do comandante vai também a cada outro oponente (Kediss, Emberclaw
+   * Familiar).
+   */
+  commanderSplash: boolean;
   /** A criatura equipada ou encantada ganha golpe duplo (Halvar, Reyav). */
   equippedDoubleStrike: boolean;
   /** Copia instantâneas/feitiços (Aziza, Bill Potts): cada mágica conta duas vezes. */
@@ -367,13 +379,23 @@ function sacValueOf(text: string): CardFeatures['sacValue'] {
 
 /** Landfall: o que acontece a cada terreno que entra. */
 function landfallOf(text: string): CardFeatures['landfall'] {
-  const clause = text.match(/(landfall —|whenever a land (you control )?enters)[^.]*/)?.[0];
+  // Com a frase seguinte quando ela continua o efeito ("…lose 3 life. If you do, put…").
+  const clause = text.match(
+    /(landfall —|whenever a land (you control )?enters)[^.]*(\. if you do[^.]*)?/,
+  )?.[0];
   if (!clause) return null;
   const damage = clause.match(/deals (\d+) damage to each opponent/);
+  const lose = clause.match(/(each opponent|target (player|opponent)) loses? (\d+) life/);
   const landfall = {
-    damageEach: damage ? 3 * Number(damage[1]) : 0,
+    // Ob Nixilis, the Fallen: "target player lose 3 life" (um só oponente).
+    damageEach: damage
+      ? 3 * Number(damage[1])
+      : lose
+        ? (lose[1] === 'each opponent' ? 3 : 1) * Number(lose[3])
+        : 0,
     grow: (() => {
-      const m = clause.match(/put (a|one|two|three|\d+) \+1\/\+1 counters? on (target|each)/);
+      // Em outra criatura ou na própria (Ob Nixilis, the Fallen: "on ob nixilis").
+      const m = clause.match(/put (a|one|two|three|\d+) \+1\/\+1 counters? on /);
       return m ? (NUMBER_WORDS[m[1]!] ?? (Number(m[1]) || 1)) : 0;
     })(),
     draw: /\bdraw a card|\byou may draw/.test(clause),
@@ -579,7 +601,7 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
 /** Moer o oponente (ver `CardFeatures.mill`). "O jogador alvo" conta como um oponente. */
 function millOf(text: string): CardFeatures['mill'] {
   const m = text.match(
-    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) mills? (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|x|\d+)(?: cards?)?/,
+    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) (?:mills?|exiles the top) (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|\d+)(?: cards?)?/,
   );
   if (!m) return null;
   const words: Record<string, number> = {
@@ -600,6 +622,7 @@ function millOf(text: string): CardFeatures['mill'] {
     thirteen: 13,
     fourteen: 14,
     fifteen: 15,
+    twenty: 20,
     x: 3,
   };
   const amount = m[2] === 'half their library' ? 40 : (words[m[2]!] ?? Number(m[2]));
@@ -770,6 +793,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
         text,
       )) ||
+    // Evasão para parte do time (Tetsuko: "power or toughness 1 or less can't be blocked") ou
+    // ativada numa criatura sua (Thassa), também em criaturas.
+    /creatures you control with power (or toughness )?\d or less can't be blocked/.test(text) ||
+    /target creature you control can't be blocked this turn/.test(text) ||
     // Fichas voadoras (Bitterblossom, Talrand, Shark Typhoon): dano que passa por cima.
     /create [^.]*creature tokens? with flying/.test(text) ||
     // Criatura que dá evasão ao time inteiro (Surrak, Nylea: "other creatures you control have
@@ -830,7 +857,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     lifeDefense.push('lifegain');
   if (tag('fog') || /prevent all combat damage/.test(text)) lifeDefense.push('fog');
   // Provocar também afasta os ataques de você (as provocadas atacam outro jogador).
-  if (tag('pillowfort') || /can't attack you\b/.test(text) || /\bgoad(s|ed)?\b/.test(text))
+  if (
+    tag('pillowfort') ||
+    /can't attack you\b/.test(text) ||
+    /\bgoad(s|ed)?\b/.test(text) ||
+    // Thalia, Urabrask: as criaturas dos oponentes entram viradas.
+    /creatures (and [a-z ]+ )?your opponents control enter tapped/.test(text)
+  )
     lifeDefense.push('pillowfort');
 
   // Resiliência
@@ -853,7 +886,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   return {
     answers,
     instantSpeed,
-    cheap: card.cmc <= 2,
+    cheap:
+      card.cmc <= 2 ||
+      /rather than pay this spell's mana cost/.test(text) ||
+      /if you control a commander, you may cast this spell without paying its mana cost/.test(
+        text,
+      ) ||
+      /\bevoke[^a-z]+exile an? [a-z]+ card from your hand/.test(text),
     damage,
     power,
     evasive,
@@ -932,7 +971,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
               text,
             )
           ? 'creature'
-          : null,
+          : /triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time/.test(
+                text,
+              )
+            ? 'small'
+            : null,
     deathMana:
       /whenever a creature dies, put a charge counter[\s\S]{0,120}?add \{[wubrgc]\} for each charge counter/.test(
         text,
@@ -986,14 +1029,18 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
             )
           ? 'one'
           : null,
-    counterBoost: /\+1\/\+1 counters? would be (put|placed)/.test(text),
+    // "Would be put… twice that many" (Doubling Season) ou "that many plus one" (Hardened Scales,
+    // Lae'zel, que vale para todo tipo de marcador).
+    counterBoost:
+      /\+1\/\+1 counters? would be (put|placed)/.test(text) ||
+      /would put one or more counters on [^.]*put that many plus one/.test(text),
     // Cemitério: recursão pela tag, por palavra-chave (flashback, escape, unearth…) ou por
     // jogar/conjurar do cemitério (Muldrotha, Ramunap).
     recursion:
       tag('recursion') ||
       role('recursion') ||
       GRAVEYARD_KEYWORDS.some((k) => has(keywords, k)) ||
-      /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
+      /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield|card in your graveyard\. you may cast (that|it)/.test(
         text,
       ) ||
       // Animate Dead (aura que traz uma criatura do cemitério) e Kaya's Ghostform.
@@ -1087,6 +1134,12 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     etb: etbOf(text),
     anthemSize: anthemSizeOf(text, tag('anthem')),
     attackDrain: attackDrainOf(text),
+    attackDouble:
+      /creature attacking causes a triggered ability[^.]*triggers? an additional time/.test(text),
+    commanderSplash:
+      /whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent/.test(
+        text,
+      ),
     upkeepDrain: (() => {
       const m = text.match(
         /at the beginning of (?:your|each opponent's|each player's|each) (?:upkeep|end step)[^.]*?(?:each opponent loses (\d+) life|deals (\d+) damage to (?:that player|each opponent))/,
@@ -1204,7 +1257,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /that's enchanted or equipped attacks, that creature gains double strike/.test(text),
     // A cópia pode vir na frase seguinte ("If you do, copy that spell": Aziza).
     spellCopy:
-      /whenever you cast an? (instant or sorcery|instant|sorcery) spell[^\n]*copy (that|it)/.test(
+      // Também em lista (Jin-Gitaxias: "an artifact, instant, or sorcery spell").
+      /whenever you cast an? (?:[a-z]+,? )*(?:or )?(instant|sorcery) spell[^\n]*copy (that|it)/.test(
         text,
       ),
     fixer:

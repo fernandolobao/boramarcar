@@ -12,3 +12,4 @@ export * from './hand';
 export * from './playtest';
 export * from './scan';
 export * from './history';
+export * from './collection-pick';

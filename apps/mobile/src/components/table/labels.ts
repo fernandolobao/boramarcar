@@ -14,6 +14,7 @@ const cap = (s: string) =>
  */
 const FORMAT_LABEL: Record<GameFormat, MessageKey> = {
   commander: 'formatCommander',
+  duel_commander: 'formatDuelCommander',
   brawl: 'formatBrawl',
   oathbreaker: 'formatOathbreaker',
   two_headed_giant: 'formatTwoHeadedGiant',

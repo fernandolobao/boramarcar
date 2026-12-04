@@ -168,3 +168,23 @@ describe('utilidades', () => {
     expect(artCropUrl(null)).toBeNull();
   });
 });
+
+describe('Duel Commander (e DC500)', () => {
+  it('é um contra um, com comandante, e monta como o Commander com a legalidade "duel"', async () => {
+    const { formatRules } = await import('./index');
+    const { deckFormatProfile, DC500_CAP_BRL } = await import('../analysis/formats');
+    expect(formatRules('duel_commander')).toMatchObject({
+      structure: 'duel',
+      minPlayers: 2,
+      maxPlayers: 2,
+      usesCommander: true,
+    });
+    expect(deckFormatProfile('duel_commander')).toMatchObject({
+      kind: 'commander',
+      deckSize: { min: 100, max: 100 },
+      maxCopies: 1,
+      scryfallFormat: 'duel',
+    });
+    expect(DC500_CAP_BRL).toBe(500);
+  });
+});
