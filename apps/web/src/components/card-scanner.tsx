@@ -226,7 +226,11 @@ function ScannerPanel({
         v.srcObject = stream;
         await v.play();
         setDims({ w: v.videoWidth, h: v.videoHeight });
-        void getWorker();
+        // Já começa a carregar o leitor; se falhar (ou o leitor fechar no meio), a primeira
+        // leitura tenta de novo e mostra o erro.
+        getWorker().catch(() => {
+          worker.current = null;
+        });
       } catch {
         setCameraError(true);
       }
@@ -234,7 +238,8 @@ function ScannerPanel({
     return () => {
       cancelled = true;
       stream?.getTracks().forEach((tr) => tr.stop());
-      void worker.current?.then((w) => w.terminate());
+      // Fechar com uma leitura ou o carregamento em andamento não deixa erro solto.
+      worker.current?.then((w) => w.terminate()).catch(() => {});
       worker.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao abrir/fechar
