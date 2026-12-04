@@ -84,6 +84,11 @@ export interface CardFeatures {
    */
   castDraw: { types: string[]; amount: number; firstOnly: boolean } | null;
   /**
+   * Compra quando uma criatura sua entra (Guardian Project, Garruk's Packleader, Elemental Bond,
+   * The Great Henge): poder mínimo e se só as que não são ficha.
+   */
+  enterDraw: { minPower: number; nontoken: boolean } | null;
+  /**
    * Moer o oponente: quantas cartas (`amount`; "metade do grimório" ≈ 40), se em cada oponente
    * (`each`) ou num só, e quando repete (`per`: a cada turno, por terreno que entra, por permanente
    * que entra; `null` = uma vez, ao conjurar).
@@ -868,6 +873,16 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       null,
     costReduction: costReductionOf(text),
     castDraw: castDrawOf(text),
+    enterDraw: (() => {
+      const m =
+        /whenever (?:another |a |one or more )?(nontoken )?creatures?(?: you control)?(?: with power (\d+) or greater)? enters?(?: the battlefield)?(?: under your control)?[^.]*?, (?:you may )?draw a card/.exec(
+          text,
+        );
+      // Só as suas: "you control" / "under your control" (as dos oponentes não contam).
+      return m && /you control|under your control/.test(m[0])
+        ? { minPower: m[2] ? Number(m[2]) : 0, nontoken: !!m[1] }
+        : null;
+    })(),
     mill: millOf(text),
     millBoost:
       /would mill one or more cards, they mill twice that many|mills? twice that many/.test(text)

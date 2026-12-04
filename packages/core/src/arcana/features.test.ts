@@ -1178,6 +1178,30 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toBeNull();
   });
 
+  it('compra quando criatura entra (texto real): poder mínimo, só as que não são ficha, só as suas', () => {
+    const d = (oracleText: string, typeLine = 'Enchantment') =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText }).enterDraw;
+    expect(
+      d(
+        'Whenever another creature you control with power 3 or greater enters, you may draw a card.',
+        'Creature — Wolf',
+      ),
+    ).toEqual({ minPower: 3, nontoken: false });
+    expect(
+      d(
+        "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card.",
+      ),
+    ).toEqual({ minPower: 0, nontoken: true });
+    expect(
+      d('Whenever a creature you control with power 3 or greater enters, you may draw a card.'),
+    ).toEqual({ minPower: 3, nontoken: false });
+    expect(
+      d(
+        "Whenever a creature enters the battlefield under an opponent's control, you may draw a card.",
+      ),
+    ).toBeNull();
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
