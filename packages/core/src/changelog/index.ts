@@ -192,6 +192,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'A deck imported from Moxfield or Archidekt now warns you before you change its list here: the change unlinks the deck from its link, so syncing does not undo what you changed.',
   },
   {
+    date: '2026-12-04',
+    pt: 'Decks de Duel Commander e de Historic Brawl importados do Archidekt já chegam com o tipo de jogo certo.',
+    en: 'Duel Commander and Historic Brawl decks imported from Archidekt now arrive with the right game type.',
+  },
+  {
     date: '2026-11-18',
     pt: 'Decks públicos podem ser compartilhados por link, QR Code ou WhatsApp.',
     en: 'Public decks can be shared by link, QR code or WhatsApp.',

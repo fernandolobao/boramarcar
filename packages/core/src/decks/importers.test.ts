@@ -93,6 +93,10 @@ describe('Archidekt', () => {
       format: 'commander',
     });
     expect(mapArchidektDeck({ ...archidektPayload, deckFormat: 7 }).format).toBeUndefined();
+    // Duel Commander (12) e Historic Brawl (20); o "1v1 Commander" (11) é outro formato.
+    expect(mapArchidektDeck({ ...archidektPayload, deckFormat: 12 }).format).toBe('duel_commander');
+    expect(mapArchidektDeck({ ...archidektPayload, deckFormat: 20 }).format).toBe('brawl');
+    expect(mapArchidektDeck({ ...archidektPayload, deckFormat: 11 }).format).toBeUndefined();
     expect(deck.entries).toEqual([
       { name: 'Omnath, Locus of Mana', quantity: 1, board: 'commander', scryfallId: 'omnath-id' },
       {
