@@ -1,5 +1,6 @@
 import { ApiError } from '@boramarcar/api-client';
 import {
+  acceptsDraftDecks,
   buildSimpleGame,
   GAME_FORMATS,
   isGameFormat,
@@ -116,6 +117,24 @@ export default function RecordGameScreen() {
   const players = selected ?? data.players.filter((p) => p.confirmed).map((p) => p.userId);
   const byId = new Map(data.players.map((p) => [p.userId, p]));
   const nameOf = (userId: string) => byId.get(userId)?.name ?? '';
+  /** Decks do jogador neste tipo de jogo: rascunhos só no Draft. */
+  const deckChoices = (userId: string) => {
+    const p = byId.get(userId);
+    if (!p) return [];
+    return [
+      ...p.decks,
+      ...(acceptsDraftDecks(chosenFormat)
+        ? p.draftDecks.map((d) => ({ ...d, name: t('tableDraftDeck', { name: d.name }) }))
+        : []),
+    ];
+  };
+  // Rascunho escolhido e depois troca de tipo de jogo: não vai junto.
+  const validDecks = Object.fromEntries(
+    players.map((id) => [
+      id,
+      deckChoices(id).some((d) => d.id === decks[id]) ? (decks[id] ?? null) : null,
+    ]),
+  );
 
   const toggle = (userId: string) => {
     const next = players.includes(userId)
@@ -131,7 +150,7 @@ export default function RecordGameScreen() {
     const built = buildSimpleGame({
       format: chosenFormat,
       playerIds: players,
-      decks,
+      decks: validDecks,
       winner,
       firstPlayerId: first,
       winningTurn: turn,
@@ -190,20 +209,22 @@ export default function RecordGameScreen() {
                 onChange={() => toggle(p.userId)}
                 style={{ alignItems: 'flex-start' }}
               />
-              {checked && p.decks.length > 0 && (
+              {checked && deckChoices(p.userId).length > 0 && (
                 <View style={{ paddingStart: 12 }}>
                   <Choices
                     label={t('gameDeckOf', { name: p.name })}
                     hideLabel
                     // '' = sem deck.
-                    value={decks[p.userId] ?? ''}
+                    value={validDecks[p.userId] ?? ''}
                     onChange={(v) =>
                       setDecks((all) => ({ ...all, [p.userId]: v === '' ? null : v }))
                     }
-                    options={[{ id: null, name: t('tableNoDeck') }, ...p.decks].map((d) => ({
-                      value: d.id ?? '',
-                      label: d.name,
-                    }))}
+                    options={[{ id: null, name: t('tableNoDeck') }, ...deckChoices(p.userId)].map(
+                      (d) => ({
+                        value: d.id ?? '',
+                        label: d.name,
+                      }),
+                    )}
                     optionLabel={(o) => `${t('gameDeckOf', { name: p.name })}: ${o.label}`}
                   />
                 </View>

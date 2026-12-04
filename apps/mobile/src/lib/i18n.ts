@@ -397,6 +397,7 @@ const pt = {
     'No sentido horário, começando por quem fica no canto de cima, à esquerda do celular.',
   tableDeck: 'deck',
   tableNoDeck: 'Sem deck',
+  tableDraftDeck: '{name} (rascunho)',
   attendanceTitle: 'Quem anda sumido',
   attendanceHint:
     'Só o dono e os admins veem esta lista. Presença nos últimos 8 encontros que já aconteceram.',
@@ -1704,6 +1705,7 @@ const en: Messages = {
   tableSeatOrderHint: 'Clockwise, starting with whoever sits at the top-left corner of the phone.',
   tableDeck: 'deck',
   tableNoDeck: 'No deck',
+  tableDraftDeck: '{name} (draft)',
   attendanceTitle: "Who's been missing",
   attendanceHint:
     'Only the owner and admins see this list. Attendance at the last 8 meetups that already happened.',

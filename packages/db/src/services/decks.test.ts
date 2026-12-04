@@ -213,7 +213,7 @@ describe('decks', () => {
     const saved = await saveImportedDeck(db, { ownerId: owner!.id, deck, cards: cardsData });
 
     expect(await listDecksForUsers(db, [owner!.id, friend!.id], friend!.id)).toEqual([
-      { id: saved.id, name: 'Omnath Ramp', ownerId: owner!.id, format: 'commander' },
+      { id: saved.id, name: 'Omnath Ramp', ownerId: owner!.id, format: 'commander', draft: false },
     ]);
     expect(await listDecksForUsers(db, [], friend!.id)).toEqual([]);
     await expect(getDeck(db, { deckId: saved.id, viewerId: friend!.id })).resolves.toMatchObject({

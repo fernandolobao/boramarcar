@@ -187,6 +187,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Draft decks are now always private. When you publish, you choose who sees it: only you, the group or anyone with the link.',
   },
   {
+    date: '2026-12-04',
+    pt: 'Deck em rascunho agora pode ser escolhido em partidas de Draft: monte o deck da mesa sem colocar as cartas na coleção.',
+    en: 'Draft decks can now be picked in Draft games: build the deck for the table without adding the cards to your collection.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Deck importado do Moxfield ou do Archidekt agora avisa antes de você mudar a lista aqui: a mudança desvincula o deck do link, para a sincronização não desfazer o que você alterou.',
     en: 'A deck imported from Moxfield or Archidekt now warns you before you change its list here: the change unlinks the deck from its link, so syncing does not undo what you changed.',

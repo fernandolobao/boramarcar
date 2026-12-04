@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import messages from '../../messages/pt-BR.json';
@@ -100,6 +100,47 @@ describe('GameForm', () => {
       ['caio', 1, 'loss'],
       ['dani', 2, 'win'],
     ]);
+  });
+});
+
+describe('GameForm: deck em rascunho', () => {
+  const withDraft = players.map((p) =>
+    p.userId === 'ana' ? { ...p, draftDecks: [{ id: 'cubo', name: 'Cubo' }] } : p,
+  );
+  const deckOptions = () => {
+    fireEvent.click(selectButton('Deck de Ana'));
+    const names = within(screen.getByRole('listbox'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    return names;
+  };
+
+  it('aparece só em partida de Draft; trocar de tipo depois tira o rascunho da partida', async () => {
+    const lastCall = captureFetch();
+    wrap(<GameForm eventId="e1" defaultFormat="commander" players={withDraft} />);
+    expect(deckOptions()).not.toContain('Cubo (rascunho)');
+
+    pick('Tipo de jogo', 'Draft');
+    expect(deckOptions()).toContain('Cubo (rascunho)');
+    pick('Deck de Ana', 'Cubo (rascunho)');
+
+    // Volta para Modern: o rascunho não vale e não vai na partida.
+    pick('Tipo de jogo', 'Modern');
+    fireEvent.click(screen.getByRole('radio', { name: 'Venceu: Ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar partida' }));
+    await waitFor(() => expect(lastCall().body.format).toBe('modern'));
+    expect(lastCall().body.players[0]).toMatchObject({ userId: 'ana', deckId: null });
+  });
+
+  it('no Draft, o rascunho vai na partida', async () => {
+    const lastCall = captureFetch();
+    wrap(<GameForm eventId="e1" defaultFormat="draft" players={withDraft} />);
+    pick('Deck de Ana', 'Cubo (rascunho)');
+    fireEvent.click(screen.getByRole('radio', { name: 'Venceu: Ana' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar partida' }));
+    await waitFor(() => expect(lastCall().body.format).toBe('draft'));
+    expect(lastCall().body.players[0]).toMatchObject({ userId: 'ana', deckId: 'cubo' });
   });
 });
 

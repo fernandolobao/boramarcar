@@ -119,7 +119,13 @@ export default async function EventPage({ params }: Props) {
   const players = ordered.map((p) => ({
     userId: p.userId,
     name: p.name,
-    decks: decks.filter((d) => d.ownerId === p.userId).map((d) => ({ id: d.id, name: d.name })),
+    decks: decks
+      .filter((d) => d.ownerId === p.userId && !d.draft)
+      .map((d) => ({ id: d.id, name: d.name })),
+    // Rascunhos (só os seus): o formulário mostra quando o tipo de jogo é Draft.
+    draftDecks: decks
+      .filter((d) => d.ownerId === p.userId && d.draft)
+      .map((d) => ({ id: d.id, name: d.name })),
   }));
 
   // Arte para o topo: o deck de quem venceu a última partida (ou de quem jogou).

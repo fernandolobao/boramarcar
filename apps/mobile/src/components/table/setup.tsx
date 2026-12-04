@@ -1,5 +1,5 @@
 import type { TableSetup } from '@boramarcar/api-client';
-import { GAME_FORMATS, type GameFormat } from '@boramarcar/core/games';
+import { acceptsDraftDecks, GAME_FORMATS, type GameFormat } from '@boramarcar/core/games';
 import {
   createTable,
   startingLifeFor,
@@ -64,6 +64,19 @@ export function TableSetupScreen({
   );
   const [decks, setDecks] = useState<Record<string, string | null>>({});
   const byId = new Map(setup.players.map((p) => [p.userId, p]));
+  /** Decks do jogador neste tipo de jogo: rascunhos só no Draft. */
+  const deckChoices = (userId: string) => {
+    const p = byId.get(userId);
+    if (!p) return [];
+    return [
+      ...p.decks,
+      ...(acceptsDraftDecks(format)
+        ? p.draftDecks.map((d) => ({ ...d, name: t('tableDraftDeck', { name: d.name }) }))
+        : []),
+    ];
+  };
+  const validDeck = (userId: string) =>
+    deckChoices(userId).some((d) => d.id === decks[userId]) ? (decks[userId] ?? null) : null;
   const lifeValue = Number(life);
   const valid =
     seats.length >= 2 && Number.isInteger(lifeValue) && lifeValue > 0 && lifeValue <= 999;
@@ -169,7 +182,7 @@ export function TableSetupScreen({
           <AppText muted>{t('tableSeatOrderHint')}</AppText>
           {seats.map((userId, i) => {
             const p = byId.get(userId)!;
-            const chosen = decks[userId] ?? null;
+            const chosen = validDeck(userId);
             return (
               <View
                 key={userId}
@@ -199,17 +212,19 @@ export function TableSetupScreen({
                     onPress={() => move(i, 1)}
                   />
                 </View>
-                {p.decks.length > 0 && (
+                {deckChoices(userId).length > 0 && (
                   <Choices
                     label={`${p.name} · ${t('tableDeck')}`}
                     hideLabel
                     // '' = sem deck.
                     value={chosen ?? ''}
                     onChange={(v) => setDecks((all) => ({ ...all, [userId]: v === '' ? null : v }))}
-                    options={[{ id: null, name: t('tableNoDeck') }, ...p.decks].map((d) => ({
-                      value: d.id ?? '',
-                      label: d.name,
-                    }))}
+                    options={[{ id: null, name: t('tableNoDeck') }, ...deckChoices(userId)].map(
+                      (d) => ({
+                        value: d.id ?? '',
+                        label: d.name,
+                      }),
+                    )}
                   />
                 )}
               </View>
@@ -230,9 +245,9 @@ export function TableSetupScreen({
               players: seats.map((userId) => ({
                 userId,
                 name: byId.get(userId)!.name,
-                deckId: decks[userId] ?? null,
+                deckId: validDeck(userId),
                 commanders:
-                  byId.get(userId)!.decks.find((d) => d.id === decks[userId])?.commanders ?? [],
+                  deckChoices(userId).find((d) => d.id === validDeck(userId))?.commanders ?? [],
               })),
             }),
           )

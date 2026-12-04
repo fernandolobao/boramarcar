@@ -693,26 +693,36 @@ export async function deckCommanderNames(db: Database, deckIds: readonly string[
   return names;
 }
 
-/** Decks (resumo) de vários jogadores — usado ao registrar partidas. */
+/**
+ * Decks (resumo) de vários jogadores — usado ao registrar partidas. Rascunho (11.2) só entra em
+ * partida de Draft (`acceptsDraftDecks`): vem marcado (`draft`) e só para o dono (é privado).
+ */
 export async function listDecksForUsers(
   db: Database,
   userIds: readonly string[],
   viewerId: string,
 ) {
   if (!userIds.length) return [];
-  return db
-    .select({ id: decks.id, name: decks.name, ownerId: decks.ownerId, format: decks.format })
+  const rows = await db
+    .select({
+      id: decks.id,
+      name: decks.name,
+      ownerId: decks.ownerId,
+      format: decks.format,
+      status: decks.status,
+    })
     .from(decks)
     .where(
       and(
         inArray(decks.ownerId, [...userIds]),
         // Deck privado só aparece para o dono (3.12).
         or(ne(decks.visibility, 'private'), eq(decks.ownerId, viewerId)),
-        // Rascunho (11.2) não entra numa partida, nem do próprio dono.
-        eq(decks.status, 'published'),
+        // Rascunho: só o do próprio dono.
+        or(eq(decks.status, 'published'), eq(decks.ownerId, viewerId)),
       ),
     )
     .orderBy(asc(decks.name));
+  return rows.map(({ status, ...d }) => ({ ...d, draft: status === 'draft' }));
 }
 
 /**

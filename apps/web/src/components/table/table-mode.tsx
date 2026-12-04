@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  acceptsDraftDecks,
   createTable,
   GAME_FORMATS,
   startingLifeFor,
@@ -44,6 +45,8 @@ export interface TablePlayerOption {
   name: string;
   confirmed: boolean;
   decks: { id: string; name: string; commanders?: string[] }[];
+  /** Decks em rascunho (só os de quem abre a mesa): entram só em partida de Draft. */
+  draftDecks?: { id: string; name: string; commanders?: string[] }[];
 }
 
 const MAX_PLAYERS = 6;
@@ -134,6 +137,17 @@ function Setup({
       return next;
     });
   const byId = new Map(players.map((p) => [p.userId, p]));
+  /** Decks de cada jogador neste tipo de jogo: rascunhos só no Draft. */
+  const deckChoices = (userId: string) => {
+    const p = byId.get(userId);
+    if (!p) return [];
+    return [
+      ...p.decks,
+      ...(acceptsDraftDecks(format)
+        ? (p.draftDecks ?? []).map((d) => ({ ...d, name: t('draftDeck', { name: d.name }) }))
+        : []),
+    ];
+  };
   const lifeValue = life ?? 0;
   const valid =
     seats.length >= 2 && Number.isInteger(lifeValue) && lifeValue > 0 && lifeValue <= 999;
@@ -200,9 +214,12 @@ function Setup({
               players: seats.map((userId) => ({
                 userId,
                 name: byId.get(userId)!.name,
-                deckId: decks[userId] || null,
+                // Rascunho escolhido e depois troca de tipo de jogo: não vai junto.
+                deckId: deckChoices(userId).some((d) => d.id === decks[userId])
+                  ? decks[userId]!
+                  : null,
                 commanders:
-                  byId.get(userId)!.decks.find((d) => d.id === decks[userId])?.commanders ?? [],
+                  deckChoices(userId).find((d) => d.id === decks[userId])?.commanders ?? [],
               })),
             }),
           );
@@ -276,11 +293,18 @@ function Setup({
                       <Select
                         label={`${i + 1}. ${p.name} · ${t('deck')}`}
                         id={`${id}-deck-${userId}`}
-                        value={String(decks[userId] ?? '')}
+                        value={
+                          deckChoices(userId).some((d) => d.id === decks[userId])
+                            ? String(decks[userId])
+                            : ''
+                        }
                         onChange={(v) => setDecks((d) => ({ ...d, [userId]: v }))}
                         options={[
                           { value: '', label: t('noDeck') },
-                          ...p.decks.map((d) => ({ value: String(d.id), label: d.name })),
+                          ...deckChoices(userId).map((d) => ({
+                            value: String(d.id),
+                            label: d.name,
+                          })),
                         ]}
                       />
                     </div>
