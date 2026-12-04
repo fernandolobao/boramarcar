@@ -105,7 +105,7 @@ describe('deck do zero e rascunho (11.1 e 11.2)', () => {
     expect(await listCollection(db, ana.id)).toEqual([]);
   });
 
-  it('rascunho é só do dono: ninguém mais vê; entra em partida de Draft, não nas outras', async () => {
+  it('rascunho é só do dono: ninguém mais vê; entra em partida de Draft e de Selado, não nas outras', async () => {
     const { players, group, owner } = await seedGroup(db, 2);
     const [ana, bia] = players;
     const draft = await createDeck(db, {
@@ -148,6 +148,17 @@ describe('deck do zero e rascunho (11.1 e 11.2)', () => {
       ],
     });
     expect(game).toBeTruthy();
+    // Selado também: o deck montado na hora, com as cartas abertas.
+    const sealed = await recordGame(db, {
+      eventId: event.id,
+      userId: owner.id,
+      format: 'sealed',
+      players: [
+        { userId: ana!.id, result: 'win', deckId: draft.id },
+        { userId: bia!.id, result: 'loss' },
+      ],
+    });
+    expect(sealed).toBeTruthy();
   });
 });
 

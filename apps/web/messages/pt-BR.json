@@ -594,7 +594,7 @@
     "draft": {
       "label": "Começar como rascunho",
       "badge": "Rascunho",
-      "createHint": "Para testar ideias: as cartas de um rascunho não entram na sua coleção, o deck não aparece para o grupo e só pode ser usado em partidas de Draft. Quando quiser, publique.",
+      "createHint": "Para testar ideias: as cartas de um rascunho não entram na sua coleção, o deck não aparece para o grupo e só pode ser usado em partidas de Draft e de Selado. Quando quiser, publique.",
       "importHint": "As cartas ficam fora da sua coleção até você publicar o deck.",
       "title": "Este deck é um rascunho",
       "body": "As cartas dele não estão na sua coleção, ninguém mais vê o deck e ele não pode ser escolhido em partidas. Publicar soma as cartas à coleção (exceto proxies e \"talvez\").",

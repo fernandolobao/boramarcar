@@ -361,11 +361,11 @@ async function prepareGame(db: Database, groupId: string, defaultFormat: string,
       if (!deck || deck.ownerId !== player.userId) {
         throw new DomainError('invalid_input', 'O deck informado não pertence ao jogador');
       }
-      // Rascunho só entra em partida de Draft (o deck montado na hora).
+      // Rascunho só entra em partida de Draft ou Selado (o deck montado na hora).
       if (deck.status === 'draft' && !acceptsDraftDecks(format)) {
         throw new DomainError(
           'invalid_input',
-          'Deck em rascunho só entra em partida de Draft: publique antes',
+          'Deck em rascunho só entra em partida de Draft ou Selado: publique antes',
         );
       }
     }
