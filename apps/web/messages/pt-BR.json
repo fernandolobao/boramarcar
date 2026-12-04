@@ -732,8 +732,10 @@
           "stack": "Respostas na pilha ou na mão"
         },
         "covered": "Tipos de ameaça bem cobertos (de 5)",
+        "removalsStopped": "Remoções do motor impedidas pela proteção",
         "engineGuards": "Proteção do motor",
         "lifeDefense": "Defesa da vida (bloqueadores, ganho de vida, fogs, travas de ataque)",
+        "survivesRemoval": "Vitórias que resistem à remoção do motor",
         "winRoutes": "Rotas de vitória distintas",
         "commanderDependence": "Quanto o motor depende do comandante",
         "redundancy": "Redundância (recursão e outros combos)",

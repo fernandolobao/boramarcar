@@ -87,8 +87,11 @@ export const ARCANA_CUTS: Record<ArcanaAxis, readonly number[]> = {
   // casuais caíram ~1 ponto e o cEDH não, que é a separação que se queria.
   power: [0.16, 0.24, 0.32, 0.44, 0.53, 0.63, 0.7, 0.76, 0.84],
   interaction: [0.12, 0.2, 0.28, 0.36, 0.46, 0.56, 0.66, 0.76, 0.86],
-  protection: [0.08, 0.14, 0.2, 0.28, 0.38, 0.5, 0.62, 0.72, 0.82],
-  resilience: [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
+  // Recalibrados em 04/12/2026 com a remoção do motor (opção B): mesma distribuição das 50 listas
+  // de antes, suavizada nas pontas (poucos decks lá). A Resiliência subiu porque o indicador novo
+  // (vitórias que resistem à remoção) fica entre 0,5 e 1 na maioria.
+  protection: [0.1, 0.17, 0.25, 0.32, 0.4, 0.51, 0.62, 0.71, 0.82],
+  resilience: [0.25, 0.33, 0.45, 0.53, 0.6, 0.67, 0.76, 0.85, 0.93],
   // O 7 subiu (0,58 → 0,63) em 03/12/2026: motor "comandante", mão inicial e correção de cor já
   // davam ~0,62 a qualquer pré-construído; o 7 pede compra e tutores acima disso. O 9 e o 10
   // subiram (0,72 → 0,76 e 0,80 → 0,85) no mesmo dia: com a compra lida melhor pelo texto, decks
@@ -210,7 +213,14 @@ const REACH: Record<string, number> = {
 /** As seis notas do deck, com o porquê de cada uma. */
 export function scoreArcana(
   input: ArcanaDeckInput,
-  options: { games?: number; seed?: number; table?: ArcanaTable; blockers?: boolean } = {},
+  options: {
+    games?: number;
+    seed?: number;
+    table?: ArcanaTable;
+    blockers?: boolean;
+    /** Segunda simulação, com remoção do motor, para a Resiliência e a Proteção (padrão: sim). */
+    removal?: boolean;
+  } = {},
 ): ArcanaResult {
   const all: Analyzed[] = [...input.commanders, ...input.library].map((card) => ({
     card,
@@ -220,7 +230,7 @@ export function scoreArcana(
   const nonLand = all.filter(
     (c) => !c.card.typeLine.toLowerCase().split('//')[0]!.includes('land'),
   );
-  const simulate = (engine: ArcanaEngine) =>
+  const simulate = (engine: ArcanaEngine, removal = false) =>
     simulateGoldfish(
       {
         commanders: input.commanders,
@@ -233,11 +243,16 @@ export function scoreArcana(
         colorIdentity: input.colorIdentity,
       },
       {
-        games: options.games ?? 2000,
+        // A simulação com remoção só alimenta dois indicadores: metade das partidas basta (a aba
+        // ficaria ~70% mais lenta com o mesmo número).
+        games: removal
+          ? Math.max(200, Math.round((options.games ?? 2000) / 2))
+          : (options.games ?? 2000),
         seed: options.seed ?? 1,
         table: options.table,
         // A mesa bloqueia (opção A de docs/arcana/proposta-interacao.md), ligado desde 04/12/2026.
         blockers: options.blockers ?? true,
+        removal,
       },
     );
   let engine = detectEngine(input, all);
@@ -256,6 +271,9 @@ export function scoreArcana(
     }
   }
   const winCombos = decisiveCombos(input.combos);
+  // Opção B da proposta de interação (ligada em 04/12/2026): as mesmas partidas, com a mesa
+  // removendo a peça mais valiosa do motor. Só alimenta a Resiliência e a Proteção.
+  const removed = options.removal === false ? null : simulate(engine, true);
 
   // Velocidade. A simulação não vê tudo do cEDH (rituais, mana grátis, habilidades de mana do
   // comandante): a densidade de ramp e mana extra (pesada pelo custo) completa.
@@ -377,19 +395,25 @@ export function scoreArcana(
       ratio(fogs.length, 3) * 0.2 +
       ratio(forts.length, 4) * 0.3,
   );
+  // Remoções impedidas pela proteção nas partidas com remoção; sem tentativas (o motor nunca
+  // ficou pronto), vale a contagem de protetores.
+  const stopped = removed?.removalStopped ?? null;
   const protection = axis('protection', [
+    ...(stopped !== null
+      ? [{ key: 'removalsStopped', value: round2(stopped), score: stopped, weight: 0.35 }]
+      : []),
     {
       key: 'engineGuards',
       value: guards.length,
       score: ratio(guardWeight, 12),
-      weight: 0.6,
+      weight: stopped !== null ? 0.3 : 0.6,
       cards: names(guards),
     },
     {
       key: 'lifeDefense',
       value: blockers.length + lifegain.length + fogs.length + forts.length,
       score: life,
-      weight: 0.4,
+      weight: stopped !== null ? 0.35 : 0.4,
       cards: names([...fogs, ...forts, ...lifegain, ...blockers]).slice(0, 20),
     },
   ]);
@@ -409,26 +433,35 @@ export function scoreArcana(
     : 0;
   const recursion = nonLand.filter((c) => c.f.recursion);
   const locks = nonLand.filter((c) => c.f.lock);
+  // Quanto o deck ainda vence até o turno 10 com a mesa removendo o motor, em relação a sem
+  // remoção (até o 15, quase todo deck acaba vencendo e a razão fica perto de 1). Deck que quase
+  // não vence até o 10 sem oponente (controle) fica no meio: a razão seria só ruído.
+  const baseWins = simulation.winsByTurn[9] ?? 0;
+  const removedWins = removed?.winsByTurn[9] ?? 0;
+  const survival = baseWins < 0.05 ? 0.5 : clamp01(removedWins / baseWins);
   const resilience = axis('resilience', [
-    { key: 'winRoutes', value: routes, score: ratio(routes, 3), weight: 0.35 },
+    ...(removed
+      ? [{ key: 'survivesRemoval', value: round2(survival), score: survival, weight: 0.35 }]
+      : []),
+    { key: 'winRoutes', value: routes, score: ratio(routes, 3), weight: removed ? 0.25 : 0.35 },
     {
       key: 'commanderDependence',
       value: round2(commanderShare),
       score: engine.mode === 'any' ? 1 : 1 - commanderShare,
-      weight: 0.25,
+      weight: removed ? 0.15 : 0.25,
     },
     {
       key: 'redundancy',
       value: recursion.length + Math.max(0, winCombos.length - 1),
       score: clamp01(ratio(recursion.length, 8) * 0.6 + ratio(winCombos.length - 1, 3) * 0.4),
-      weight: 0.25,
+      weight: removed ? 0.15 : 0.25,
       cards: names(recursion),
     },
     {
       key: 'locks',
       value: locks.length,
       score: ratio(locks.length, 3),
-      weight: 0.15,
+      weight: removed ? 0.1 : 0.15,
       cards: names(locks),
     },
   ]);
