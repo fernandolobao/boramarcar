@@ -622,6 +622,13 @@ function playGame(
         tappedForMana.add(p);
         pool.push(ANY_COLOR);
       }
+    // Urza: cada artefato que não é fonte de mana (equipamento, ficha de Construto, Tesouro
+    // guardado) vira uma mana da cor dele.
+    const artifactMana = battlefield.find((p) => p.card.f.artifactMana)?.card.f.artifactMana;
+    if (artifactMana)
+      for (const p of battlefield)
+        if (p.card.typeLine.includes('artifact') && !p.card.source && p.sinceTurn <= turn)
+          pool.push([artifactMana]);
     for (const p of battlefield) {
       if (!p.card.source || p.card.noUntap) continue;
       const ready = p.card.isCreature ? p.sinceTurn < turn : p.sinceTurn <= turn;
