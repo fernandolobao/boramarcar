@@ -185,6 +185,7 @@ const cases: [string, ReactElement][] = [
           name: 'Sol Ring',
           board: 'mainboard',
           fromScryfallId: null,
+          fromFoil: false,
           fromLabel: null,
           options: [{ scryfallId: 'a', foil: false, free: 1, label: 'CMM #1' }],
         },

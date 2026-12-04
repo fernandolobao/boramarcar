@@ -16,6 +16,7 @@ const candidates: PublishCandidate[] = [
     name: 'Sol Ring',
     board: 'mainboard',
     fromScryfallId: 'sol-b',
+    fromFoil: false,
     fromLabel: 'LTC #3',
     options: [
       { scryfallId: 'sol-a', foil: false, free: 1, label: 'CMM #400' },
@@ -48,7 +49,7 @@ afterEach(() => {
 });
 
 describe('PublishDeck', () => {
-  it('com cartas na coleção: a janela pergunta carta a carta; o padrão é usar a da coleção', async () => {
+  it('com cartas na coleção: a janela pergunta carta a carta; o padrão é usar a da coleção (a edição com mais livres, se a do deck não está lá)', async () => {
     const fetchMock = vi.fn(async () => Response.json({ deck: { id: 'd1' } }));
     vi.stubGlobal('fetch', fetchMock);
     show();
@@ -67,9 +68,23 @@ describe('PublishDeck', () => {
         name: 'Sol Ring',
         board: 'mainboard',
         fromScryfallId: 'sol-b',
-        use: { scryfallId: 'sol-a', foil: false },
+        use: { scryfallId: 'sol-c', foil: true },
       },
     ]);
+  });
+
+  it('a edição do deck, livre na coleção, começa escolhida', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ deck: { id: 'd1' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    show([{ ...candidates[0]!, fromScryfallId: 'sol-a', fromLabel: 'CMM #400' }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar deck' }));
+    const dialog = screen.getByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publicar com estas escolhas' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = JSON.parse(
+      String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body),
+    );
+    expect(body.choices[0].use).toEqual({ scryfallId: 'sol-a', foil: false });
   });
 
   it('"adicionar como nova" manda a escolha sem usar a coleção', async () => {

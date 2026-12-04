@@ -88,6 +88,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    pt: 'Ao publicar um rascunho, as edições da coleção aparecem em ordem alfabética, e já começa escolhida a mesma do deck quando você a tem livre.',
+    en: 'When publishing a draft, the collection printings are listed alphabetically, and the deck’s own printing is preselected when you have it free.',
+  },
+  {
+    date: '2026-12-03',
     pt: 'Ao trocar a edição de uma carta foil, a lista de edições mostra o preço da versão foil.',
     en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
   },
