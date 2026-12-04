@@ -877,9 +877,15 @@ function playGame(
     // disparam duas vezes.
     const doubled = battlefield.find((p) => p.card.f.triggerDouble)?.card.f.triggerDouble;
     const twice = (p: Permanent) =>
-      doubled && p.card.typeLine.includes(doubled === 'legendary' ? 'legendary' : 'creature')
-        ? 2
-        : 1;
+      !doubled
+        ? 1
+        : doubled === 'small'
+          ? p.card.isCreature && (p.card.f.power ?? 0) + (p.counters ?? 0) <= 2
+            ? 2
+            : 1
+          : p.card.typeLine.includes(doubled === 'legendary' ? 'legendary' : 'creature')
+            ? 2
+            : 1;
     const creatures = battlefield.filter((p) => p.card.isCreature);
     // Gatilhos de criatura entrando: dano por criatura (Impact Tremors), dano igual ao poder
     // (Terror of the Peaks), marcador em cada criatura (Cathars' Crusade) e ganho de vida.
