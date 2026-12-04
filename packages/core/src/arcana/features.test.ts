@@ -1416,3 +1416,18 @@ describe('lendárias populares em branco, segunda leva (texto real)', () => {
     ).toContain('pillowfort');
   });
 });
+
+describe('Ulamog, the Defiler (texto real)', () => {
+  it('exilar metade do grimório do oponente ao conjurar conta como moer ~40, uma vez', () => {
+    const f = cardFeatures({
+      name: 'Ulamog, the Defiler',
+      cmc: 10,
+      typeLine: 'Legendary Creature — Eldrazi',
+      oracleText:
+        'When you cast this spell, target opponent exiles the top half of their library, rounded up.\nWard—Sacrifice two permanents.\nUlamog enters with a number of +1/+1 counters on it equal to the greatest mana value among cards in exile.',
+      power: '7',
+      toughness: '7',
+    });
+    expect(f.mill).toEqual({ amount: 40, each: false, per: null });
+  });
+});

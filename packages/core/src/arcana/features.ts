@@ -592,7 +592,7 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
 /** Moer o oponente (ver `CardFeatures.mill`). "O jogador alvo" conta como um oponente. */
 function millOf(text: string): CardFeatures['mill'] {
   const m = text.match(
-    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) (?:mills?|exiles the top) (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|\d+)(?: cards?)?/,
+    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) (?:mills?|exiles the top) (half their library|half of their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|\d+)(?: cards?)?/,
   );
   if (!m) return null;
   const words: Record<string, number> = {
@@ -616,7 +616,8 @@ function millOf(text: string): CardFeatures['mill'] {
     twenty: 20,
     x: 3,
   };
-  const amount = m[2] === 'half their library' ? 40 : (words[m[2]!] ?? Number(m[2]));
+  // Metade do grimório ≈ 40 cartas (Traumatize; Ulamog, the Defiler: "exiles the top half").
+  const amount = /^half/.test(m[2]!) ? 40 : (words[m[2]!] ?? Number(m[2]));
   const each = /each|any number/.test(m[1]!);
   const before = text.slice(0, m.index).split(/\n/).pop() ?? '';
   const per = /landfall|whenever a land/.test(before)
