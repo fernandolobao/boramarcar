@@ -93,6 +93,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    pt: 'Ao trocar a edição de só algumas cópias de uma carta, o aviso das cópias que ficam não aperta mais o campo de busca.',
+    en: 'When changing the printing of only some copies of a card, the note about the remaining copies no longer squeezes the search field.',
+  },
+  {
+    date: '2026-12-03',
     pt: 'Ao trocar a edição de uma carta foil, a lista de edições mostra o preço da versão foil.',
     en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
   },
