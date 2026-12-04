@@ -523,6 +523,7 @@
     },
     "visibilityLabel": "Who can see this deck",
     "priceBrl": "≈ {total} (proxies: {proxies})",
+    "priceDc500": "DC500: ≈ {total} without the commander, {fits, select, true {within the R$ 500 cap} other {above the R$ 500 cap}} (estimate from US dollar prices; the tournament uses its own price list).",
     "priceHintBrl": "Scryfall prices in US dollars, updated on import; in reais, converted using the Central Bank of Brazil PTAX rate ({rate} on {date}). These aren't Brazilian store prices — check each card on LigaMagic.",
     "ligaMagic": "See price on LigaMagic",
     "cardPrice": "Price: {usd}",
@@ -677,6 +678,7 @@
     "arcana": {
       "tab": "Arcana Bracket",
       "intro": "Complements the official bracket: six scores from 1 to 10 on how the deck plays and what it is like to play against it. It is an estimate from the list (it reads the card text and simulates games with no opponents); open each score to see where it came from.",
+      "introDuel": "Duel Commander has no official bracket: these are six scores from 1 to 10 on how the deck plays and what it is like to play against it, in a duel at 20 life. It is an estimate from the list (it reads the card text and simulates games without the opponent interacting); open each score to see where it came from.",
       "loading": "Calculating the Arcana Bracket… the first time can take a few seconds.",
       "loadError": "Could not calculate the Arcana Bracket.",
       "retry": "Try again",
@@ -1130,6 +1132,7 @@
   },
   "formats": {
     "commander": "Commander",
+    "duel_commander": "Duel Commander (1v1, DC500)",
     "brawl": "Brawl",
     "oathbreaker": "Oathbreaker",
     "two_headed_giant": "Two-Headed Giant (2×2)",

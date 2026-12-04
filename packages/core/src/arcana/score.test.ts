@@ -166,3 +166,45 @@ describe('Bracket Arcana: notas', () => {
     expect(ramp(mdfc)).toBe(ramp(plain));
   });
 });
+
+describe('Bracket Arcana no duelo', () => {
+  it('o mesmo deck é mais rápido no duelo, mas a escala de turnos do duelo é mais curta', () => {
+    const bear = {
+      name: 'Bear',
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Creature — Bear',
+      oracleText: '',
+      power: '3',
+      toughness: '3',
+      keywords: [],
+    };
+    const forest = {
+      name: 'Forest',
+      cmc: 0,
+      typeLine: 'Basic Land — Forest',
+      oracleText: '({T}: Add {G}.)',
+      producedMana: ['G'],
+    };
+    const commander = { ...bear, name: 'Bear Commander', typeLine: 'Legendary Creature — Bear' };
+    const input = {
+      commanders: [commander],
+      library: [...Array(30).fill(bear), ...Array(69).fill(forest)],
+      colorIdentity: ['G'],
+    };
+    const four = scoreArcana(input, { games: 300 });
+    const duel = scoreArcana(input, { games: 300, table: 'duel' });
+    expect(duel.simulation.goldTurn!).toBeLessThan(four.simulation.goldTurn!);
+    const gold = (r: typeof four) =>
+      r.axes.find((a) => a.axis === 'speed')!.indicators.find((i) => i.key === 'goldTurn')!.score;
+    // Duelo: (8 − turno) / 4; mesa de 4: (12 − turno) / 9.
+    expect(gold(duel)).toBeCloseTo(
+      Math.max(0, Math.min(1, (8 - duel.simulation.goldTurn!) / 4)),
+      2,
+    );
+    expect(gold(four)).toBeCloseTo(
+      Math.max(0, Math.min(1, (12 - four.simulation.goldTurn!) / 9)),
+      2,
+    );
+  });
+});

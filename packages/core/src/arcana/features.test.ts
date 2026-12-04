@@ -1262,6 +1262,40 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expect(cheap(3, 'Instant', 'Counter target spell.')).toBe(false);
   });
 
+  it('lendárias populares que o modelo não lia (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText, power: '2', toughness: '2' });
+    expect(
+      f(
+        'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+      ).attackDouble,
+    ).toBe(true);
+    expect(
+      f(
+        'Whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent.\nPartner',
+      ).commanderSplash,
+    ).toBe(true);
+    expect(
+      f(
+        'If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.\nChoose a Background',
+      ).counterBoost,
+    ).toBe(true);
+    expect(
+      f(
+        'Landfall — Whenever a land you control enters, you may have target player lose 3 life. If you do, put three +1/+1 counters on Ob Nixilis, the Fallen.',
+      ).landfall,
+    ).toEqual({ damageEach: 3, grow: 3, draw: false, mana: 0 });
+    expect(
+      f("Creatures you control with power or toughness 1 or less can't be blocked.").grantsEvasion,
+    ).toBe(true);
+    expect(
+      f(
+        "Indestructible\n{1}{U}: Target creature you control can't be blocked this turn.",
+        'Legendary Enchantment Creature — God',
+      ).grantsEvasion,
+    ).toBe(true);
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
@@ -1337,6 +1371,107 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
         'Enchantment',
       ),
     ).toMatchObject({ deathMana: true, triggerDouble: null });
+  });
+});
+
+describe('lendárias populares em branco, segunda leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '2', toughness: '2' });
+  it('Emry conjura artefatos do cemitério (recursão)', () => {
+    expect(
+      f(
+        'Affinity for artifacts\nWhen Emry enters, mill four cards.\n{T}: Choose target artifact card in your graveyard. You may cast that card this turn.',
+      ).recursion,
+    ).toBe(true);
+  });
+  it('Ulamog exila 20 cartas do grimório a cada ataque (moer)', () => {
+    expect(
+      f(
+        'Indestructible\nWhenever Ulamog attacks, defending player exiles the top twenty cards of their library.',
+      ).mill,
+    ).toEqual({ amount: 20, each: false, per: 'turn' });
+  });
+  it('Jin-Gitaxias copia a mágica (lista com vírgula antes do "or")', () => {
+    expect(
+      f(
+        'Whenever you cast an artifact, instant, or sorcery spell, copy that spell. You may choose new targets for the copy. This ability triggers only once each turn.',
+      ).spellCopy,
+    ).toBe(true);
+  });
+  it('Delney dobra os gatilhos das criaturas de poder até 2', () => {
+    expect(
+      f(
+        'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.',
+      ).triggerDouble,
+    ).toBe('small');
+  });
+  it('Thalia e Urabrask: criaturas dos oponentes entram viradas (defesa)', () => {
+    expect(
+      f('First strike\nCreatures and nonbasic lands your opponents control enter tapped.')
+        .lifeDefense,
+    ).toContain('pillowfort');
+    expect(
+      f('Creatures you control have haste.\nCreatures your opponents control enter tapped.')
+        .lifeDefense,
+    ).toContain('pillowfort');
+  });
+});
+
+describe('lendárias populares em branco, terceira leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '2', toughness: '2' });
+  it('clones que entram como cópia (Sakashima, Chameleon)', () => {
+    expect(
+      f(
+        "You may have Sakashima enter as a copy of another creature you control, except it has Sakashima's other abilities.",
+      ).copies,
+    ).toEqual({ repeat: false });
+    expect(
+      f(
+        'You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.',
+      ).copies,
+    ).toEqual({ repeat: false });
+  });
+  it('Arwen: as outras criaturas entram com marcadores (bônus de 2)', () => {
+    expect(
+      f(
+        "Each other creature you control enters with a number of additional +1/+1 counters on it equal to Arwen's toughness.",
+      ),
+    ).toMatchObject({ anthem: true, anthemSize: 2 });
+  });
+  it('Bruenor: +2/+0 por equipamento ligado', () => {
+    expect(
+      f('Each creature you control gets +2/+0 for each Equipment attached to it.').equipBoost,
+    ).toBe(2);
+  });
+  it('Halana and Alena: marcadores em outra criatura a cada combate', () => {
+    expect(
+      f(
+        "At the beginning of combat on your turn, put X +1/+1 counters on another target creature you control, where X is Halana and Alena's power.",
+      ).counters,
+    ).toBe('one');
+  });
+  it('dano recorrente na manutenção ou na etapa final; condicional e habilidade de ficha não contam', () => {
+    expect(
+      f(
+        "At the beginning of each opponent's upkeep, Mogis deals 2 damage to that player unless they sacrifice a creature of their choice.",
+        'Legendary Enchantment Creature — God',
+      ).upkeepDrain,
+    ).toBe(6);
+    expect(
+      f('At the beginning of your end step, each opponent loses 1 life.', 'Artifact').upkeepDrain,
+    ).toBe(3);
+    expect(
+      f(
+        'At the beginning of your end step, if there are thirty or more counters among artifacts and creatures you control, this artifact deals 10 damage to each opponent.',
+        'Artifact',
+      ).upkeepDrain,
+    ).toBe(0);
+    expect(
+      f(
+        'At the beginning of your end step, create a tapped 0/1 black Wizard creature token with "Whenever you cast a noncreature spell, this token deals 1 damage to each opponent."',
+      ).upkeepDrain,
+    ).toBe(0);
   });
 });
 

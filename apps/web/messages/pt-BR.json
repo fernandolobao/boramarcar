@@ -523,6 +523,7 @@
     },
     "visibilityLabel": "Quem vê este deck",
     "priceBrl": "≈ {total} (proxies: {proxies})",
+    "priceDc500": "DC500: ≈ {total} sem o comandante, {fits, select, true {dentro do teto de R$ 500} other {acima do teto de R$ 500}} (estimativa pelo preço em dólar; o torneio usa a tabela de preços dele).",
     "priceHintBrl": "Preços do Scryfall em dólar, atualizados na importação; em reais, convertidos pelo dólar PTAX do Banco Central ({rate} em {date}). Não são os preços das lojas brasileiras — veja cada carta na LigaMagic.",
     "ligaMagic": "Ver preço na LigaMagic",
     "cardPrice": "Preço: {usd}",
@@ -677,6 +678,7 @@
     "arcana": {
       "tab": "Bracket Arcana",
       "intro": "Complementa o bracket oficial: seis notas de 1 a 10 sobre como o deck joga e como é jogar contra ele. É uma estimativa pela lista (lê o texto das cartas e simula partidas sem oponentes); abra cada nota para ver de onde ela veio.",
+      "introDuel": "No Duel Commander não há bracket oficial: são seis notas de 1 a 10 sobre como o deck joga e como é jogar contra ele, num duelo com 20 de vida. É uma estimativa pela lista (lê o texto das cartas e simula partidas sem interação do oponente); abra cada nota para ver de onde ela veio.",
       "loading": "Calculando o Bracket Arcana… na primeira vez pode levar alguns segundos.",
       "loadError": "Não foi possível calcular o Bracket Arcana.",
       "retry": "Tentar de novo",
@@ -1130,6 +1132,7 @@
   },
   "formats": {
     "commander": "Commander",
+    "duel_commander": "Duel Commander (1×1, DC500)",
     "brawl": "Brawl",
     "oathbreaker": "Oathbreaker",
     "two_headed_giant": "Two-Headed Giant (2×2)",

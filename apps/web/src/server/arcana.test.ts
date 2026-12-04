@@ -63,3 +63,48 @@ describe('Bracket Arcana: Scryfall lento não trava a aba', () => {
     expect(hanging).toHaveBeenCalled();
   });
 });
+
+describe('Bracket Arcana por formato', () => {
+  const save = async (format: 'duel_commander' | 'modern') => {
+    const owner = await createTestUser(db);
+    const deck = await saveImportedDeck(db, {
+      ownerId: owner.id,
+      format,
+      deck: {
+        name: format,
+        source: 'text',
+        entries: [
+          { name: 'Bear Commander', quantity: 1, board: 'commander', scryfallId: 'cmd' },
+          { name: 'Forest', quantity: 30, board: 'mainboard', scryfallId: 'forest' },
+        ],
+      },
+      cards: [
+        card('cmd', 'Bear Commander', 'Legendary Creature — Bear'),
+        card('forest', 'Forest', 'Basic Land — Forest'),
+      ],
+    });
+    return { owner, deck };
+  };
+  const noFetch = vi.fn(async () => Response.json({ data: [], not_found: [] }));
+
+  it('Duel Commander tem a aba (duelo, 20 de vida)', async () => {
+    const { owner, deck } = await save('duel_commander');
+    const view = await getArcanaView(
+      db,
+      { deckId: deck.id, viewerId: owner.id },
+      { fetchFn: noFetch, budgetMs: 100 },
+    );
+    expect(view.result.axes).toHaveLength(6);
+  });
+
+  it('formato sem Bracket Arcana (Modern) responde que não há', async () => {
+    const { owner, deck } = await save('modern');
+    await expect(
+      getArcanaView(
+        db,
+        { deckId: deck.id, viewerId: owner.id },
+        { fetchFn: noFetch, budgetMs: 100 },
+      ),
+    ).rejects.toMatchObject({ code: 'invalid_input' });
+  });
+});
