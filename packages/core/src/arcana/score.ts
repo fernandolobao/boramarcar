@@ -196,7 +196,7 @@ const REACH: Record<string, number> = {
 /** As seis notas do deck, com o porquê de cada uma. */
 export function scoreArcana(
   input: ArcanaDeckInput,
-  options: { games?: number; seed?: number } = {},
+  options: { games?: number; seed?: number; blockers?: boolean } = {},
 ): ArcanaResult {
   const all: Analyzed[] = [...input.commanders, ...input.library].map((card) => ({
     card,
@@ -215,9 +215,10 @@ export function scoreArcana(
         engineMode: engine.mode,
         // Motor de combo: qualquer combo decisivo completo vale (e vence).
         engineSets: engine.combos.map((c) => c.cards),
+        graveyardPieces: engine.combos.flatMap((c) => c.graveyard ?? []),
         colorIdentity: input.colorIdentity,
       },
-      { games: options.games ?? 2000, seed: options.seed ?? 1 },
+      { games: options.games ?? 2000, seed: options.seed ?? 1, blockers: options.blockers },
     );
   let engine = detectEngine(input, all);
   let simulation = simulate(engine);

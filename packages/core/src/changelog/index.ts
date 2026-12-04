@@ -83,6 +83,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    pt: 'Ao publicar um rascunho, a lista "Edição da coleção" abre e dá para escolher a edição; antes ela abria escondida atrás da janela.',
+    en: 'When publishing a draft, the "Collection printing" list opens and lets you choose the printing; before, it opened hidden behind the window.',
+  },
+  {
+    date: '2026-12-03',
     pt: 'Ao trocar a edição de só algumas cópias de uma carta, o aviso das cópias que ficam não aperta mais o campo de busca.',
     en: 'When changing the printing of only some copies of a card, the note about the remaining copies no longer squeezes the search field.',
   },
