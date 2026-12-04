@@ -1174,6 +1174,41 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(ninja('Ninjutsu {U}'))).toBeGreaterThan(run(ninja('')) + 1);
   });
 
+  it('Isshin dobra o dreno ao atacar; Kediss leva o dano do comandante aos outros oponentes', () => {
+    const seeker = creature('Seeker', '{1}{G}', 1, {
+      oracleText:
+        'Whenever a creature you control attacks, each opponent loses 1 life and you gain 1 life.',
+    });
+    const isshin = (text: string) =>
+      creature('Isshin', '{3}{G}', 3, {
+        typeLine: 'Legendary Creature — Human Samurai',
+        oracleText: text,
+      });
+    const dpt = (c: SimCardInput, lib: SimCardInput[]) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...lib, ...repeat(forest, 99 - lib.length)], engine: [] },
+        OPTIONS,
+      ).damagePerTurn;
+    const isshinText =
+      'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.';
+    expect(dpt(isshin(isshinText), repeat(seeker, 20))).toBeGreaterThan(
+      dpt(isshin(''), repeat(seeker, 20)),
+    );
+    const kediss = (text: string) =>
+      creature('Kediss', '{1}{G}', 3, {
+        typeLine: 'Legendary Creature — Elemental Lizard',
+        oracleText: text,
+      });
+    expect(
+      dpt(
+        kediss(
+          'Whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent.',
+        ),
+        [],
+      ),
+    ).toBeGreaterThan(dpt(kediss(''), []) * 2);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

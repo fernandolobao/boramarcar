@@ -1262,6 +1262,40 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expect(cheap(3, 'Instant', 'Counter target spell.')).toBe(false);
   });
 
+  it('lendárias populares que o modelo não lia (texto real)', () => {
+    const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText, power: '2', toughness: '2' });
+    expect(
+      f(
+        'If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.',
+      ).attackDouble,
+    ).toBe(true);
+    expect(
+      f(
+        'Whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent.\nPartner',
+      ).commanderSplash,
+    ).toBe(true);
+    expect(
+      f(
+        'If you would put one or more counters on a creature or planeswalker you control or on yourself, put that many plus one of each of those kinds of counters on that permanent or player instead.\nChoose a Background',
+      ).counterBoost,
+    ).toBe(true);
+    expect(
+      f(
+        'Landfall — Whenever a land you control enters, you may have target player lose 3 life. If you do, put three +1/+1 counters on Ob Nixilis, the Fallen.',
+      ).landfall,
+    ).toEqual({ damageEach: 3, grow: 3, draw: false, mana: 0 });
+    expect(
+      f("Creatures you control with power or toughness 1 or less can't be blocked.").grantsEvasion,
+    ).toBe(true);
+    expect(
+      f(
+        "Indestructible\n{1}{U}: Target creature you control can't be blocked this turn.",
+        'Legendary Enchantment Creature — God',
+      ).grantsEvasion,
+    ).toBe(true);
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
