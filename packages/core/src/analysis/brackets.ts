@@ -17,6 +17,11 @@ export interface ComboInfo {
   twoCard: boolean;
   /** Pode ser considerado de duas cartas (ex.: precisa de algo comum além delas). */
   arguablyTwoCard: boolean;
+  /**
+   * Peças que o combo usa no cemitério, não em jogo (Devoted Druid e Morselhoarder com o Necrotic
+   * Ooze). Ausente em sinais antigos.
+   */
+  graveyard?: string[];
 }
 
 export interface BracketSignals {
@@ -97,7 +102,7 @@ const spellbookSchema = z.object({
     z.object({
       combo: z.object({
         id: z.string(),
-        uses: z.array(z.object({ card: cardRef })),
+        uses: z.array(z.object({ card: cardRef, zoneLocations: z.array(z.string()).default([]) })),
         produces: z
           .array(z.object({ feature: z.object({ name: z.string() }).optional() }).passthrough())
           .default([]),
@@ -146,6 +151,10 @@ export async function fetchSpellbookSignals(
         produces: c.combo.produces.flatMap((p) => (p.feature ? [p.feature.name] : [])),
         twoCard: c.definitelyTwoCard,
         arguablyTwoCard: c.arguablyTwoCard,
+        // Só no cemitério (G sem B): a peça precisa ir para lá, não entrar em jogo.
+        graveyard: c.combo.uses
+          .filter((u) => u.zoneLocations.includes('G') && !u.zoneLocations.includes('B'))
+          .map((u) => u.card.name),
       })),
   };
 }
@@ -189,6 +198,9 @@ const signalsSchema = z.object({
       produces: z.array(z.string()),
       twoCard: z.boolean(),
       arguablyTwoCard: z.boolean(),
+      // Obrigatório: sinais guardados antes do campo não passam, e o deck consulta o Spellbook de
+      // novo na próxima vez (a nota usa a estimativa local enquanto isso).
+      graveyard: z.array(z.string()),
     }),
   ),
 });
