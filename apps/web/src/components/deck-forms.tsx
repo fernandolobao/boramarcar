@@ -2,6 +2,7 @@
 
 import {
   DECK_VISIBILITIES,
+  defaultCollectionPick,
   formatRules,
   GAME_FORMATS,
   type DeckBoard,
@@ -296,6 +297,8 @@ export interface PublishCandidate {
   name: string;
   board: DeckBoard;
   fromScryfallId: string | null;
+  /** A carta do deck é foil (para começar escolhida a mesma cópia da coleção). */
+  fromFoil: boolean;
   /** Edição da linha no deck ("CMM #400"), ou `null` se não informada. */
   fromLabel: string | null;
   options: {
@@ -326,8 +329,14 @@ export function PublishDeck({
   /** Quem vê o deck depois de publicado (o rascunho é sempre privado). */
   const [visibility, setVisibility] = useState<DeckVisibility>('group');
   /** Por linha: índice da edição da coleção escolhida, ou `null` = adicionar como nova. */
+  // Começa escolhida a mesma edição do deck, se ela estiver livre na coleção.
   const [picks, setPicks] = useState<Record<string, number | null>>(() =>
-    Object.fromEntries(candidates.map((c) => [c.key, 0])),
+    Object.fromEntries(
+      candidates.map((c) => [
+        c.key,
+        defaultCollectionPick(c.options, { scryfallId: c.fromScryfallId, foil: c.fromFoil }),
+      ]),
+    ),
   );
   const publish = () =>
     void run(

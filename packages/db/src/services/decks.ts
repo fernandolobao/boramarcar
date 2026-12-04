@@ -1,5 +1,6 @@
 import {
   analyzeDeck,
+  compareCollectionPrints,
   boardOf,
   comparableCards,
   compareWithDecks,
@@ -499,9 +500,12 @@ export async function draftCollectionMatches(
     });
     byName.set(key, entry);
   }
-  return [...byName.values()]
-    .map((e) => ({ ...e, options: e.options.sort((a, b) => b.free - a.free) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    [...byName.values()]
+      // Edições em ordem alfabética (código e número), para achar a sua na lista.
+      .map((e) => ({ ...e, options: e.options.sort(compareCollectionPrints) }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  );
 }
 export type DraftCollectionMatch = Awaited<ReturnType<typeof draftCollectionMatches>>[number];
 
