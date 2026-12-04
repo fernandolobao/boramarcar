@@ -20,6 +20,17 @@ import {
 export interface SimCardInput extends ArcanaCardInput {
   manaCost?: string | null;
   producedMana?: readonly string[] | null;
+  /** Faces da carta (aventura: a criatura e a mágica da aventura, cada uma com o seu custo). */
+  faces?:
+    | readonly {
+        name: string;
+        manaCost: string | null;
+        typeLine: string;
+        oracleText: string | null;
+        power?: string | null;
+        toughness?: string | null;
+      }[]
+    | null;
 }
 
 export interface GoldfishDeck {
@@ -151,12 +162,43 @@ interface Prepared {
    * seguinte…; depois do último, a saga é sacrificada). `null` se não for saga.
    */
   chapters: Prepared[] | null;
+  /** Aventura: a mágica da outra face, com o custo dela (a carta é a criatura). */
+  adventure: Prepared | null;
 }
 
 const WORD_NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 const toNumber = (s: string) => WORD_NUMBERS[s] ?? Number(s);
 
 function prepare(card: SimCardInput, identity: string[]): Prepared {
+  // Aventura: a carta é a criatura (face da frente); a mágica da aventura, com o custo dela, vai
+  // primeiro e manda a carta para o exílio, de onde a criatura é conjurada depois.
+  const adventureFace =
+    card.faces?.length === 2 && /adventure/i.test(card.faces[1]!.typeLine) ? card.faces[1]! : null;
+  if (adventureFace) {
+    const front = card.faces![0]!;
+    const creature = prepare(
+      {
+        ...card,
+        manaCost: front.manaCost,
+        typeLine: front.typeLine,
+        oracleText: front.oracleText,
+        faces: null,
+      },
+      identity,
+    );
+    const cost = parseManaCost(adventureFace.manaCost);
+    creature.adventure = prepare(
+      {
+        name: `${card.name} (aventura)`,
+        manaCost: adventureFace.manaCost,
+        cmc: cost.generic + cost.pips.length,
+        typeLine: adventureFace.typeLine,
+        oracleText: adventureFace.oracleText,
+      },
+      identity,
+    );
+    return creature;
+  }
   const f = cardFeatures(card);
   // Sem o lembrete entre parênteses (o do Tesouro fala em "{T}, Sacrifice…: Add").
   const text = rulesText(card.oracleText);
@@ -234,6 +276,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     poisonTeam: f.overrun && f.damage.includes('poison') && !isCreature,
     answerOnly: f.answers.length > 0 && f.damage.length === 0 && !f.ramp && !f.draw,
     chapters: type.includes('saga') ? sagaChapters(card, text, identity) : null,
+    adventure: null,
   };
 }
 
@@ -387,6 +430,8 @@ function playGame(
 
   const command = [...commanders];
   const battlefield: Permanent[] = [];
+  /** Cartas de aventura no exílio: a criatura pode ser conjurada de lá. */
+  const onAdventure: Prepared[] = [];
   const played = new Set<string>(); // instantâneas e feitiços conjurados
   const inPlay = (name: string) =>
     played.has(name) || battlefield.some((p) => p.card.name === name);
@@ -622,6 +667,21 @@ function playGame(
         swapOut && card.swapCost && costSize(card.swapCost) < costSize(card.cost)
           ? pay(card.swapCost, pool)
           : null;
+      // Aventura: da mão, a mágica da aventura vai primeiro, se der para pagar (a não ser que a
+      // criatura seja peça do motor: esperar atrasaria o plano).
+      const fromExile = onAdventure.includes(card);
+      if (card.adventure && !fromCommand && !fromExile && !engine.has(card.name)) {
+        const paid = pay(card.adventure.cost, pool);
+        if (paid) {
+          for (const i of paid.sort((a, b) => b - a)) pool.splice(i, 1);
+          hand.splice(hand.indexOf(card), 1);
+          onAdventure.push(card);
+          played.add(card.adventure.name);
+          events.spells += 1;
+          resolve(card.adventure);
+          return true;
+        }
+      }
       const used = swapUsed ?? pay(card.cost, pool);
       if (!used) return false;
       if (swapUsed && swapOut) {
@@ -636,6 +696,7 @@ function playGame(
       for (let k = 0; k < card.f.ritualMana; k++) pool.push(ANY_COLOR);
       for (const i of used.sort((a, b) => b - a)) pool.splice(i, 1);
       if (fromCommand) command.splice(command.indexOf(card), 1);
+      else if (fromExile) onAdventure.splice(onAdventure.indexOf(card), 1);
       else hand.splice(hand.indexOf(card), 1);
       if (card.isPermanent) {
         // Entrou atacando (ninjutsu/sneak): ataca neste turno.
@@ -708,7 +769,12 @@ function playGame(
         progress = false;
         const options = [
           ...command.filter(pick).map((c) => [c, true] as const),
-          ...hand.filter((c) => !c.isLand && pick(c)).map((c) => [c, false] as const),
+          // Da mão, a carta de aventura também entra pelo que a aventura faz (Fertile Footsteps
+          // é ramp, mesmo com a criatura não sendo).
+          ...hand
+            .filter((c) => !c.isLand && (pick(c) || (!!c.adventure && pick(c.adventure))))
+            .map((c) => [c, false] as const),
+          ...onAdventure.filter(pick).map((c) => [c, false] as const),
         ].sort((a, b) => (a[0].cmc - b[0].cmc) * order);
         for (const [card, fromCommand] of options) {
           if (cast(card, fromCommand)) {

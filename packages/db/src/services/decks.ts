@@ -69,6 +69,7 @@ export async function upsertCards(db: Database, data: readonly CardData[]) {
         power: c.power ?? null,
         toughness: c.toughness ?? null,
         keywords: c.keywords ?? null,
+        faces: c.faces ?? null,
       })),
     )
     .onConflictDoUpdate({
@@ -102,6 +103,7 @@ export async function upsertCards(db: Database, data: readonly CardData[]) {
         power: sql`coalesce(excluded.power, ${cards.power})`,
         toughness: sql`coalesce(excluded.toughness, ${cards.toughness})`,
         keywords: sql`coalesce(excluded.keywords, ${cards.keywords})`,
+        faces: sql`coalesce(excluded.faces, ${cards.faces})`,
         updatedAt: new Date(),
       },
     });
@@ -174,6 +176,7 @@ export function toCardData(card: typeof cards.$inferSelect): CardData {
     toughness: card.toughness,
     keywords: card.keywords,
     arcanaTags: card.arcanaTags,
+    faces: card.faces,
   };
 }
 
@@ -197,6 +200,7 @@ export async function deckCardsForEnrichment(db: Database, deckId: string) {
       rolesCheckedAt: cards.rolesCheckedAt,
       typeLine: cards.typeLine,
       keywords: cards.keywords,
+      faces: cards.faces,
     })
     .from(deckCards)
     .innerJoin(cards, eq(cards.scryfallId, deckCards.scryfallId))
@@ -212,6 +216,8 @@ export async function deckCardsForEnrichment(db: Database, deckId: string) {
           r.legalities === null ||
           // Cache anterior ao Bracket Arcana (sem palavras-chave nem poder): relê uma vez.
           r.keywords === null ||
+          // Cache anterior às faces (custo e texto de cada uma: aventuras): relê uma vez.
+          (r.name.includes(' // ') && r.faces === null) ||
           // Cache anterior ao verso das cartas de duas faces: relê uma vez.
           (r.name.includes(' // ') &&
             r.backImageUri === null &&

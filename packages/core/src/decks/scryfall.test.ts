@@ -82,6 +82,64 @@ describe('mapScryfallCard', () => {
   });
 });
 
+describe('mapScryfallCard: faces (aventura)', () => {
+  it('guarda custo, tipo, texto, poder e resistência de cada face; carta de uma face só guarda []', () => {
+    const giant = mapScryfallCard({
+      id: 'g',
+      name: 'Beanstalk Giant // Fertile Footsteps',
+      cmc: 7,
+      type_line: 'Creature — Giant // Sorcery — Adventure',
+      color_identity: ['G'],
+      card_faces: [
+        {
+          name: 'Beanstalk Giant',
+          mana_cost: '{6}{G}',
+          type_line: 'Creature — Giant',
+          oracle_text:
+            "Beanstalk Giant's power and toughness are each equal to the number of lands you control.",
+          power: '*',
+          toughness: '*',
+        },
+        {
+          name: 'Fertile Footsteps',
+          mana_cost: '{2}{G}',
+          type_line: 'Sorcery — Adventure',
+          oracle_text:
+            'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+        },
+      ],
+    });
+    expect(giant.faces).toEqual([
+      {
+        name: 'Beanstalk Giant',
+        manaCost: '{6}{G}',
+        typeLine: 'Creature — Giant',
+        oracleText:
+          "Beanstalk Giant's power and toughness are each equal to the number of lands you control.",
+        power: '*',
+        toughness: '*',
+      },
+      {
+        name: 'Fertile Footsteps',
+        manaCost: '{2}{G}',
+        typeLine: 'Sorcery — Adventure',
+        oracleText:
+          'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+        power: null,
+        toughness: null,
+      },
+    ]);
+    const single = mapScryfallCard({
+      id: 's',
+      name: 'Sol Ring',
+      cmc: 1,
+      type_line: 'Artifact',
+      color_identity: [],
+    });
+    expect(single.faces).toEqual([]);
+  });
+});
+
 describe('fetchScryfallCollection', () => {
   it('divide em lotes de 75, deduplica e coleta não encontradas', async () => {
     const entries = Array.from({ length: 80 }, (_, i) => ({ name: `Card ${i}` }));
