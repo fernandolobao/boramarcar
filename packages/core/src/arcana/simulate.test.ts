@@ -1142,6 +1142,38 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(['Druid']).engineTurn).not.toBeNull();
   });
 
+  it('combate contra a mesa (opcional): bloqueadores param quem não tem evasão', () => {
+    const bear = creature('Bear', '{1}{G}', 3);
+    const bird = creature('Bird', '{1}{G}', 3, { keywords: ['Flying'] });
+    const run = (c: SimCardInput, blockers: boolean) =>
+      simulateGoldfish(
+        { commanders: [], library: [...repeat(c, 30), ...repeat(forest, 69)], engine: [] },
+        { ...OPTIONS, blockers },
+      ).damagePerTurn;
+    // Solo (o padrão): voar não muda nada.
+    expect(run(bird, false)).toBe(run(bear, false));
+    // Contra a mesa: os ursos são bloqueados; os pássaros passam.
+    expect(run(bear, true)).toBeLessThan(run(bear, false));
+    expect(run(bird, true)).toBe(run(bird, false));
+  });
+
+  it('contra a mesa, o ninja entra sem bloqueio (troca só por atacante que passou)', () => {
+    const bird = creature('Bird', '{U}', 1, { keywords: ['Flying'] });
+    const ninja = (text: string) =>
+      creature('Ninja', '{4}{U}{U}', 6, { typeLine: 'Creature — Human Ninja', oracleText: text });
+    const run = (n: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(bird, 20), ...repeat(n, 20), ...repeat(island, 59)],
+          engine: [],
+        },
+        { ...OPTIONS, blockers: true },
+      ).damagePerTurn;
+    // Sem a regra, o ninja trocado seria bloqueado e o ganho cairia para quase nada (~0,1).
+    expect(run(ninja('Ninjutsu {U}'))).toBeGreaterThan(run(ninja('')) + 1);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {

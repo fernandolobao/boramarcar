@@ -1216,6 +1216,25 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     expect(r('{T}: Add {G}.')).toBe(0);
   });
 
+  it('evasão para o combate contra a mesa (texto real): time, equipada e fichas', () => {
+    const f = (oracleText: string, typeLine: string) =>
+      cardFeatures({ name: 'X', cmc: 3, typeLine, oracleText });
+    expect(
+      f('Other creatures you control have trample.', 'Legendary Creature — Human').teamEvasion,
+    ).toBe(true);
+    expect(
+      f("Equipped creature can't be blocked and has shroud.\nEquip {2}", 'Artifact — Equipment')
+        .attachEvasion,
+    ).toBe(true);
+    expect(
+      f(
+        'At the beginning of your upkeep, create a 1/1 black Faerie Rogue creature token with flying. You lose 1 life.',
+        'Tribal Enchantment — Faerie',
+      ).evasiveTokens,
+    ).toBe(true);
+    expect(f('Create two 1/1 white Soldier creature tokens.', 'Sorcery').evasiveTokens).toBe(false);
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });
