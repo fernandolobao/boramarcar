@@ -865,6 +865,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     tag('pillowfort') ||
     /can't attack you\b/.test(text) ||
     /\bgoad(s|ed)?\b/.test(text) ||
+    // Mirri: "no more than one creature can attack you each combat".
+    /no more than one creature can attack you/.test(text) ||
     // Thalia, Urabrask: as criaturas dos oponentes entram viradas.
     /creatures (and [a-z ]+ )?your opponents control enter tapped/.test(text)
   )
@@ -1035,7 +1037,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
               text,
             )
           ? 'one'
-          : null,
+          : // Earthbend a cada ataque ou turno (Toph, Earthbending Master): marcadores numa criatura.
+            /\b(whenever|at the beginning of)\b[^.]*\bearthbend\b/.test(text)
+            ? 'one'
+            : null,
     // "Would be put… twice that many" (Doubling Season) ou "that many plus one" (Hardened Scales,
     // Lae'zel, que vale para todo tipo de marcador).
     counterBoost:
@@ -1299,6 +1304,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /exile one of them face down[^.]*\. you may cast that card/.test(text) ||
       /you may cast target [^.]*card from that player's graveyard/.test(text) ||
       /you may cast (up to two spells|[^.]*spells?) from among the other cards exiled/.test(text) ||
+      // Dar cascata às suas mágicas (Zhulodok): uma mágica a mais de graça.
+      /spells you cast [^.]*have "?cascade/.test(text) ||
       /exile the top (card|two cards|\w+ cards) of [^.]*library[^.]*\. [^.]*you may (play|cast)/.test(
         text,
       ) ||

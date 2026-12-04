@@ -1548,3 +1548,36 @@ describe('Ulamog, the Defiler (texto real)', () => {
     expect(f.mill).toEqual({ amount: 40, each: false, per: null });
   });
 });
+
+describe('lendárias populares em branco, quinta leva (texto real)', () => {
+  const f = (oracleText: string) =>
+    cardFeatures({
+      name: 'X',
+      cmc: 4,
+      typeLine: 'Legendary Creature',
+      oracleText,
+      power: '2',
+      toughness: '2',
+    });
+  it('Mirri limita quem ataca você (defesa da vida)', () => {
+    expect(
+      f(
+        "First strike\nWhenever Mirri attacks, each opponent can't block with more than one creature this combat.\nAs long as Mirri is tapped, no more than one creature can attack you each combat.",
+      ).lifeDefense,
+    ).toContain('pillowfort');
+  });
+  it('Toph, Earthbending Master: earthbend a cada ataque (marcadores)', () => {
+    expect(
+      f(
+        'Landfall — Whenever a land you control enters, you get an experience counter.\nWhenever you attack, earthbend X, where X is the number of experience counters you have.',
+      ).counters,
+    ).toBe('one');
+  });
+  it('Zhulodok dá cascata às mágicas grandes (cartas a mais)', () => {
+    expect(
+      f(
+        'Colorless spells you cast from your hand with mana value 7 or greater have "cascade, cascade."',
+      ).draw,
+    ).toBe(true);
+  });
+});
