@@ -30,6 +30,12 @@ export type ArcanaLifeDefense = 'blocker' | 'lifegain' | 'fog' | 'pillowfort';
 
 export interface CardFeatures {
   answers: ArcanaAnswer[];
+  /**
+   * O que a contramágica cobre quando a ameaça é conjurada: `any` ("counter target spell"),
+   * `noncreature` (artefatos e encantamentos) ou `creature`. Na Interação, meia resposta a cada
+   * tipo de ameaça coberto.
+   */
+  counterScope: 'any' | 'noncreature' | 'creature' | null;
   /** Instantânea, com Lampejo ou com "segundo dividido": responde na hora. */
   instantSpeed: boolean;
   /**
@@ -891,6 +897,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
 
   return {
     answers,
+    counterScope: /\bcounter target spell\b/.test(text)
+      ? 'any'
+      : /\bcounter target noncreature spell\b/.test(text)
+        ? 'noncreature'
+        : /\bcounter target creature spell\b/.test(text)
+          ? 'creature'
+          : null,
     instantSpeed,
     cheap:
       card.cmc <= 2 ||

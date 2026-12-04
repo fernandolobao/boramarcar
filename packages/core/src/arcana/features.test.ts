@@ -1581,3 +1581,14 @@ describe('lendárias populares em branco, quinta leva (texto real)', () => {
     ).toBe(true);
   });
 });
+
+describe('contramágica: o que cobre (texto real)', () => {
+  const scope = (oracleText: string) =>
+    cardFeatures({ name: 'X', cmc: 2, typeLine: 'Instant', oracleText }).counterScope;
+  it('ampla, só não-criatura, só criatura; e o que não é contramágica', () => {
+    expect(scope('Counter target spell.')).toBe('any');
+    expect(scope('Counter target noncreature spell.')).toBe('noncreature');
+    expect(scope('Counter target creature spell.')).toBe('creature');
+    expect(scope('Destroy target creature.')).toBeNull();
+  });
+});
