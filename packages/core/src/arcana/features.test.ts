@@ -1373,3 +1373,46 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toMatchObject({ deathMana: true, triggerDouble: null });
   });
 });
+
+describe('lendárias populares em branco, segunda leva (texto real)', () => {
+  const f = (oracleText: string, typeLine = 'Legendary Creature') =>
+    cardFeatures({ name: 'X', cmc: 4, typeLine, oracleText, power: '2', toughness: '2' });
+  it('Emry conjura artefatos do cemitério (recursão)', () => {
+    expect(
+      f(
+        'Affinity for artifacts\nWhen Emry enters, mill four cards.\n{T}: Choose target artifact card in your graveyard. You may cast that card this turn.',
+      ).recursion,
+    ).toBe(true);
+  });
+  it('Ulamog exila 20 cartas do grimório a cada ataque (moer)', () => {
+    expect(
+      f(
+        'Indestructible\nWhenever Ulamog attacks, defending player exiles the top twenty cards of their library.',
+      ).mill,
+    ).toEqual({ amount: 20, each: false, per: 'turn' });
+  });
+  it('Jin-Gitaxias copia a mágica (lista com vírgula antes do "or")', () => {
+    expect(
+      f(
+        'Whenever you cast an artifact, instant, or sorcery spell, copy that spell. You may choose new targets for the copy. This ability triggers only once each turn.',
+      ).spellCopy,
+    ).toBe(true);
+  });
+  it('Delney dobra os gatilhos das criaturas de poder até 2', () => {
+    expect(
+      f(
+        'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.',
+      ).triggerDouble,
+    ).toBe('small');
+  });
+  it('Thalia e Urabrask: criaturas dos oponentes entram viradas (defesa)', () => {
+    expect(
+      f('First strike\nCreatures and nonbasic lands your opponents control enter tapped.')
+        .lifeDefense,
+    ).toContain('pillowfort');
+    expect(
+      f('Creatures you control have haste.\nCreatures your opponents control enter tapped.')
+        .lifeDefense,
+    ).toContain('pillowfort');
+  });
+});

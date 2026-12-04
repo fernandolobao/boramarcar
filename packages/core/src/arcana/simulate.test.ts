@@ -1223,3 +1223,25 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(r.peakDamage).toBe(0);
   });
 });
+
+describe('Delney na simulação', () => {
+  it('dobra o dreno ao atacar das criaturas pequenas, não das grandes', () => {
+    const drain = 'Whenever this creature attacks, each opponent loses 1 life.';
+    const small = creature('Small', '{1}{G}', 1, { oracleText: drain });
+    const big = creature('Big', '{1}{G}', 4, { oracleText: drain });
+    const delney = (text: string) =>
+      creature('Delney', '{1}{G}', 2, {
+        typeLine: 'Legendary Creature — Human Scout',
+        oracleText: text,
+      });
+    const text =
+      'If a triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time.';
+    const dpt = (c: SimCardInput, lib: SimCardInput) =>
+      simulateGoldfish(
+        { commanders: [c], library: [...repeat(lib, 20), ...repeat(forest, 79)], engine: [] },
+        { games: 300, seed: 7 },
+      ).damagePerTurn;
+    expect(dpt(delney(text), small)).toBeGreaterThan(dpt(delney(''), small));
+    expect(dpt(delney(text), big)).toBeCloseTo(dpt(delney(''), big), 5);
+  });
+});

@@ -121,7 +121,8 @@ export interface CardFeatures {
    * Gatilhos de um tipo de fonte disparam de novo: das lendárias (Annie Joins Up) ou das criaturas
    * do tipo escolhido (Roaming Throne; aproximado como todas as criaturas).
    */
-  triggerDouble: 'legendary' | 'creature' | null;
+  /** `small`: criaturas suas de poder até 2 (Delney). */
+  triggerDouble: 'legendary' | 'creature' | 'small' | null;
   /** Black Market: um marcador a cada criatura que morre; mana igual aos marcadores no seu turno. */
   deathMana: boolean;
   /** Gatilhos de morte disparam de novo (Teysa Karlov, Drivnod). */
@@ -591,7 +592,7 @@ function textAnswers(text: string, keywords: readonly string[]): Set<ArcanaAnswe
 /** Moer o oponente (ver `CardFeatures.mill`). "O jogador alvo" conta como um oponente. */
 function millOf(text: string): CardFeatures['mill'] {
   const m = text.match(
-    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) mills? (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|x|\d+)(?: cards?)?/,
+    /(each opponent|each other player|each player|any number of target players each|target opponent|target player|that player|defending player) (?:mills?|exiles the top) (half their library|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|x|\d+)(?: cards?)?/,
   );
   if (!m) return null;
   const words: Record<string, number> = {
@@ -612,6 +613,7 @@ function millOf(text: string): CardFeatures['mill'] {
     thirteen: 13,
     fourteen: 14,
     fifteen: 15,
+    twenty: 20,
     x: 3,
   };
   const amount = m[2] === 'half their library' ? 40 : (words[m[2]!] ?? Number(m[2]));
@@ -846,7 +848,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     lifeDefense.push('lifegain');
   if (tag('fog') || /prevent all combat damage/.test(text)) lifeDefense.push('fog');
   // Provocar também afasta os ataques de você (as provocadas atacam outro jogador).
-  if (tag('pillowfort') || /can't attack you\b/.test(text) || /\bgoad(s|ed)?\b/.test(text))
+  if (
+    tag('pillowfort') ||
+    /can't attack you\b/.test(text) ||
+    /\bgoad(s|ed)?\b/.test(text) ||
+    // Thalia, Urabrask: as criaturas dos oponentes entram viradas.
+    /creatures (and [a-z ]+ )?your opponents control enter tapped/.test(text)
+  )
     lifeDefense.push('pillowfort');
 
   // Resiliência
@@ -954,7 +962,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
               text,
             )
           ? 'creature'
-          : null,
+          : /triggered ability of a creature you control with power 2 or less triggers, that ability triggers an additional time/.test(
+                text,
+              )
+            ? 'small'
+            : null,
     deathMana:
       /whenever a creature dies, put a charge counter[\s\S]{0,120}?add \{[wubrgc]\} for each charge counter/.test(
         text,
@@ -1017,7 +1029,7 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       tag('recursion') ||
       role('recursion') ||
       GRAVEYARD_KEYWORDS.some((k) => has(keywords, k)) ||
-      /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield/.test(
+      /(cast|play)[^.]*from your graveyard|return target [^.]*card from your graveyard|from a graveyard onto the battlefield|card in your graveyard\. you may cast (that|it)/.test(
         text,
       ) ||
       // Animate Dead (aura que traz uma criatura do cemitério) e Kaya's Ghostform.
@@ -1220,7 +1232,8 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /that's enchanted or equipped attacks, that creature gains double strike/.test(text),
     // A cópia pode vir na frase seguinte ("If you do, copy that spell": Aziza).
     spellCopy:
-      /whenever you cast an? (instant or sorcery|instant|sorcery) spell[^\n]*copy (that|it)/.test(
+      // Também em lista (Jin-Gitaxias: "an artifact, instant, or sorcery spell").
+      /whenever you cast an? (?:[a-z]+,? )*(?:or )?(instant|sorcery) spell[^\n]*copy (that|it)/.test(
         text,
       ),
     fixer:
