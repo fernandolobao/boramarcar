@@ -61,6 +61,8 @@ export interface GoldfishOptions {
   games?: number;
   seed?: number;
   maxTurns?: number;
+  /** Mesa: de 4 (Commander, o padrão) ou duelo (Duel Commander, 20 de vida). */
+  table?: ArcanaTable;
 }
 
 export interface GoldfishResult {
@@ -86,11 +88,56 @@ export interface GoldfishResult {
   winsByTurn: number[];
 }
 
-const LIFE_TOTAL = 120;
-const POISON_PER_LIFE = 4; // 30 marcadores ≈ 120 de vida.
-/** Moer: ~80 cartas no grimório de cada oponente ≈ 40 de vida, então cada carta vale 0,5. */
-const MILL_PER_LIFE = 0.5;
-const COMMANDER_LETHAL = 21;
+/**
+ * A mesa da simulação. Os efeitos de "cada oponente" já vêm contados três vezes (mesa de 4, 120
+ * de vida); o duelo (Duel Commander) usa a mesma escala: o dano a um alvo só vale três vezes e
+ * vence em 60 (= 3 × 20 de vida), então "cada oponente perde 2" vale o mesmo que 2 de dano.
+ */
+export type ArcanaTable = 'multiplayer' | 'duel';
+interface TableRules {
+  /** Vida equivalente para vencer (na escala dos efeitos de "cada oponente" × 3). */
+  life: number;
+  /** Quanto vale o dano a um alvo só (combate, mágica num alvo). */
+  single: number;
+  /** Vida por marcador de veneno: 30 marcadores na mesa de 4; 10 no duelo (20 de vida). */
+  poisonPerLife: number;
+  /** Vida por carta moída (por oponente): ~80 cartas ≈ 40; no duelo ~93 ≈ 20. */
+  millPerLife: number;
+  /** Moer "target player" vale um oponente; "each" vale três (no duelo, o único oponente). */
+  millSingle: number;
+  /** Peso a mais do dano de comandante (21 mata um oponente de 40); no duelo, 21 > 20: nenhum. */
+  commanderBonus: number;
+  /** Provocar só faz sentido com outros oponentes. */
+  goad: boolean;
+  /**
+   * Vitória antes do motor conta o motor como pronto naquele turno. No duelo (20 de vida) isso é
+   * comum e, sem a regra, o motor "nunca" ficaria pronto; na mesa de 4, fica como está (mudaria a
+   * calibração).
+   */
+  engineOnWin: boolean;
+}
+const TABLES: Record<ArcanaTable, TableRules> = {
+  multiplayer: {
+    life: 120,
+    single: 1,
+    poisonPerLife: 4,
+    millPerLife: 0.5,
+    millSingle: 1,
+    commanderBonus: 120 / (3 * 21) - 1,
+    goad: true,
+    engineOnWin: false,
+  },
+  duel: {
+    life: 60,
+    single: 3,
+    poisonPerLife: 2,
+    millPerLife: 20 / 93,
+    millSingle: 3,
+    commanderBonus: 0,
+    goad: false,
+    engineOnWin: true,
+  },
+};
 const COLORS = ['W', 'U', 'B', 'R', 'G'];
 
 /** Gerador pseudoaleatório com semente (mulberry32). */
@@ -158,6 +205,8 @@ interface Prepared {
   drawEach: number;
   /** Dano direto ao ser conjurada (instantâneas e feitiços). */
   burn: number;
+  /** A mágica de dano atinge cada oponente (já contada três vezes em `burn`). */
+  burnEach: boolean;
   overrunBonus: number;
   poisonTeam: boolean;
   /** Só responde ameaças (fica na mão no goldfish). */
@@ -258,10 +307,8 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
   const burnMatch = text.match(
     /deals? (\d+) damage to (any target|each opponent|target (player|opponent))/,
   );
-  const burn =
-    !isPermanent && burnMatch
-      ? Number(burnMatch[1]) * (burnMatch[2] === 'each opponent' ? 3 : 1)
-      : 0;
+  const burnEach = burnMatch?.[2] === 'each opponent';
+  const burn = !isPermanent && burnMatch ? Number(burnMatch[1]) * (burnEach ? 3 : 1) : 0;
   const pump = text.match(/creatures you control get \+(\d+|x)\/\+/);
 
   return {
@@ -286,6 +333,7 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     // Compra ao conjurar conta a cada mágica (em `cast`), não uma por turno.
     drawEach: repeated && (f.draw || drawMatch) && !f.castDraw && !f.enterDraw ? 1 : 0,
     burn,
+    burnEach,
     overrunBonus: f.overrun ? (pump && pump[1] !== 'x' ? Number(pump[1]) : 3) : 0,
     poisonTeam: f.overrun && f.damage.includes('poison') && !isCreature,
     answerOnly: f.answers.length > 0 && f.damage.length === 0 && !f.ramp && !f.draw,
@@ -451,6 +499,7 @@ function playGame(
   random: () => number,
   maxTurns: number,
   graveyard: ReadonlySet<string> = new Set(),
+  table: TableRules = TABLES.multiplayer,
 ): GameOutcome {
   const shuffle = (cards: Prepared[]) => {
     const deck = [...cards];
@@ -818,9 +867,9 @@ function playGame(
     const resolve = (card: Prepared) => {
       if (card.f.monarch) monarch = true;
       // Provocar todas as criaturas (Disrupt Decorum): cada oponente leva um ataque (~3) de outro.
-      if (card.f.goad?.all && !card.f.goad.repeat) goadDamage += 3 * 3;
+      if (card.f.goad?.all && !card.f.goad.repeat && table.goad) goadDamage += 3 * 3;
       if (card.f.mill && card.f.mill.per === null)
-        milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : 1);
+        milledNow += card.f.mill.amount * (card.f.mill.each ? 3 : table.millSingle);
       // Fichas criadas ao entrar/conjurar (as de "a cada turno" entram antes do combate).
       if (card.f.tokens && !card.f.tokens.repeat) addTokens(card.f.tokens, turn);
       if (card.f.artifactTokens && !card.f.artifactTokens.repeat)
@@ -844,7 +893,7 @@ function playGame(
         const i = target ? deck.findIndex((d) => d.name === target) : -1;
         if (i >= 0) hand.push(...deck.splice(i, 1));
       }
-      burn += card.burn;
+      burn += card.burnEach ? card.burn : card.burn * table.single;
       overrun += card.overrunBonus;
       poisonTeam ||= card.poisonTeam;
     };
@@ -1079,7 +1128,9 @@ function playGame(
       const hits =
         (p.card.f.doubleStrike || (p === carrier && equippedDoubleStrike) ? 2 : 1) * extraCombat;
       const dealt = power * hits * amplify;
-      const lifeEquivalent = p.card.infect || poisonTeam ? dealt * POISON_PER_LIFE : dealt;
+      // Dano a um alvo só (o oponente atacado); veneno em vida equivalente.
+      const lifeEquivalent =
+        (p.card.infect || poisonTeam ? dealt * table.poisonPerLife : dealt) * table.single;
       turnDamage += lifeEquivalent;
       attackers += 1;
       biggest = Math.max(biggest, power);
@@ -1099,19 +1150,19 @@ function playGame(
     // Terrenos que viram criatura (Mutavault) atacam a partir do turno 4 (mana para animar).
     for (const p of battlefield) {
       if (!p.card.isLand || !p.card.f.manland || p.sinceTurn >= turn || turn < 4) continue;
-      turnDamage += (p.card.f.manland + anthems) * amplify;
+      turnDamage += (p.card.f.manland + anthems) * amplify * table.single;
       attackers += 1;
     }
-    if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify;
+    if (doubleStrikeGear) turnDamage += biggest * extraCombat * amplify * table.single;
     // Edea, Loki: a cada combate, uma criatura do oponente ataca do nosso lado (poder 3 em média).
     const stolen = battlefield.filter((p) => p.card.f.stealAttacker && p.sinceTurn < turn).length;
     if (stolen) {
-      turnDamage += 3 * stolen * extraCombat * amplify;
+      turnDamage += 3 * stolen * extraCombat * amplify * table.single;
       attackers += stolen;
     }
     // Xenagos: a cada combate, a maior criatura ganha +X/+X igual ao próprio poder.
     if (battlefield.some((p) => p.card.f.combatDouble))
-      turnDamage += biggest * extraCombat * amplify;
+      turnDamage += biggest * extraCombat * amplify * table.single;
     // Dano a cada ataque (Sanctum Seeker por atacante; Arabella uma vez).
     if (attackers > 0)
       for (const p of battlefield) {
@@ -1177,7 +1228,8 @@ function playGame(
     if (ringTempts >= 4 && attackers > 0) turnDamage += 9;
     // Provocar todo turno: uma criatura do oponente (poder ~3) ataca outro oponente.
     for (const p of battlefield)
-      if (p.card.f.goad?.repeat && p.sinceTurn <= turn) goadDamage += p.card.f.goad.all ? 9 : 3;
+      if (p.card.f.goad?.repeat && p.sinceTurn <= turn && table.goad)
+        goadDamage += p.card.f.goad.all ? 9 : 3;
     turnDamage += burn * amplify + etbDamage + revealDamage + goadDamage;
     // Moer o oponente: mágicas deste turno e permanentes que moem de novo (a cada turno, por
     // terreno ou por permanente que entra). Bruvac dobra; com Mindcrank o dano também mói.
@@ -1186,14 +1238,14 @@ function playGame(
       const m = p.card.f.mill;
       if (!m || m.per === null || p.sinceTurn > turn) continue;
       const times = m.per === 'land' ? events.lands : m.per === 'enter' ? events.entered : 1;
-      milled += m.amount * (m.each ? 3 : 1) * times;
+      milled += m.amount * (m.each ? 3 : table.millSingle) * times;
     }
     if (battlefield.some((p) => p.card.f.millBoost === 'double')) milled *= 2;
-    turnDamage += milled * MILL_PER_LIFE;
+    turnDamage += milled * table.millPerLife;
     if (battlefield.some((p) => p.card.f.millBoost === 'fromDamage'))
-      turnDamage += turnDamage * MILL_PER_LIFE;
+      turnDamage += turnDamage * table.millPerLife;
     peak = Math.max(peak, turnDamage);
-    const weighted = turnDamage + turnCommander * (LIFE_TOTAL / (3 * COMMANDER_LETHAL) - 1);
+    const weighted = turnDamage + turnCommander * table.commanderBonus;
     peakWeighted = Math.max(peakWeighted, weighted);
     weightedTotal += weighted;
     // Segunda fase principal: a mana dos altares conjura o que der (vale para o próximo turno).
@@ -1212,9 +1264,9 @@ function playGame(
     );
     // Vitória: os três oponentes mortos. Em vida equivalente (dano de comandante vale 120/63),
     // 120 é a mesa toda; 21 de comandante num oponente só derruba um.
-    if (comboReady || weightedTotal >= LIFE_TOTAL) {
+    if (comboReady || weightedTotal >= table.life) {
       return {
-        engineTurn,
+        engineTurn: engineTurn ?? (table.engineOnWin && sets.length ? turn : null),
         winTurn: turn,
         peak,
         damageAfterEngine,
@@ -1245,7 +1297,11 @@ export function simulateGoldfish(
   deck: GoldfishDeck,
   options: GoldfishOptions = {},
 ): GoldfishResult {
-  const { games = 2000, seed = 1, maxTurns = 15 } = options;
+  const { games = 2000, seed = 1, maxTurns = 15, table = 'multiplayer' } = options;
+  const rules = TABLES[table];
+  // Mostrado: dano real (no duelo, no único oponente). Para a nota: na escala da mesa de 4.
+  const shown = 1 / rules.single;
+  const toScore = TABLES.multiplayer.life / rules.life;
   const identity = [...(deck.colorIdentity ?? [])];
   const cache = new Map<string, Prepared>();
   const prep = (c: SimCardInput) => {
@@ -1282,6 +1338,7 @@ export function simulateGoldfish(
         random,
         maxTurns,
         new Set(deck.graveyardPieces ?? []),
+        rules,
       ),
     );
 
@@ -1297,13 +1354,13 @@ export function simulateGoldfish(
     games,
     engineTurn: engineMedian > maxTurns ? null : engineMedian,
     goldTurn: goldMedian > maxTurns ? null : goldMedian,
-    peakDamage: median(outcomes.map((o) => o.peak)),
+    peakDamage: median(outcomes.map((o) => o.peak)) * shown,
     damagePerTurn: afterTurns
-      ? outcomes.reduce((n, o) => n + o.damageAfterEngine, 0) / afterTurns
+      ? (outcomes.reduce((n, o) => n + o.damageAfterEngine, 0) / afterTurns) * shown
       : 0,
-    peakWeighted: median(outcomes.map((o) => o.peakWeighted)),
+    peakWeighted: median(outcomes.map((o) => o.peakWeighted)) * toScore,
     damagePerTurnWeighted: afterTurns
-      ? outcomes.reduce((n, o) => n + o.damageAfterEngineWeighted, 0) / afterTurns
+      ? (outcomes.reduce((n, o) => n + o.damageAfterEngineWeighted, 0) / afterTurns) * toScore
       : 0,
     engineByTurn6:
       outcomes.filter((o) => o.engineTurn !== null && o.engineTurn <= 6).length / games,

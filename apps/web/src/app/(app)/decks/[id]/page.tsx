@@ -166,8 +166,8 @@ export default async function DeckPage({ params, searchParams }: Props) {
       : null;
   const background = artCropUrl(hero?.card?.imageUri);
   const profile = deckFormatProfile(format);
-  // Bracket Arcana: só Commander e só quem tem a flag `arcana-bracket` (lista de e-mails).
-  const showArcana = Boolean(profile.brackets) && (await canSeeArcana(user));
+  // Bracket Arcana: Commander e Duel Commander, só para quem tem a flag `arcana-bracket`.
+  const showArcana = Boolean(profile.arcana) && (await canSeeArcana(user));
   const comparison = analysis.commanders.length
     ? await compareWithCommanderDecks(getDb(), {
         deckId: deck.id,
@@ -542,7 +542,9 @@ export default async function DeckPage({ params, searchParams }: Props) {
                       {
                         id: 'arcana',
                         title: t('arcana.tab'),
-                        content: <ArcanaBracket deckId={deck.id} />,
+                        content: (
+                          <ArcanaBracket deckId={deck.id} duel={profile.arcana === 'duel'} />
+                        ),
                       },
                     ]
                   : []),

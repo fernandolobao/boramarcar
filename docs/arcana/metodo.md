@@ -155,6 +155,25 @@ Atualize esta lista a cada rodada: o que entrou sai daqui; o que for achado entr
 
 - **Aproximações simples e honestas:** cada fonte recorrente vale um evento por turno, com teto de criaturas e sem oponentes. Documente a aproximação no código.
 
+## Duel Commander (mesa de duelo)
+
+O Duel Commander (e o DC500, com teto de R$ 500) usa a mesma simulação com `table: 'duel'` (`TABLES` em `simulate.ts`), escolhida pelo `arcana` do perfil do formato:
+
+- **Escala:** a mesma da mesa de 4, em que "cada oponente" já vem × 3. No duelo, o dano num alvo só (combate, mágica num alvo) também vale × 3, e a vitória é em 60 (= 3 × 20 de vida). Assim "cada oponente perde 2" vale o mesmo que 2 de dano, como num duelo de verdade.
+- **Veneno:** 10 marcadores matam (2 de vida por marcador).
+- **Moer:** ~93 cartas no grimório para 20 de vida.
+- **Dano de comandante:** sem peso extra (21 > 20 de vida). Provocar não rende nada.
+- **Números mostrados:** pico e dano por turno são o dano real no oponente (a escala dividida por 3).
+- **Força:** os valores que a nota usa são levados à escala da mesa de 4 (× 120/60), então os mesmos cortes medem a pressão em relação à vida da mesa.
+- **Velocidade:** escala de turnos própria, `(8 − turno) / 4` (na mesa de 4, `(12 − turno) / 9`).
+- **Motor:** vencer antes de o motor ficar pronto conta o motor como pronto nesse turno (`engineOnWin`). No duelo isso é comum; na mesa de 4 fica como estava, para não mudar a calibração.
+
+**Calibração (04/12/2026):** 7 listas de torneio de DC500 (Ellie, Quintorius, Cloud, Jennifer Walters, Phelia, Elminster, Toph; `mtgdc500.com.br`) e os 20 decks de referência rodados no duelo.
+
+- **Velocidade:** os melhores do DC500 ficam de 7 a 10 (o Elminster, de controle, 2), os pré-construídos de 6 a 8 e o cEDH de 6 a 10.
+- **Limite:** sem um oponente que interaja, quase todo deck de duelo vence entre os turnos 5 e 7, então a Velocidade e a Força separam pouco os decks agressivos. Os bloqueadores da opção A (`proposta-interacao.md`) fazem mais diferença justamente no duelo.
+- **Interação, Proteção, Resiliência e Consistência:** não dependem da mesa e valem como na mesa de 4.
+
 ## Motor e notas
 
 - **Combo que nunca fica pronto não é o motor.** O deck médio de um comandante de tribal traz, às vezes, uma dupla que "aparece" (Staff of Domination + Howlsquad Heavy no Krenko, Snap + Dualcaster Mage na Azula). Se a simulação nunca monta o combo e o deck tem menos de `COMBO_TUTORS` tutores, o motor vira o comandante ou a rota de vitória; o combo segue como rota extra. Com muitos tutores, o deck é montado para o combo e o limite é da simulação (Rograkh turbo).
