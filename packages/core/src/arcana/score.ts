@@ -9,7 +9,12 @@
 import { atLeast } from '../analysis/mana';
 import type { ComboInfo } from '../analysis/brackets';
 import { cardFeatures, type CardFeatures } from './features';
-import { simulateGoldfish, type GoldfishResult, type SimCardInput } from './simulate';
+import {
+  simulateGoldfish,
+  type ArcanaTable,
+  type GoldfishResult,
+  type SimCardInput,
+} from './simulate';
 
 export const ARCANA_AXES = [
   'speed',
@@ -103,7 +108,12 @@ export function toTen(axis: ArcanaAxis, raw: number): number {
 export const WIN_COMBO = /win the game|lose the game|\binfinite\b|near-infinite/i;
 
 /** Turno → nota: turno 3 ou antes = 1; 12 ou depois (ou nunca) = 0. */
-const turnScore = (turn: number | null) => (turn === null ? 0 : clamp01((12 - turn) / 9));
+/**
+ * Turno em nota (0 a 1). Mesa de 4: turno 3 = 1, turno 12 = 0. Duelo (20 de vida): quase todo deck
+ * vence entre os turnos 5 e 7 sem oponente, então a escala é mais curta: turno 4 = 1, turno 9 = 0.
+ */
+const turnScore = (turn: number | null, table: ArcanaTable = 'multiplayer') =>
+  turn === null ? 0 : table === 'duel' ? clamp01((8 - turn) / 4) : clamp01((12 - turn) / 9);
 
 interface Analyzed {
   card: SimCardInput;
@@ -196,7 +206,7 @@ const REACH: Record<string, number> = {
 /** As seis notas do deck, com o porquê de cada uma. */
 export function scoreArcana(
   input: ArcanaDeckInput,
-  options: { games?: number; seed?: number; blockers?: boolean } = {},
+  options: { games?: number; seed?: number; table?: ArcanaTable; blockers?: boolean } = {},
 ): ArcanaResult {
   const all: Analyzed[] = [...input.commanders, ...input.library].map((card) => ({
     card,
@@ -218,7 +228,12 @@ export function scoreArcana(
         graveyardPieces: engine.combos.flatMap((c) => c.graveyard ?? []),
         colorIdentity: input.colorIdentity,
       },
-      { games: options.games ?? 2000, seed: options.seed ?? 1, blockers: options.blockers },
+      {
+        games: options.games ?? 2000,
+        seed: options.seed ?? 1,
+        table: options.table,
+        blockers: options.blockers,
+      },
     );
   let engine = detectEngine(input, all);
   let simulation = simulate(engine);
@@ -256,7 +271,7 @@ export function scoreArcana(
     {
       key: 'engineTurn',
       value: simulation.engineTurn,
-      score: turnScore(simulation.engineTurn),
+      score: turnScore(simulation.engineTurn, options.table),
       // Motor "comandante": o turno dele é só quando o comandante entra; pesa pouco.
       weight: commanderEngine ? 0.1 : 0.25,
       cards: engine.cards,
@@ -264,7 +279,7 @@ export function scoreArcana(
     {
       key: 'goldTurn',
       value: simulation.goldTurn,
-      score: turnScore(simulation.goldTurn),
+      score: turnScore(simulation.goldTurn, options.table),
       weight: commanderEngine ? 0.6 : 0.45,
     },
     {

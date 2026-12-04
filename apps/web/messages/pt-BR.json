@@ -678,6 +678,7 @@
     "arcana": {
       "tab": "Bracket Arcana",
       "intro": "Complementa o bracket oficial: seis notas de 1 a 10 sobre como o deck joga e como é jogar contra ele. É uma estimativa pela lista (lê o texto das cartas e simula partidas sem oponentes); abra cada nota para ver de onde ela veio.",
+      "introDuel": "No Duel Commander não há bracket oficial: são seis notas de 1 a 10 sobre como o deck joga e como é jogar contra ele, num duelo com 20 de vida. É uma estimativa pela lista (lê o texto das cartas e simula partidas sem interação do oponente); abra cada nota para ver de onde ela veio.",
       "loading": "Calculando o Bracket Arcana… na primeira vez pode levar alguns segundos.",
       "loadError": "Não foi possível calcular o Bracket Arcana.",
       "retry": "Tentar de novo",

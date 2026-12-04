@@ -100,8 +100,10 @@ export async function getArcanaView(
 ): Promise<ArcanaView> {
   // Primeiro o acesso (quem pode ver o deck); só depois as consultas externas.
   let data = await getDeckArcanaData(db, input);
-  if (!deckFormatProfile(data.deck.format).brackets)
-    throw new DomainError('invalid_input', 'O Bracket Arcana é só para Commander');
+  // Commander (mesa de 4) e Duel Commander (duelo, 20 de vida).
+  const table = deckFormatProfile(data.deck.format).arcana;
+  if (!table)
+    throw new DomainError('invalid_input', 'O Bracket Arcana é só para Commander e Duel Commander');
   // Cartas de cache antigo (sem poder/palavras-chave) e tags que faltam, com um orçamento de
   // tempo: se o Scryfall estiver lento ou fora do ar, a aba calcula com o que há e a busca
   // termina em segundo plano (vale na próxima visita). Falha do Scryfall não derruba a aba.
@@ -143,7 +145,10 @@ export async function getArcanaView(
         .flatMap((e) => e.card?.colorIdentity ?? []),
     ),
   ];
-  const result = scoreArcana({ commanders, library, combos, colorIdentity, engineOverride });
+  const result = scoreArcana(
+    { commanders, library, combos, colorIdentity, engineOverride },
+    { table },
+  );
   const candidates = [
     ...new Set(
       deck.entries
