@@ -36,6 +36,7 @@ const archidektDeckSchema = z.object({
 });
 
 /** Códigos de `deckFormat` do Archidekt que têm equivalente aqui. */
+/** Ids de `GET https://archidekt.com/api/decks/formats/` (o 11, "1v1 Commander", é outro formato). */
 const ARCHIDEKT_FORMATS: Record<number, GameFormat> = {
   1: 'standard',
   2: 'modern',
@@ -43,9 +44,12 @@ const ARCHIDEKT_FORMATS: Record<number, GameFormat> = {
   4: 'legacy',
   5: 'vintage',
   6: 'pauper',
+  12: 'duel_commander',
   13: 'brawl',
   14: 'oathbreaker',
   15: 'pioneer',
+  // Historic Brawl, como no Moxfield ("historicBrawl").
+  20: 'brawl',
 };
 
 export type ArchidektDeckResponse = z.input<typeof archidektDeckSchema>;
