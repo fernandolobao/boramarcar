@@ -810,4 +810,59 @@ describe('comparação com decks do mesmo comandante', () => {
     expect(saved.name.length).toBeLessThanOrEqual(120);
     expect(saved.name.startsWith('Deck Deck')).toBe(true);
   });
+
+  it('carta de duas faces sem as faces (cache antigo) é relida uma vez; com as faces, não', async () => {
+    const owner = await createTestUser(db);
+    const giant = {
+      scryfallId: 'giant-faces',
+      name: 'Beanstalk Giant // Fertile Footsteps',
+      manaCost: '{6}{G}',
+      cmc: 7,
+      typeLine: 'Creature — Giant // Sorcery — Adventure',
+      oracleText: 'x',
+      colors: ['G'],
+      colorIdentity: ['G'],
+      producedMana: [],
+      setCode: 'eld',
+      legalities: { commander: 'legal' },
+      keywords: [],
+      backImageUri: null,
+    };
+    const saved = await saveImportedDeck(db, {
+      ownerId: owner.id,
+      deck: {
+        name: 'Aventuras',
+        source: 'text',
+        format: 'commander',
+        entries: [
+          { name: giant.name, quantity: 1, board: 'mainboard', scryfallId: giant.scryfallId },
+        ],
+      },
+      cards: [giant],
+    });
+    expect((await deckCardsForEnrichment(db, saved.id)).missingMana).toEqual(['giant-faces']);
+    await upsertCards(db, [
+      {
+        ...giant,
+        faces: [
+          {
+            name: 'Beanstalk Giant',
+            manaCost: '{6}{G}',
+            typeLine: 'Creature — Giant',
+            oracleText: 'x',
+          },
+          {
+            name: 'Fertile Footsteps',
+            manaCost: '{2}{G}',
+            typeLine: 'Sorcery — Adventure',
+            oracleText: 'y',
+          },
+        ],
+      },
+    ]);
+    expect((await deckCardsForEnrichment(db, saved.id)).missingMana).toEqual([]);
+    // E as faces chegam ao deck (o Bracket Arcana usa).
+    const detail = await getDeck(db, { deckId: saved.id, viewerId: owner.id });
+    expect(detail.entries[0]?.card?.faces?.[1]?.manaCost).toBe('{2}{G}');
+  });
 });
