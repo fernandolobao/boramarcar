@@ -844,6 +844,10 @@ function playGame(
       .filter((p) => p.card.isCreature)
       .reduce((n, p) => n + sizeOf(p), 0);
     const anyHaste = battlefield.some((p) => p.card.grantsHaste);
+    // Isshin: os gatilhos de ataque (dreno, bônus ao atacar) disparam duas vezes.
+    const attackTimes = battlefield.some((p) => p.card.f.attackDouble) ? 2 : 1;
+    // Kediss: o dano de combate do comandante vai também aos outros dois oponentes.
+    const splash = battlefield.some((p) => p.card.f.commanderSplash);
     const extraCombat = battlefield.some((p) => p.card.f.extraCombat) ? 2 : 1;
     const amplify = battlefield.some((p) => p.card.f.amplifier) ? 2 : 1;
     const doubleStrikeGear = battlefield.some(
@@ -889,7 +893,7 @@ function playGame(
         (p.counters ?? 0) +
         (p === carrier ? attach : 0) +
         p.card.f.spellPumpSelf * spellCasts +
-        p.card.f.attackPump +
+        p.card.f.attackPump * attackTimes +
         dynamicPowerOf(p);
       if (base <= 0 && overrun === 0 && anthems === 0) continue;
       const power = Math.max(0, base + anthems + anthemCreatures - sizeOf(p) + overrun);
@@ -903,6 +907,7 @@ function playGame(
       if (p.commander) {
         // O peso do dano de comandante vale para o dano comum; veneno já pesa 4 (não soma os dois).
         if (!(p.card.infect || poisonTeam)) turnCommander += dealt;
+        if (splash) turnDamage += 2 * lifeEquivalent;
       }
       // Yuriko: cada criatura do tipo que causa dano revela o topo; cada oponente perde o custo.
       if (revealTribe && (p.commander || p.card.typeLine.includes(revealTribe))) {
@@ -934,7 +939,7 @@ function playGame(
       for (const p of battlefield) {
         const drain = p.card.f.attackDrain;
         if (drain && p.sinceTurn <= turn)
-          turnDamage += drain.amount * (drain.perAttacker ? attackers : 1) * twice(p);
+          turnDamage += drain.amount * (drain.perAttacker ? attackers : 1) * twice(p) * attackTimes;
       }
     // Dano a cada instantânea/feitiço conjurado (Guttersnipe).
     const spellDrain = battlefield.reduce((n, p) => n + p.card.f.spellDrain * twice(p), 0);

@@ -189,6 +189,13 @@ export interface CardFeatures {
   spellPumpSelf: number;
   /** Ao atacar, a própria criatura ganha +N (Ruby; "whenever ~ attacks, ~ gets +N/+N"). */
   attackPump: number;
+  /** Gatilhos de ataque disparam de novo (Isshin, Two Heavens as One). */
+  attackDouble: boolean;
+  /**
+   * O dano de combate do comandante vai também a cada outro oponente (Kediss, Emberclaw
+   * Familiar).
+   */
+  commanderSplash: boolean;
   /** A criatura equipada ou encantada ganha golpe duplo (Halvar, Reyav). */
   equippedDoubleStrike: boolean;
   /** Copia instantâneas/feitiços (Aziza, Bill Potts): cada mágica conta duas vezes. */
@@ -330,13 +337,23 @@ function sacValueOf(text: string): CardFeatures['sacValue'] {
 
 /** Landfall: o que acontece a cada terreno que entra. */
 function landfallOf(text: string): CardFeatures['landfall'] {
-  const clause = text.match(/(landfall —|whenever a land (you control )?enters)[^.]*/)?.[0];
+  // Com a frase seguinte quando ela continua o efeito ("…lose 3 life. If you do, put…").
+  const clause = text.match(
+    /(landfall —|whenever a land (you control )?enters)[^.]*(\. if you do[^.]*)?/,
+  )?.[0];
   if (!clause) return null;
   const damage = clause.match(/deals (\d+) damage to each opponent/);
+  const lose = clause.match(/(each opponent|target (player|opponent)) loses? (\d+) life/);
   const landfall = {
-    damageEach: damage ? 3 * Number(damage[1]) : 0,
+    // Ob Nixilis, the Fallen: "target player lose 3 life" (um só oponente).
+    damageEach: damage
+      ? 3 * Number(damage[1])
+      : lose
+        ? (lose[1] === 'each opponent' ? 3 : 1) * Number(lose[3])
+        : 0,
     grow: (() => {
-      const m = clause.match(/put (a|one|two|three|\d+) \+1\/\+1 counters? on (target|each)/);
+      // Em outra criatura ou na própria (Ob Nixilis, the Fallen: "on ob nixilis").
+      const m = clause.match(/put (a|one|two|three|\d+) \+1\/\+1 counters? on /);
       return m ? (NUMBER_WORDS[m[1]!] ?? (Number(m[1]) || 1)) : 0;
     })(),
     draw: /\bdraw a card|\byou may draw/.test(clause),
@@ -696,6 +713,10 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
       /(target creature|creatures you control|equipped creature|enchanted creature)[^.]*(can't be blocked|\b(gains?|ha(s|ve))\b[^.]*\b(flying|trample|menace)\b)/.test(
         text,
       )) ||
+    // Evasão para parte do time (Tetsuko: "power or toughness 1 or less can't be blocked") ou
+    // ativada numa criatura sua (Thassa), também em criaturas.
+    /creatures you control with power (or toughness )?\d or less can't be blocked/.test(text) ||
+    /target creature you control can't be blocked this turn/.test(text) ||
     // Fichas voadoras (Bitterblossom, Talrand, Shark Typhoon): dano que passa por cima.
     /create [^.]*creature tokens? with flying/.test(text) ||
     // Criatura que dá evasão ao time inteiro (Surrak, Nylea: "other creatures you control have
@@ -885,7 +906,11 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
             )
           ? 'one'
           : null,
-    counterBoost: /\+1\/\+1 counters? would be (put|placed)/.test(text),
+    // "Would be put… twice that many" (Doubling Season) ou "that many plus one" (Hardened Scales,
+    // Lae'zel, que vale para todo tipo de marcador).
+    counterBoost:
+      /\+1\/\+1 counters? would be (put|placed)/.test(text) ||
+      /would put one or more counters on [^.]*put that many plus one/.test(text),
     // Cemitério: recursão pela tag, por palavra-chave (flashback, escape, unearth…) ou por
     // jogar/conjurar do cemitério (Muldrotha, Ramunap).
     recursion:
@@ -985,6 +1010,12 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
     etb: etbOf(text),
     anthemSize: anthemSizeOf(text, tag('anthem')),
     attackDrain: attackDrainOf(text),
+    attackDouble:
+      /creature attacking causes a triggered ability[^.]*triggers? an additional time/.test(text),
+    commanderSplash:
+      /whenever a commander you control deals combat damage to an opponent, it deals that much damage to each other opponent/.test(
+        text,
+      ),
     revealDrain:
       text.match(
         /whenever an? ([a-z]+)(?: or [a-z]+)? you control deals combat damage to a player[^\n]*each opponent loses life equal to (that card's|its) mana value/,
