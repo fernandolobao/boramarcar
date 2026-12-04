@@ -32,7 +32,11 @@ export interface CardFeatures {
   answers: ArcanaAnswer[];
   /** Instantânea, com Lampejo ou com "segundo dividido": responde na hora. */
   instantSpeed: boolean;
-  /** Custo de mana até 2. */
+  /**
+   * Custo de mana até 2, ou um custo alternativo sem mana: Force of Will ("rather than pay this
+   * spell's mana cost"), Fierce Guardianship e Deadly Rollick ("if you control a commander… without
+   * paying its mana cost"), Solitude (evocar exilando uma carta da mão).
+   */
   cheap: boolean;
   damage: ArcanaDamage[];
   /** Poder numérico (criaturas); `null` sem poder ou com "*". */
@@ -844,7 +848,13 @@ export function cardFeatures(card: ArcanaCardInput): CardFeatures {
   return {
     answers,
     instantSpeed,
-    cheap: card.cmc <= 2,
+    cheap:
+      card.cmc <= 2 ||
+      /rather than pay this spell's mana cost/.test(text) ||
+      /if you control a commander, you may cast this spell without paying its mana cost/.test(
+        text,
+      ) ||
+      /\bevoke[^a-z]+exile an? [a-z]+ card from your hand/.test(text),
     damage,
     power,
     evasive,
