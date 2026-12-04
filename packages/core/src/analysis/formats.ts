@@ -77,6 +77,23 @@ export const DECK_FORMAT_PROFILES: Record<GameFormat, DeckFormatProfile> = {
     interaction: null,
     creatures: null,
   },
+  // Duel Commander (e o DC500): as regras de montagem do Commander, em partidas 1 contra 1 com 20
+  // de vida e a banlist do Duel Commander (legalidade `duel` no Scryfall).
+  duel_commander: {
+    format: 'duel_commander',
+    kind: 'commander',
+    deckSize: { min: 100, max: 100 },
+    maxCopies: 1,
+    sideboardMax: null,
+    commanders: { min: 1, max: 2 },
+    lands: { min: 35, max: 38 },
+    roleTargets: COMMANDER_ROLE_TARGETS,
+    averageCmc: { ideal: 2.8, max: 4 },
+    scryfallFormat: 'duel',
+    brackets: false,
+    interaction: null,
+    creatures: null,
+  },
   // Brawl do Arena: 100 cartas, um comandante (dois só com Partner e afins).
   brawl: {
     format: 'brawl',
@@ -134,6 +151,9 @@ export const DECK_FORMAT_PROFILES: Record<GameFormat, DeckFormatProfile> = {
     creatures: null,
   },
 };
+
+/** DC500: Duel Commander com o deck (sem o comandante) até R$ 500. */
+export const DC500_CAP_BRL = 500;
 
 /** Perfil do formato (desconhecido → `other`). */
 export const deckFormatProfile = (format: string): DeckFormatProfile =>

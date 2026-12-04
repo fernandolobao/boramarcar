@@ -217,7 +217,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'outros-formatos',
             question: 'E outros formatos (Two-Headed Giant, Standard, Draft)?',
             intro: [
-              'Em "Tipo de jogo" há Commander, Brawl, Oathbreaker, Two-Headed Giant (2×2, com times), formatos de 60 cartas, Draft, Selado e "Outro". A tela diz quantos jogadores cada um aceita.',
+              'Em "Tipo de jogo" há Commander, Duel Commander (1×1, também o DC500), Brawl, Oathbreaker, Two-Headed Giant (2×2, com times), formatos de 60 cartas, Draft, Selado e "Outro". A tela diz quantos jogadores cada um aceita.',
             ],
           },
         ],
@@ -302,7 +302,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'A nota (0 a 100) compara o deck com metas de referência do formato. É um guia, não uma regra.',
             ],
             steps: [
-              'Commander, Brawl e Oathbreaker: terrenos, ramp, compra, remoção, board wipes e curva.',
+              'Commander, Duel Commander, Brawl e Oathbreaker: terrenos, ramp, compra, remoção, board wipes e curva. No Duel Commander, a página do deck mostra também se ele cabe no teto de R$ 500 do DC500 (sem o comandante).',
               'Formatos de 60 cartas (Standard, Pioneer, Modern, Pauper…): terrenos (22 a 26), curva, interação (remoção e board wipes) e consistência (mágicas em 3 ou 4 cópias).',
               'Draft e Sealed (40 cartas): terrenos (16 a 18), curva, interação e criaturas (15 a 17).',
               'Toque num item da nota para ver o cálculo e as cartas que contam. A análise tem abas: "Visão geral" (nota e validação), "Mana" (curva, cores e base de mana), "Mão inicial", "Funções" (e sugestões), "Bracket" e, em Commander, "Bracket Arcana".',
@@ -413,7 +413,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'torneios',
             question: 'Como funciona um torneio do grupo?',
             intro: [
-              'O dono ou um admin cria o torneio num encontro (no próprio encontro, em "Criar torneio neste encontro", ou em Encontros → Torneios), em qualquer formato. Nos formatos multijogador (Commander, Brawl, Oathbreaker) as mesas são pods de 4, de 3 quando a conta não fecha; no um contra um (Modern, Pauper, Draft…) são pares em melhor de 3 (ou de 1), e no Two-Headed Giant cada inscrição é uma dupla.',
+              'O dono ou um admin cria o torneio num encontro (no próprio encontro, em "Criar torneio neste encontro", ou em Encontros → Torneios), em qualquer formato. Nos formatos multijogador (Commander, Brawl, Oathbreaker) as mesas são pods de 4, de 3 quando a conta não fecha; no um contra um (Duel Commander, Modern, Pauper, Draft…) são pares em melhor de 3 (ou de 1), e no Two-Headed Giant cada inscrição é uma dupla.',
               'Cada pessoa se inscreve em "Me inscrever" (quem organiza inscreve qualquer pessoa do grupo). Ao começar, a 1ª rodada é sorteada; as seguintes juntam quem tem pontos parecidos e evitam repetir adversários, e com número ímpar alguém fica de bye (vale vitória). Quem está na mesa registra o resultado, que vale na hora; quem organiza corrige quando precisar e libera a próxima rodada quando todas as mesas têm resultado.',
               'A classificação usa os pontos do torneio (3/1/0 por padrão) e desempata pelos critérios oficiais: % de vitórias dos oponentes, % de jogos vencidos e % de jogos vencidos dos oponentes. Se o torneio conta no ranking, cada jogo também vira uma partida do grupo.',
               'Top cut (opcional, na criação do torneio ou, na loja, ao começar): depois do suíço, os melhores seguem em eliminação. No um contra um, top 4 ou 8 em chave (1º contra o último do top), e cada mesa precisa de um vencedor. Nos pods, top 4 (mesa final direta), 10 (os dois primeiros esperam na final) ou 16 (quatro pods misturados); empate na mesa leva quem ficou melhor no suíço. Quem vence a final é o campeão; o suíço fica fechado quando o top começa.',
@@ -694,7 +694,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'outros-formatos',
             question: 'What about other formats (Two-Headed Giant, Standard, Draft)?',
             intro: [
-              'Under "Game type" there are Commander, Brawl, Oathbreaker, Two-Headed Giant (2×2, with teams), 60-card formats, Draft, Sealed and "Other". The screen says how many players each one takes.',
+              'Under "Game type" there are Commander, Duel Commander (1v1, also DC500), Brawl, Oathbreaker, Two-Headed Giant (2×2, with teams), 60-card formats, Draft, Sealed and "Other". The screen says how many players each one takes.',
             ],
           },
         ],
@@ -779,7 +779,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'The score (0 to 100) compares the deck with the format’s reference targets. It’s a guide, not a rule.',
             ],
             steps: [
-              'Commander, Brawl and Oathbreaker: lands, ramp, card draw, removal, board wipes and curve.',
+              'Commander, Duel Commander, Brawl and Oathbreaker: lands, ramp, card draw, removal, board wipes and curve. In Duel Commander, the deck page also shows whether it fits the DC500 R$ 500 cap (without the commander).',
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions), "Bracket" and, in Commander, "Arcana Bracket".',
@@ -890,7 +890,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'torneios',
             question: 'How does a group tournament work?',
             intro: [
-              'The owner or an admin creates the tournament at a meetup (on the meetup itself, under "Create a tournament at this meetup", or in Meetups → Tournaments), in any format. In multiplayer formats (Commander, Brawl, Oathbreaker) tables are pods of 4, or 3 when the numbers don’t work out; in one-on-one formats (Modern, Pauper, Draft…) they are best-of-3 (or best-of-1) pairs, and in Two-Headed Giant each entry is a duo.',
+              'The owner or an admin creates the tournament at a meetup (on the meetup itself, under "Create a tournament at this meetup", or in Meetups → Tournaments), in any format. In multiplayer formats (Commander, Brawl, Oathbreaker) tables are pods of 4, or 3 when the numbers don’t work out; in one-on-one formats (Duel Commander, Modern, Pauper, Draft…) they are best-of-3 (or best-of-1) pairs, and in Two-Headed Giant each entry is a duo.',
               'Everyone enters with "Enter myself" (organizers can enter anyone in the group). When it starts, round 1 is drawn at random; later rounds group players with similar points and avoid repeat opponents, and with an odd number someone gets a bye (counts as a win). Players at a table report the result, which counts right away; organizers correct it when needed and open the next round once every table has a result.',
               'Standings use the tournament points (3/1/0 by default) and break ties with the official criteria: opponents’ match-win %, game-win % and opponents’ game-win %. If the tournament counts in the ranking, each game also becomes a group game.',
               'Top cut (optional, when creating the tournament or, at a store, when starting it): after the Swiss rounds, the best go on to elimination. In one-on-one, a top 4 or 8 bracket (1st against the last of the cut), and each table needs a winner. In pods, a top 4 (straight to the final table), 10 (the first two wait at the final) or 16 (four mixed pods); a drawn table goes to whoever finished higher in the Swiss. The winner of the final is the champion; the Swiss is locked once the top cut starts.',
