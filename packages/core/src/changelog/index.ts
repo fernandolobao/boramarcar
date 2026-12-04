@@ -88,6 +88,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-03',
+    pt: 'Ao publicar um rascunho, as edições da coleção aparecem em ordem alfabética, e já começa escolhida a mesma do deck quando você a tem livre.',
+    en: 'When publishing a draft, the collection printings are listed alphabetically, and the deck’s own printing is preselected when you have it free.',
+  },
+  {
+    date: '2026-12-03',
     pt: 'Ao trocar a edição de só algumas cópias de uma carta, o aviso das cópias que ficam não aperta mais o campo de busca.',
     en: 'When changing the printing of only some copies of a card, the note about the remaining copies no longer squeezes the search field.',
   },
