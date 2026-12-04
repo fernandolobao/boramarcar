@@ -1154,6 +1154,30 @@ describe('Bracket Arcana: o que cada carta faz (classificadores)', () => {
     ).toBeNull();
   });
 
+  it('compra ao conjurar (texto real): tipo, quantas, só a primeira', () => {
+    const d = (oracleText: string) =>
+      cardFeatures({ name: 'X', cmc: 4, typeLine: 'Creature', oracleText }).castDraw;
+    expect(d('Whenever you cast a creature spell, draw a card.')).toEqual({
+      types: ['creature'],
+      amount: 1,
+      firstOnly: false,
+    });
+    expect(
+      d('Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card.'),
+    ).toEqual({ types: ['instant', 'sorcery'], amount: 1, firstOnly: false });
+    expect(
+      d(
+        'Whenever you cast a historic spell, draw a card. (Artifacts, legendaries, and Sagas are historic.)',
+      )?.types,
+    ).toEqual(['artifact', 'legendary', 'saga']);
+    expect(
+      d('Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.')?.types,
+    ).toEqual(['aura', 'equipment', 'vehicle']);
+    expect(
+      d('Whenever an opponent casts a spell, you may draw a card unless that player pays {1}.'),
+    ).toBeNull();
+  });
+
   it('moer o oponente: quanto, em quem, quando repete; Bruvac e Mindcrank (texto real)', () => {
     const f = (oracleText: string, typeLine = 'Creature') =>
       cardFeatures({ name: 'X', cmc: 2, typeLine, oracleText });

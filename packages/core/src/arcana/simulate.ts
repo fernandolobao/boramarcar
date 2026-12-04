@@ -275,7 +275,8 @@ function prepare(card: SimCardInput, identity: string[]): Prepared {
     source,
     fetchLands,
     drawOnce,
-    drawEach: repeated && (f.draw || drawMatch) ? 1 : 0,
+    // Compra ao conjurar conta a cada mágica (em `cast`), não uma por turno.
+    drawEach: repeated && (f.draw || drawMatch) && !f.castDraw ? 1 : 0,
     burn,
     overrunBonus: f.overrun ? (pump && pump[1] !== 'x' ? Number(pump[1]) : 3) : 0,
     poisonTeam: f.overrun && f.damage.includes('poison') && !isCreature,
@@ -338,6 +339,19 @@ function sagaChapters(card: SimCardInput, text: string, identity: string[]): Pre
 const costSize = (cost: Cost) => cost.generic + cost.pips.length;
 
 /** Paga um custo com as unidades de mana disponíveis (cada uma = cores que ela pode ser). */
+/**
+ * A mágica casa com os tipos de um redutor ou de um gatilho: "instant and sorcery" vale para
+ * qualquer um dos dois; "noncreature" exclui; "colorless" exige custo sem cor; vazio = todas.
+ */
+function spellMatches(types: readonly string[], card: Prepared): boolean {
+  const kinds = types.filter((t) => !t.startsWith('non') && t !== 'colorless');
+  return (
+    (kinds.length === 0 || kinds.some((t) => card.typeLine.includes(t))) &&
+    types.every((t) => !t.startsWith('non') || !card.typeLine.includes(t.slice(3))) &&
+    (!types.includes('colorless') || card.cost.pips.length === 0)
+  );
+}
+
 function pay(cost: Cost, pool: string[][]): number[] | null {
   if (cost.generic + cost.pips.length > pool.length) return null;
   const used = new Set<number>();
@@ -494,6 +508,8 @@ function playGame(
   };
   /** Criaturas viradas para mana neste turno (não atacam). */
   const tappedForMana = new Set<Permanent>();
+  /** Compras ao conjurar já feitas por cada motor neste turno. */
+  const castDraws = new Map<Permanent, number>();
   const enter = (power: number) => {
     events.entered += 1;
     events.enteredPower += Math.max(0, power);
@@ -614,6 +630,7 @@ function playGame(
     // neste turno (o jogador vira as que pouco batem).
     const creatureMana = battlefield.find((p) => p.card.f.creatureMana)?.card.f.creatureMana;
     tappedForMana.clear();
+    castDraws.clear();
     if (creatureMana)
       for (const p of battlefield) {
         if (!p.card.isCreature || p.sinceTurn >= turn || p.card.source) continue;
@@ -686,12 +703,7 @@ function playGame(
       for (const p of battlefield) {
         const r = p.card.f.costReduction;
         if (!r || (card.f.power ?? 0) < r.minPower) continue;
-        // "Instant and sorcery": basta um dos tipos; "noncreature": exclui; "colorless": sem cor.
-        const kinds = r.types.filter((t) => !t.startsWith('non') && t !== 'colorless');
-        const fits =
-          (kinds.length === 0 || kinds.some((t) => card.typeLine.includes(t))) &&
-          r.types.every((t) => !t.startsWith('non') || !card.typeLine.includes(t.slice(3))) &&
-          (!r.types.includes('colorless') || card.cost.pips.length === 0);
+        const fits = spellMatches(r.types, card);
         if (fits) off += r.amount;
       }
       return off ? { ...card.cost, generic: Math.max(0, card.cost.generic - off) } : card.cost;
@@ -751,6 +763,16 @@ function playGame(
       if (fromCommand) command.splice(command.indexOf(card), 1);
       else if (fromExile) onAdventure.splice(onAdventure.indexOf(card), 1);
       else hand.splice(hand.indexOf(card), 1);
+      // Compra ao conjurar (Beast Whisperer, Archmage Emeritus): até 3 por motor por turno (a
+      // carta que acabou de ser conjurada não dispara o próprio gatilho).
+      for (const p of battlefield) {
+        const d = p.card.f.castDraw;
+        if (!d || !spellMatches(d.types, card)) continue;
+        const n = castDraws.get(p) ?? 0;
+        if (n >= (d.firstOnly ? 1 : 3)) continue;
+        castDraws.set(p, n + 1);
+        hand.push(...deck.splice(0, d.amount));
+      }
       if (card.isPermanent) {
         // Entrou atacando (ninjutsu/sneak): ataca neste turno.
         battlefield.push({
