@@ -1,6 +1,6 @@
 # Proposta: interação do oponente no Bracket Arcana
 
-Status: **proposta, aguardando decisão do dono** (03/12/2026). Nada disto está implementado.
+Status: **opção A ligada em todos os formatos** (04/12/2026, decisão do dono), com a Força recalibrada; ver "Bloqueadores na mesa" em [metodo.md](metodo.md). As opções B e C seguem como proposta.
 
 ## O problema
 

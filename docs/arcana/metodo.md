@@ -147,7 +147,7 @@ Junto com as fichas:
 Atualize esta lista a cada rodada: o que entrou sai daqui; o que for achado entra. O levantamento (`--branco`) e o `arcana:top` são as fontes.
 
 - **Leitura pelo texto, sem o Tagger (a maior, em andamento):** meça com `pnpm --filter @boramarcar/core arcana:concordancia` (as 1500 cartas mais jogadas, com o Tagger como gabarito; `-- --sinal remocao` lista todos os erros de um sinal). Em 03/12/2026, a primeira rodada levou remoção de artefato de 36% para 86% de cobertura, de encantamento de 24% para 82%, a precisão de remoção de criatura de 69% para 87% e a de varrer o campo de 41% para 88%, e a compra de 45% para 71%; nos 30 decks mais jogados sem o Tagger, o erro médio da Interação caiu de 2,2 para 1,0 ponto. A segunda rodada levou proteção de 50% para 77% de cobertura (precisão de 47% para 75%), recursão de 62% para 76%, dano direto de 56% para 65% (precisão de 60% para 100%) e saída de sacrifício de 36% para 46%; tutor, só mágicas, está em 69%. A terceira rodada levou ramp (só mágicas) a 82% de precisão e 92% de cobertura, e evasão a 86% e 84%, e achou um erro da nota: mágica com terreno atrás (Fell the Profane // Fell Mire) contava como aceleração pelo "{T}: Add" da face de terreno. A quarta rodada levou compra (só mágicas) a 90% de cobertura (96% nas 300 mais jogadas) e tutor a 85% (100% nas 300); a compra mais ampla subiu a Consistência de Radha e Kinnan. Ganho de vida, na sexta rodada: vínculo dado a outra criatura e Comida levaram a cobertura de 76% para 91% (de 64% para 91% nas 300 mais jogadas); o que sobra é vida do oponente (Swords to Plowshares), que o modelo não conta de propósito. A quinta rodada levou varrer o campo a 86% de cobertura (precisão 97%), ódio ao cemitério a 85%, remoção de criatura a 76% (100% nas 300 mais jogadas) e dano (direto ou a criaturas) a 75%. Placar: todos os sinais com precisão de 75% ou mais e, nas 300 mais jogadas, cobertura de 83% ou mais, exceto ganho de vida (64%) e saída de sacrifício (67%; o Tagger também chama de saída o sacrifício de terrenos e Comida, que não alimenta os aristocratas).
-- **Interação do oponente:** a partida é solo (sem bloqueadores, remoção ou contramágica do outro lado). Proteção e resiliência medem o deck, não a mesa. Proposta com opções e decisões pendentes em [proposta-interacao.md](proposta-interacao.md).
+- **Interação do oponente:** bloqueadores ligados desde 04/12/2026 (opção A de [proposta-interacao.md](proposta-interacao.md), ver "Bloqueadores na mesa" abaixo). Remoção do motor e contramágica (opções B e C) ainda não: proteção e resiliência medem o deck, não a mesa.
 - **Gatilhos de ataque e de dano de combate de uma carta só** (Etali, Six, Ulamog, Grenzo): cauda longa; modelar quando aparecer em queixa ou num deck do `arcana:top`.
 - **Cartas novas de cada coleção:** rodar `--palavras` a cada lançamento.
 
@@ -169,6 +169,16 @@ Atualize esta lista a cada rodada: o que entrou sai daqui; o que for achado entr
 
 - **Aproximações simples e honestas:** cada fonte recorrente vale um evento por turno, com teto de criaturas e sem oponentes. Documente a aproximação no código.
 
+## Bloqueadores na mesa (ligados desde 04/12/2026)
+
+A simulação deixou de ser totalmente solo: a partir do turno 3, cada oponente põe um bloqueador por turno, até dois (`blockers` em `simulateGoldfish`; `scoreArcana` liga por padrão). Cada bloqueador para o maior atacante **sem evasão** (voar, atropelar, ameaçar, "não pode ser bloqueada", evasão do time ou da criatura equipada); o dano dele não chega, mas os gatilhos de ataque valem. Quem entra por ninjutsu ou sneak entra sem bloqueio, e a troca só usa um atacante que passou. Na mesa de 4 são até 6 bloqueadores; no duelo, até 2.
+
+**Recalibração (04/12/2026), com as 50 listas (20 de referência + 30 mais jogadas):**
+
+- **Velocidade:** cortes mantidos. Com o bloqueio, o cEDH ficou igual (média 8,4), os casuais e pré-construídos caíram de 5,9 para 5,0 e os 30 mais jogados de 7,1 para 6,2: a separação que se queria.
+- **Força:** o dano de combate caiu em quase todo deck e o topo ficou vazio. Cortes novos pela mesma distribuição das 50 listas de antes, suavizados (`[0,16; 0,24; 0,32; 0,44; 0,53; 0,63; 0,7; 0,76; 0,84]`); médias por grupo iguais às de antes, com a ordem entre os decks refletindo a evasão.
+- **Interação, Proteção, Resiliência e Consistência:** cortes mantidos (mudam pouco: Resiliência +0,3 e Consistência −0,2 nos 30 mais jogados).
+
 ## Duel Commander (mesa de duelo)
 
 O Duel Commander (e o DC500, com teto de R$ 500) usa a mesma simulação com `table: 'duel'` (`TABLES` em `simulate.ts`), escolhida pelo `arcana` do perfil do formato:
@@ -178,14 +188,14 @@ O Duel Commander (e o DC500, com teto de R$ 500) usa a mesma simulação com `ta
 - **Moer:** ~93 cartas no grimório para 20 de vida.
 - **Dano de comandante:** sem peso extra (21 > 20 de vida). Provocar não rende nada.
 - **Números mostrados:** pico e dano por turno são o dano real no oponente (a escala dividida por 3).
-- **Força:** os valores que a nota usa são levados à escala da mesa de 4 (× 120/60), então os mesmos cortes medem a pressão em relação à vida da mesa.
+- **Força:** os valores de dano que a nota usa entram com o fator `powerScale` = 1 (já estão na escala × 3 por dentro). Calibrado em 04/12/2026 para a Força média dos 20 decks de referência no duelo (6,2) ficar perto da da mesa de 4 (5,9); com × 2 (120/60), o duelo saturava em 9 e 10.
 - **Velocidade:** escala de turnos própria, `(8 − turno) / 4` (na mesa de 4, `(12 − turno) / 9`).
 - **Motor:** vencer antes de o motor ficar pronto conta o motor como pronto nesse turno (`engineOnWin`). No duelo isso é comum; na mesa de 4 fica como estava, para não mudar a calibração.
 
 **Calibração (04/12/2026):** 7 listas de torneio de DC500 (Ellie, Quintorius, Cloud, Jennifer Walters, Phelia, Elminster, Toph; `mtgdc500.com.br`) e os 20 decks de referência rodados no duelo.
 
-- **Velocidade:** os melhores do DC500 ficam de 7 a 10 (o Elminster, de controle, 2), os pré-construídos de 6 a 8 e o cEDH de 6 a 10.
-- **Limite:** sem um oponente que interaja, quase todo deck de duelo vence entre os turnos 5 e 7, então a Velocidade e a Força separam pouco os decks agressivos. Os bloqueadores da opção A (`proposta-interacao.md`) fazem mais diferença justamente no duelo.
+- **Velocidade (com os bloqueadores, 04/12/2026):** os melhores do DC500 ficam de 5 a 8 (Cloud, voltron sem evasão, 3; Elminster, de controle, 2), os pré-construídos de 3 a 8 e o cEDH em geral de 6 a 9. **Força:** o DC500 fica de 2 a 5 (decks de interação, com criaturas pequenas), abaixo dos pré-construídos de criaturas grandes.
+- **Limite:** o oponente só bloqueia (não remove nem anula), então decks de interação e controle seguem subestimados na Velocidade e na Força do duelo.
 - **Interação, Proteção, Resiliência e Consistência:** não dependem da mesa e valem como na mesa de 4.
 
 ## Motor e notas
