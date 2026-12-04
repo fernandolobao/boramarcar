@@ -894,6 +894,82 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(plain).engineTurn!).toBeLessThan(run(vault).engineTurn ?? Infinity);
   });
 
+  it('aventura: a mágica (Fertile Footsteps, ramp) vai primeiro e acelera o deck', () => {
+    const faces = [
+      {
+        name: 'Beanstalk Giant',
+        manaCost: '{6}{G}',
+        typeLine: 'Creature — Giant',
+        oracleText:
+          "Beanstalk Giant's power and toughness are each equal to the number of lands you control.",
+      },
+      {
+        name: 'Fertile Footsteps',
+        manaCost: '{2}{G}',
+        typeLine: 'Sorcery — Adventure',
+        oracleText:
+          'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+      },
+    ];
+    const giant = (withFaces: boolean): SimCardInput => ({
+      name: 'Beanstalk Giant // Fertile Footsteps',
+      manaCost: '{6}{G}',
+      cmc: 7,
+      typeLine: 'Creature — Giant // Sorcery — Adventure',
+      oracleText: `${faces[0]!.oracleText}\n//\n${faces[1]!.oracleText}`,
+      power: '*',
+      toughness: '*',
+      faces: withFaces ? faces : null,
+    });
+    const big = creature('Big Commander', '{7}{G}', 8);
+    const run = (card: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [big],
+          library: [...repeat(card, 15), ...repeat(forest, 84)],
+          engine: [big.name],
+        },
+        OPTIONS,
+      );
+    // Com as faces, a aventura de ramp sai no turno 3 e o comandante de custo 8 sai antes.
+    expect(run(giant(true)).engineTurn!).toBeLessThan(run(giant(false)).engineTurn!);
+  });
+
+  it('carta que transforma vira a face de trás em jogo; MDFC (custo atrás) não', () => {
+    const delver = (backCost: string | null): SimCardInput => ({
+      name: 'Delver // Aberration',
+      manaCost: '{G}',
+      cmc: 1,
+      typeLine: 'Legendary Creature — Human Wizard // Legendary Creature — Human Insect',
+      oracleText: 'At the beginning of your upkeep, transform this creature.\n//\nFlying',
+      power: '1',
+      toughness: '1',
+      keywords: [],
+      faces: [
+        {
+          name: 'Delver',
+          manaCost: '{G}',
+          typeLine: 'Legendary Creature — Human Wizard',
+          oracleText: 'At the beginning of your upkeep, transform this creature.',
+          power: '1',
+          toughness: '1',
+        },
+        {
+          name: 'Aberration',
+          manaCost: backCost,
+          typeLine: 'Legendary Creature — Human Insect',
+          oracleText: 'Flying',
+          power: '5',
+          toughness: '2',
+        },
+      ],
+    });
+    const run = (c: SimCardInput) =>
+      simulateGoldfish({ commanders: [c], library: repeat(forest, 99), engine: [c.name] }, OPTIONS);
+    // Transforma (face de trás sem custo): bate 5 em vez de 1.
+    expect(run(delver(null)).peakDamage).toBeGreaterThan(run(delver('{3}{G}')).peakDamage);
+  });
+
   it('Urza: artefatos que não dão mana viram fonte de {U} e o motor sai antes', () => {
     const urza = (text: string): SimCardInput =>
       creature('Urza', '{2}{U}', 1, {

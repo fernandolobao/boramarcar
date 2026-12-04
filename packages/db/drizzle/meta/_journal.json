@@ -365,6 +365,13 @@
       "when": 1796253695150,
       "tag": "0051_lame_spirit",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796334195876,
+      "tag": "0052_violet_dark_beast",
+      "breakpoints": true
     }
   ]
 }
