@@ -345,6 +345,8 @@ interface Permanent {
   commander: boolean;
   /** Marcadores +1/+1 acumulados (decks de marcadores crescem a cada turno). */
   counters?: number;
+  /** Turno em que entrou atacando e sem bloqueio (ninjutsu, sneak): os bloqueadores não param. */
+  unblockedTurn?: number;
 }
 
 interface GameOutcome {
@@ -429,6 +431,9 @@ function playGame(
     return { factor, plus };
   };
   /** Criaturas viradas para mana neste turno (não atacam). */
+  /** Bloqueadores da mesa no turno (só com `blockers`; ver o combate). */
+  const blockersAt = (turn: number) =>
+    tableBlocks && turn >= 3 ? Math.min(3 * (turn - 2), TABLE_BLOCKERS) : 0;
   const tappedForMana = new Set<Permanent>();
   const enter = (power: number) => {
     events.entered += 1;
@@ -608,10 +613,26 @@ function playGame(
       );
     };
     /** Quem volta para a mão no ninjutsu/sneak: o atacante de menor poder que não é o comandante. */
-    const swapTarget = () =>
-      battlefield
-        .filter((p) => p.card.isCreature && !p.commander && p.sinceTurn < turn)
-        .sort((a, b) => (a.card.f.power ?? 0) - (b.card.f.power ?? 0))[0] ?? null;
+    // Contra a mesa, só troca quem passa sem bloqueio: os evasivos e os que sobram além dos
+    // bloqueadores (que param os maiores).
+    const swapTarget = () => {
+      const ready = battlefield.filter(
+        (p) => p.card.isCreature && !p.commander && p.sinceTurn < turn,
+      );
+      const blockers = blockersAt(turn);
+      const teamEvasive = battlefield.some((p) => p.card.f.teamEvasion);
+      const blocked = new Set(
+        ready
+          .filter((p) => !p.card.f.evasive && !teamEvasive)
+          .sort((a, b) => (b.card.f.power ?? 0) - (a.card.f.power ?? 0))
+          .slice(0, blockers),
+      );
+      return (
+        ready
+          .filter((p) => !blocked.has(p))
+          .sort((a, b) => (a.card.f.power ?? 0) - (b.card.f.power ?? 0))[0] ?? null
+      );
+    };
     const cast = (card: Prepared, fromCommand: boolean): boolean => {
       // Custo adicional de sacrificar (Culling the Weak, Diabolic Intent): sem o que
       // sacrificar, não dá para conjurar. (Artefato: sem rastrear artefatos-ficha, libera.)
@@ -656,6 +677,7 @@ function playGame(
         battlefield.push({
           card,
           sinceTurn: swapUsed && card.isCreature ? turn - 1 : turn,
+          ...(swapUsed && card.isCreature ? { unblockedTurn: turn } : {}),
           commander: fromCommand,
         });
         // Pedras de mana e terrenos entram desvirados; a mana já serve neste turno.
@@ -928,13 +950,17 @@ function playGame(
         dealt,
         lifeEquivalent,
         power,
-        evasive: p.card.f.evasive || teamEvasive || (p === carrier && carrierEvasive),
+        evasive:
+          p.card.f.evasive ||
+          teamEvasive ||
+          (p === carrier && carrierEvasive) ||
+          p.unblockedTurn === turn,
       });
     }
     // A mesa bloqueia: a partir do turno 3, cada oponente põe um bloqueador por turno (até dois
     // cada). Cada um para o maior atacante sem evasão (voar, atropelar, ameaçar, "não pode ser
     // bloqueada"); o dano dele não chega ao jogador (os gatilhos de ataque valem).
-    const blockers = tableBlocks && turn >= 3 ? Math.min(3 * (turn - 2), TABLE_BLOCKERS) : 0;
+    const blockers = blockersAt(turn);
     const blocked = new Set(
       swings
         .filter((s) => !s.evasive)

@@ -909,6 +909,23 @@ describe('Bracket Arcana: simulação de partidas solo', () => {
     expect(run(bird, true)).toBe(run(bird, false));
   });
 
+  it('contra a mesa, o ninja entra sem bloqueio (troca só por atacante que passou)', () => {
+    const bird = creature('Bird', '{U}', 1, { keywords: ['Flying'] });
+    const ninja = (text: string) =>
+      creature('Ninja', '{4}{U}{U}', 6, { typeLine: 'Creature — Human Ninja', oracleText: text });
+    const run = (n: SimCardInput) =>
+      simulateGoldfish(
+        {
+          commanders: [],
+          library: [...repeat(bird, 20), ...repeat(n, 20), ...repeat(island, 59)],
+          engine: [],
+        },
+        { ...OPTIONS, blockers: true },
+      ).damagePerTurn;
+    // Sem a regra, o ninja trocado seria bloqueado e o ganho cairia para quase nada (~0,1).
+    expect(run(ninja('Ninjutsu {U}'))).toBeGreaterThan(run(ninja('')) + 1);
+  });
+
   it('mulligan termina mesmo sem terrenos e nada é conjurado', () => {
     const r = simulateGoldfish(
       {
