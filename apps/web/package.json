@@ -28,7 +28,7 @@
     "flags": "^4.5.1",
     "leaflet": "1.9.4",
     "lucide-react": "1.59.0",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "next-intl": "^4.14.9",
     "pdf-lib": "1.17.1",
     "qrcode": "^1.5.4",
