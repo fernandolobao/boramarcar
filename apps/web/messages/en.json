@@ -732,8 +732,10 @@
           "stack": "Answers on the stack or in hand"
         },
         "covered": "Threat types well covered (of 5)",
+        "removalsStopped": "Engine removals stopped by protection",
         "engineGuards": "Engine protection",
         "lifeDefense": "Life defense (blockers, lifegain, fogs, attack taxes)",
+        "survivesRemoval": "Wins that survive the engine being removed",
         "winRoutes": "Distinct win routes",
         "commanderDependence": "How much the engine depends on the commander",
         "redundancy": "Redundancy (recursion and other combos)",

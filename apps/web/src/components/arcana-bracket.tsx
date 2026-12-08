@@ -67,6 +67,8 @@ const KIND: Record<string, 'turn' | 'percent' | 'count' | 'damage'> = {
   colorFixing: 'percent',
   reach: 'percent',
   commanderDependence: 'percent',
+  removalsStopped: 'percent',
+  survivesRemoval: 'percent',
   burst: 'damage',
   pressure: 'damage',
 };
