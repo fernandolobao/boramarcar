@@ -188,8 +188,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-04',
-    pt: 'Deck em rascunho agora pode ser escolhido em partidas de Draft: monte o deck da mesa sem colocar as cartas na coleção.',
-    en: 'Draft decks can now be picked in Draft games: build the deck for the table without adding the cards to your collection.',
+    pt: 'Deck em rascunho agora pode ser escolhido em partidas de Draft e de Selado: monte o deck da mesa sem colocar as cartas na coleção.',
+    en: 'Draft decks can now be picked in Draft and Sealed games: build the deck for the table without adding the cards to your collection.',
   },
   {
     date: '2026-12-03',

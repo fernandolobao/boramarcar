@@ -594,7 +594,7 @@
     "draft": {
       "label": "Start as a draft",
       "badge": "Draft",
-      "createHint": "For trying ideas: a draft’s cards don’t go into your collection, the deck isn’t shown to your group and can only be used in Draft games. Publish it whenever you want.",
+      "createHint": "For trying ideas: a draft’s cards don’t go into your collection, the deck isn’t shown to your group and can only be used in Draft and Sealed games. Publish it whenever you want.",
       "importHint": "The cards stay out of your collection until you publish the deck.",
       "title": "This deck is a draft",
       "body": "Its cards aren’t in your collection, nobody else sees the deck and it can’t be picked in games. Publishing adds the cards to your collection (except proxies and \"maybe\").",
