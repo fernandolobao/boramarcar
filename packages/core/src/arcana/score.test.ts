@@ -210,6 +210,38 @@ describe('Bracket Arcana no duelo', () => {
   });
 });
 
+describe('Resiliência e Proteção com a remoção do motor', () => {
+  it('por padrão, a Resiliência mede as vitórias que resistem à remoção; sem ela, não', () => {
+    const bear = {
+      name: 'Bear',
+      manaCost: '{1}{G}',
+      cmc: 2,
+      typeLine: 'Creature — Bear',
+      oracleText: '',
+      power: '3',
+      toughness: '3',
+      keywords: ['Trample'],
+    };
+    const forest = {
+      name: 'Forest',
+      cmc: 0,
+      typeLine: 'Basic Land — Forest',
+      oracleText: '({T}: Add {G}.)',
+      producedMana: ['G'],
+    };
+    const input = {
+      commanders: [{ ...bear, name: 'Bear Commander', typeLine: 'Legendary Creature — Bear' }],
+      library: [...Array(30).fill(bear), ...Array(69).fill(forest)],
+      colorIdentity: ['G'],
+    };
+    const keys = (r: ReturnType<typeof scoreArcana>) =>
+      r.axes.find((a) => a.axis === 'resilience')!.indicators.map((i) => i.key);
+    expect(keys(scoreArcana(input, { games: 200 }))).toContain('survivesRemoval');
+    expect(keys(scoreArcana(input, { games: 200, removal: false }))).not.toContain(
+      'survivesRemoval',
+    );
+  });
+});
 describe('Interação: contramágica vale meia resposta', () => {
   it('dez Counterspells sobem a Interação, mas não cobrem um tipo sozinhas', () => {
     const forest = {

@@ -1,6 +1,6 @@
 # Proposta: interação do oponente no Bracket Arcana
 
-Status: **opção A ligada em todos os formatos** (04/12/2026, decisão do dono), com a Força recalibrada; ver "Bloqueadores na mesa" em [metodo.md](metodo.md). As opções B e C seguem como proposta.
+Status (04/12/2026, decisões do dono): **opção A ligada** em todos os formatos, com a Força recalibrada; **opção B ligada** (mesa média fixa, 25% por turno de cada oponente), com a Proteção e a Resiliência recalibradas. Ver "Bloqueadores na mesa" e "Remoção do motor" em [metodo.md](metodo.md). A opção C segue como proposta.
 
 ## O problema
 

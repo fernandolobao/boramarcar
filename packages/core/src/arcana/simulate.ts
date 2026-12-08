@@ -68,6 +68,12 @@ export interface GoldfishOptions {
    * bloqueiam os maiores atacantes sem evasão. Desligado: partida solo (o padrão).
    */
   blockers?: boolean;
+  /**
+   * Remoção do motor (opção B da proposta de interação): depois que o motor fica pronto, cada
+   * oponente remove a peça mais valiosa em jogo com `removalChance` por turno. Usada só para a
+   * Resiliência e a Proteção (a Velocidade e a Força vêm da simulação sem remoção).
+   */
+  removal?: boolean;
 }
 
 export interface GoldfishResult {
@@ -91,6 +97,9 @@ export interface GoldfishResult {
   engineByTurn6: number;
   /** Fração acumulada das partidas vencidas até cada turno (índice 0 = turno 1). */
   winsByTurn: number[];
+  /** Com `removal`: tentativas de remoção por partida e a fração impedida pela proteção. */
+  removalAttempts?: number;
+  removalStopped?: number | null;
 }
 
 /**
@@ -116,6 +125,8 @@ interface TableRules {
   goad: boolean;
   /** Oponentes na mesa: cada um põe um bloqueador por turno a partir do 3º, até dois. */
   opponents: number;
+  /** Chance de cada oponente remover a peça mais valiosa do motor, por turno (com `removal`). */
+  removalChance: number;
   /**
    * Fator dos valores de dano que a nota de Força usa. Duelo: 1 (os valores já vêm na escala × 3
    * por dentro); calibrado em 04/12/2026 para a Força média dos 20 decks de referência no duelo
@@ -139,6 +150,7 @@ const TABLES: Record<ArcanaTable, TableRules> = {
     commanderBonus: 120 / (3 * 21) - 1,
     goad: true,
     opponents: 3,
+    removalChance: 0.25,
     powerScale: 1,
     engineOnWin: false,
   },
@@ -151,6 +163,7 @@ const TABLES: Record<ArcanaTable, TableRules> = {
     commanderBonus: 0,
     goad: false,
     opponents: 1,
+    removalChance: 0.25,
     powerScale: 1,
     engineOnWin: true,
   },
@@ -504,6 +517,8 @@ interface Permanent {
 }
 
 interface GameOutcome {
+  removalAttempts: number;
+  removalStopped: number;
   engineTurn: number | null;
   winTurn: number | null;
   peak: number;
@@ -524,6 +539,7 @@ function playGame(
   graveyard: ReadonlySet<string> = new Set(),
   table: TableRules = TABLES.multiplayer,
   tableBlocks = false,
+  tableRemoval = false,
 ): GameOutcome {
   const shuffle = (cards: Prepared[]) => {
     const deck = [...cards];
@@ -665,6 +681,9 @@ function playGame(
     addCreatureTokens(factor, best, turn - 1);
   };
   let engineTurn: number | null = null;
+  /** Remoções tentadas pelos oponentes e as impedidas pela proteção (com `removal`). */
+  let removalAttempts = 0;
+  let removalStopped = 0;
   let peak = 0;
   let damageAfterEngine = 0;
   let peakWeighted = 0;
@@ -1375,6 +1394,8 @@ function playGame(
     // 120 é a mesa toda; 21 de comandante num oponente só derruba um.
     if (comboReady || weightedTotal >= table.life) {
       return {
+        removalAttempts,
+        removalStopped,
         engineTurn: engineTurn ?? (table.engineOnWin && sets.length ? turn : null),
         winTurn: turn,
         peak,
@@ -1384,8 +1405,49 @@ function playGame(
         damageAfterEngineWeighted,
       };
     }
+
+    // Turnos dos oponentes: com o motor já pronto uma vez, cada um remove a peça mais valiosa
+    // em jogo (uma do motor; senão, o comandante) com `removalChance`.
+    if (tableRemoval && engineTurn !== null)
+      for (let o = 0; o < table.opponents; o++) {
+        if (random() >= table.removalChance) continue;
+        const target =
+          battlefield.find((p) => engine.has(p.card.name) && p.commander) ??
+          battlefield.find((p) => engine.has(p.card.name)) ??
+          battlefield.find((p) => p.commander);
+        if (!target) continue;
+        removalAttempts++;
+        // Proteção em jogo (Lightning Greaves e afins) ou na mão (gasta a instantânea).
+        if (battlefield.some((p) => p.card.f.protectsEngine && p !== target)) {
+          removalStopped++;
+          continue;
+        }
+        const shield = hand.find((c) => c.f.protectsEngine && !c.isPermanent);
+        if (shield) {
+          hand.splice(hand.indexOf(shield), 1);
+          removalStopped++;
+          continue;
+        }
+        battlefield.splice(battlefield.indexOf(target), 1);
+        if (target.commander) {
+          // Volta para a zona de comando e custa 2 a mais (imposto de comandante).
+          command.push({
+            ...target.card,
+            cost: { ...target.card.cost, generic: target.card.cost.generic + 2 },
+          });
+          continue;
+        }
+        // Recursão na mão devolve a peça (gasta a recursão); senão, ela vai embora.
+        const regrowth = hand.find((c) => c.f.recursion && !c.isPermanent);
+        if (regrowth) {
+          hand.splice(hand.indexOf(regrowth), 1);
+          hand.push(target.card);
+        }
+      }
   }
   return {
+    removalAttempts,
+    removalStopped,
     engineTurn,
     winTurn: null,
     peak,
@@ -1412,6 +1474,7 @@ export function simulateGoldfish(
     maxTurns = 15,
     table = 'multiplayer',
     blockers = false,
+    removal = false,
   } = options;
   const rules = TABLES[table];
   // Mostrado: dano real (no duelo, no único oponente). Para a nota: o fator da mesa (`powerScale`).
@@ -1455,6 +1518,7 @@ export function simulateGoldfish(
         new Set(deck.graveyardPieces ?? []),
         rules,
         blockers,
+        removal,
       ),
     );
 
@@ -1481,5 +1545,14 @@ export function simulateGoldfish(
     engineByTurn6:
       outcomes.filter((o) => o.engineTurn !== null && o.engineTurn <= 6).length / games,
     winsByTurn,
+    ...(removal
+      ? {
+          removalAttempts: outcomes.reduce((n, o) => n + o.removalAttempts, 0) / games,
+          removalStopped: (() => {
+            const tried = outcomes.reduce((n, o) => n + o.removalAttempts, 0);
+            return tried ? outcomes.reduce((n, o) => n + o.removalStopped, 0) / tried : null;
+          })(),
+        }
+      : {}),
   };
 }
