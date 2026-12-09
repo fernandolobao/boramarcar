@@ -560,6 +560,7 @@
     "faceBack": "Verso",
     "foil": "Foil",
     "foilOf": "Foil ({name})",
+    "cardText": "Texto da carta",
     "cardLoading": "Carregando a carta…",
     "cardMissing": "Carta não encontrada no Scryfall.",
     "cardError": "Não foi possível carregar a carta agora.",

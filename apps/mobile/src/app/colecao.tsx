@@ -8,6 +8,7 @@ import { CARD_RATIO, CardTile } from '@/components/card-tile';
 import { ConfirmButton } from '@/components/confirm-button';
 import { TextField } from '@/components/fields';
 import { Tip } from '@/components/tip';
+import { ManaText } from '@/components/mana';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
 import { t } from '@/lib/i18n';
@@ -201,6 +202,7 @@ function EntrySheet({
                 {card.artist ? ` · ${card.artist}` : ''}
               </AppText>
             )}
+            {card?.oracleText ? <ManaText text={card.oracleText} /> : null}
             <AppText muted>
               {price(entry) !== null
                 ? t('collectionUnitPrice', { price: usd(price(entry)!) })

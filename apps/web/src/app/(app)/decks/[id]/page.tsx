@@ -209,6 +209,10 @@ export default async function DeckPage({ params, searchParams }: Props) {
             collectorNumber: l.card.collectorNumber,
             priceUsd: l.card.priceUsd,
             priceUsdFoil: l.card.priceUsdFoil,
+            oracleText: l.card.oracleText,
+            power: l.card.power,
+            toughness: l.card.toughness,
+            faces: l.card.faces,
           }
         : null,
     }));
