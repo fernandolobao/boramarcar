@@ -2,9 +2,19 @@ import type { CollectionEntry } from '@boramarcar/api-client';
 import { ApiError } from '@boramarcar/api-client';
 import { Stack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Image, Modal, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  Alert,
+  Animated,
+  FlatList,
+  Image,
+  Modal,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CARD_RATIO, CardTile } from '@/components/card-tile';
+import { CarouselBar, useCardCarousel, type CarouselNavigation } from '@/components/card-carousel';
 import { ConfirmButton } from '@/components/confirm-button';
 import { TextField } from '@/components/fields';
 import { Tip } from '@/components/tip';
@@ -131,12 +141,16 @@ function EntrySheet({
   entry,
   onClose,
   onChanged,
+  navigation,
 }: {
   entry: CollectionEntry | null;
   onClose: () => void;
   onChanged: (message: string) => Promise<void>;
+  /** Carrossel: a anterior e a próxima na ordem e nos filtros da tela. */
+  navigation?: CarouselNavigation;
 }) {
   const colors = useColors();
+  const carousel = useCardCarousel(navigation);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const run = async (action: () => Promise<unknown>, done: string) => {
@@ -177,21 +191,23 @@ function EntrySheet({
     <Modal visible={entry !== null} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
         {entry && (
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+          <ScrollView {...carousel.panHandlers} contentContainerStyle={{ padding: 16, gap: 12 }}>
             <AppText accessibilityRole="header" style={styles.title}>
               {entry.name}
               {entry.foil ? ` · ${t('collectionFoil')}` : ''}
             </AppText>
-            {card?.imageUri ? (
-              <Image
-                source={{ uri: card.imageUri }}
-                accessibilityLabel={entry.name}
-                resizeMode="contain"
-                style={{ width: '100%', aspectRatio: CARD_RATIO, borderRadius: 16 }}
-              />
-            ) : (
-              <AppText muted>{t('deckNoImage')}</AppText>
-            )}
+            <Animated.View style={carousel.style}>
+              {card?.imageUri ? (
+                <Image
+                  source={{ uri: card.imageUri }}
+                  accessibilityLabel={entry.name}
+                  resizeMode="contain"
+                  style={{ width: '100%', aspectRatio: CARD_RATIO, borderRadius: 16 }}
+                />
+              ) : (
+                <AppText muted>{t('deckNoImage')}</AppText>
+              )}
+            </Animated.View>
             {card?.setName && (
               <AppText muted>
                 {t('deckSet', {
@@ -312,6 +328,7 @@ function EntrySheet({
             <Button label={t('deckClose')} onPress={onClose} />
           </ScrollView>
         )}
+        {entry && navigation && <CarouselBar navigation={navigation} onGo={carousel.go} />}
       </SafeAreaView>
     </Modal>
   );
@@ -352,6 +369,19 @@ export default function CollectionScreen() {
   const copies = visible.reduce((n, e) => n + e.quantity, 0);
   const value = visible.reduce((n, e) => n + (price(e) ?? 0) * e.quantity, 0);
   const open = all.find((e) => e.id === openId) ?? null;
+  /** Carrossel na carta aberta: a ordem e os filtros da tela (todas as linhas visíveis). */
+  const position = open ? visible.findIndex((e) => e.id === open.id) : -1;
+  const navigation =
+    position >= 0
+      ? {
+          index: position + 1,
+          total: visible.length,
+          prev: visible[position - 1]?.name ?? null,
+          next: visible[position + 1]?.name ?? null,
+          onPrev: () => setOpenId(visible[position - 1]?.id ?? null),
+          onNext: () => setOpenId(visible[position + 1]?.id ?? null),
+        }
+      : undefined;
 
   if (collection.loading) return <Loading />;
   if (collection.error) return <ErrorState error={collection.error} onRetry={collection.refresh} />;
@@ -462,6 +492,7 @@ export default function CollectionScreen() {
       />
       <EntrySheet
         entry={open}
+        navigation={navigation}
         onClose={() => setOpenId(null)}
         onChanged={async (m) => {
           setMessage(m);

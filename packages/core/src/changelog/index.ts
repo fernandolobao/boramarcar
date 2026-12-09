@@ -428,6 +428,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-09',
+    pt: 'No app, a carta aberta da coleção também passa para a anterior e a próxima deslizando para o lado.',
+    en: 'In the app, an open collection card also moves to the previous and next one by swiping sideways.',
+  },
+  {
+    date: '2026-12-09',
     pt: 'No app, a carta aberta do deck passa para a anterior e a próxima deslizando para o lado, e as cartas do deck podem ser ordenadas por número de coleção, nome ou mana.',
     en: 'In the app, an open deck card moves to the previous and next one by swiping sideways, and deck cards can be sorted by collector number, name or mana.',
   },
