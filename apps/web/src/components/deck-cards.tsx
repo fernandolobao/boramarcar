@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CARD_ORDERS,
   canBeCommander,
   canPairCommanders,
   DECK_BOARDS,
@@ -8,6 +9,8 @@ import {
   linePriceUsd,
   MAX_COPIES,
   outsideIdentity,
+  sortDeckLines,
+  type CardOrder,
   type DeckBoard,
 } from '@boramarcar/core';
 import Image from 'next/image';
@@ -61,24 +64,6 @@ export interface DeckLineView {
 }
 
 type View = 'visual' | 'list';
-
-/** Ordem das cartas (na grade e no carrossel da janela da carta); padrão: número de coleção. */
-export const CARD_ORDERS = ['number', 'name', 'mana'] as const;
-export type CardOrder = (typeof CARD_ORDERS)[number];
-
-/** Número de coleção para ordenar ("12a" → 12; sem número fica no fim). */
-const collectorOf = (tile: DeckLineView) => {
-  const n = Number.parseInt(tile.card?.collectorNumber ?? '', 10);
-  return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
-};
-
-/** Ordena as cartas de um grupo: número de coleção (padrão), nome ou valor de mana; empate pelo nome. */
-export function sortTiles<T extends DeckLineView>(tiles: readonly T[], order: CardOrder): T[] {
-  const byName = (a: T, b: T) => a.name.localeCompare(b.name);
-  const key = (tile: T) =>
-    order === 'number' ? collectorOf(tile) : order === 'mana' ? (tile.card?.cmc ?? 0) : 0;
-  return [...tiles].sort((a, b) => key(a) - key(b) || byName(a, b));
-}
 
 /** Selo de proxy: "Proxy" quando todas as cópias são proxy; senão "3 proxies". */
 function ProxyBadge({ line }: { line: DeckLineView }) {
@@ -233,14 +218,14 @@ export function DeckCards({
           key: `${board}-${g.group}`,
           title: t(`types.${g.group}`),
           count: g.count,
-          lines: sortTiles(g.entries, order),
+          lines: sortDeckLines(g.entries, order),
         }))
       : [
           {
             key: board,
             title: t(`boards.${board}`),
             count: own.reduce((s, l) => s + l.quantity, 0),
-            lines: sortTiles(own, order),
+            lines: sortDeckLines(own, order),
           },
         ];
   });

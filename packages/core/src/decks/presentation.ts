@@ -91,3 +91,32 @@ export function deckPrice(entries: readonly PresentableEntry[]) {
   const round = (v: number) => Math.round(v * 100) / 100;
   return { owned: round(owned), proxies: round(proxies), total: round(owned + proxies), missing };
 }
+
+/** Ordem das cartas na página do deck e no carrossel da carta; padrão: número de coleção. */
+export const CARD_ORDERS = ['number', 'name', 'mana'] as const;
+export type CardOrder = (typeof CARD_ORDERS)[number];
+
+/** Número de coleção para ordenar ("12a" → 12; sem número fica no fim). */
+const collectorOf = (collectorNumber: string | null | undefined) => {
+  const n = Number.parseInt(collectorNumber ?? '', 10);
+  return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
+};
+
+/**
+ * Ordena as cartas de um grupo: número de coleção (padrão), nome ou valor de mana; empate pelo
+ * nome. Mesma ordem no site e no app.
+ */
+export function sortDeckLines<
+  T extends {
+    name: string;
+    card?: { collectorNumber?: string | null; cmc?: number | null } | null;
+  },
+>(lines: readonly T[], order: CardOrder): T[] {
+  const key = (line: T) =>
+    order === 'number'
+      ? collectorOf(line.card?.collectorNumber)
+      : order === 'mana'
+        ? (line.card?.cmc ?? 0)
+        : 0;
+  return [...lines].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name));
+}

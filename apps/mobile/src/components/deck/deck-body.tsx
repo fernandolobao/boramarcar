@@ -1,6 +1,6 @@
 import type { DeckDetail, DeckLine } from '@boramarcar/api-client';
 import type { BracketEstimate } from '@boramarcar/core/analysis';
-import { groupEntriesByType } from '@boramarcar/core/decks';
+import { groupEntriesByType, sortDeckLines, type CardOrder } from '@boramarcar/core/decks';
 import type { GameFormat } from '@boramarcar/core/games';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -134,6 +134,8 @@ export function DeckBody({
   const [open, setOpen] = useState<DeckLine | null>(null);
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<'list' | 'gallery'>('list');
+  /** Ordem das cartas (como no site): número de coleção, nome ou valor de mana. */
+  const [order, setOrder] = useState<CardOrder>('number');
   // Editando, sempre em lista (cada linha tem os controles).
   const gallery = view === 'gallery' && !editing;
   const [editMessage, setEditMessage] = useState('');
@@ -181,17 +183,44 @@ export function DeckBody({
     () => (a.commanders.length ? api.decks.comparison(deck.id) : Promise.resolve(null)),
     [deck.id, a.commanders.join('|')],
   );
-  const commanders = deck.lines.filter((l) => l.board === 'commander');
+  const commanders = sortDeckLines(
+    deck.lines.filter((l) => l.board === 'commander'),
+    order,
+  );
   const art = commanders.find((l) => l.card?.imageUri)?.card?.imageUri;
   const maxCurve = Math.max(1, ...CURVE.map((b) => a.manaCurve[b] ?? 0));
   const roles = Object.entries(a.roles).filter(([, count]) => count > 0);
   const groups = groupEntriesByType(
     deck.lines.filter((l) => l.board === 'mainboard').map((l) => ({ ...l, isProxy: false })),
-  );
+  ).map((g) => ({ ...g, entries: sortDeckLines(g.entries, order) }));
   const others = (['sideboard', 'maybeboard', 'tokens'] as const)
-    .map((board) => ({ board, lines: deck.lines.filter((l) => l.board === board) }))
+    .map((board) => ({
+      board,
+      lines: sortDeckLines(
+        deck.lines.filter((l) => l.board === board),
+        order,
+      ),
+    }))
     .filter((b) => b.lines.length > 0);
   const count = (lines: readonly DeckLine[]) => lines.reduce((sum, l) => sum + l.quantity, 0);
+  /** Carrossel: a mesma ordem da tela (comandante, tipos do deck principal, outros boards). */
+  const sequence: DeckLine[] = [
+    ...commanders,
+    ...groups.flatMap((g) => g.entries as DeckLine[]),
+    ...others.flatMap((o) => o.lines),
+  ];
+  const position = open ? sequence.findIndex((l) => l.key === open.key) : -1;
+  const navigation =
+    position >= 0
+      ? {
+          index: position + 1,
+          total: sequence.length,
+          prev: sequence[position - 1]?.name ?? null,
+          next: sequence[position + 1]?.name ?? null,
+          onPrev: () => setOpen(sequence[position - 1] ?? null),
+          onNext: () => setOpen(sequence[position + 1] ?? null),
+        }
+      : undefined;
   // Posição de cada seção na pilha (algumas só aparecem quando há dados).
   let stackIndex = 0;
   const next = () => stackIndex++;
@@ -396,6 +425,16 @@ export function DeckBody({
           onChange={setView}
         />
       )}
+      <Choices
+        label={t('deckOrderLabel')}
+        value={order}
+        options={[
+          { value: 'number', label: t('deckOrderNumber') },
+          { value: 'name', label: t('deckOrderName') },
+          { value: 'mana', label: t('deckOrderMana') },
+        ]}
+        onChange={setOrder}
+      />
       {commanders.length > 0 && (
         <View>
           <AppText accessibilityRole="header" style={{ fontWeight: '700', marginTop: 4 }}>
@@ -477,7 +516,7 @@ export function DeckBody({
       )}
 
       {printPicker.picker}
-      <CardViewer line={open} onClose={() => setOpen(null)} />
+      <CardViewer line={open} onClose={() => setOpen(null)} navigation={navigation} />
     </>
   );
 }

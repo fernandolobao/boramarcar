@@ -417,6 +417,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'On tournament tables (pods and best of 1), "Open in table mode" brings the players and format; when you save, the result goes straight to the tournament table.',
   },
   {
+    date: '2026-12-09',
+    pt: 'No app, a carta aberta do deck passa para a anterior e a próxima deslizando para o lado, e as cartas do deck podem ser ordenadas por número de coleção, nome ou mana.',
+    en: 'In the app, an open deck card moves to the previous and next one by swiping sideways, and deck cards can be sorted by collector number, name or mana.',
+  },
+  {
     date: '2026-11-20',
     pt: 'No app, Conta → "Lojas e eventos": a sua cidade (salva no perfil) ou a localização mostram torneios e lojas por perto, com "Adicionar à agenda". No site, a cidade também fica em Configurações.',
     en: 'In the app, Account → "Stores and events": your city (saved to your profile) or your location shows tournaments and stores nearby, with "Add to calendar". On the website, the city also lives in Settings.',

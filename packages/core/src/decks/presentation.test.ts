@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardTypeGroup, deckPrice, groupEntriesByType } from './presentation';
+import { cardTypeGroup, deckPrice, groupEntriesByType, sortDeckLines } from './presentation';
 
 describe('cardTypeGroup', () => {
   it.each([
@@ -80,5 +80,38 @@ describe('deckPrice', () => {
         },
       ]),
     ).toEqual({ owned: 15, proxies: 0, total: 15, missing: 0 });
+  });
+});
+
+describe('ordem das cartas', () => {
+  const line = (name: string, collectorNumber: string | null, cmc: number) => ({
+    name,
+    card: { collectorNumber, cmc },
+  });
+  const lines = [
+    line('Bravo', '30', 1),
+    line('Alfa', '200', 7),
+    line('Charlie', '5a', 3),
+    line('Delta', null, 0),
+  ];
+  it('número de coleção (padrão; sem número no fim), nome e valor de mana', () => {
+    expect(sortDeckLines(lines, 'number').map((l) => l.name)).toEqual([
+      'Charlie',
+      'Bravo',
+      'Alfa',
+      'Delta',
+    ]);
+    expect(sortDeckLines(lines, 'name').map((l) => l.name)).toEqual([
+      'Alfa',
+      'Bravo',
+      'Charlie',
+      'Delta',
+    ]);
+    expect(sortDeckLines(lines, 'mana').map((l) => l.name)).toEqual([
+      'Delta',
+      'Bravo',
+      'Charlie',
+      'Alfa',
+    ]);
   });
 });
