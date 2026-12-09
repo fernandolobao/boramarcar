@@ -1086,9 +1086,10 @@ function EntryDialog({
             <p className="muted text-sm">{t('notInDecks')}</p>
           )}
         </div>
-        <fieldset className="space-y-3 rounded-xl border border-line px-3 pt-1 pb-3">
-          <legend className="px-1 text-sm font-semibold">{t('edit')}</legend>
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        {/* Mesma caixa de "Separar ou mudar cópias": título dentro, mesma borda e espaçamento. */}
+        <fieldset className="space-y-3 rounded-xl border border-line p-3">
+          <legend className="float-left mb-3 w-full text-sm font-semibold">{t('edit')}</legend>
+          <div className="clear-both flex flex-wrap items-end gap-x-4 gap-y-3">
             <div>
               <NumberField
                 id={`${id}-q`}

@@ -564,6 +564,8 @@
     "makeCommander": "Make commander",
     "swapCommander": "Make commander instead of {current}",
     "addCommander": "Add as 2nd commander",
+    "removeCommander": "Remove from command zone (stays in deck)",
+    "commanderRemoved": "{name} left the command zone and stays in the main deck.",
     "commanderSaved": "{name} is now the commander.",
     "cardLoading": "Loading the card…",
     "cardMissing": "Card not found on Scryfall.",
@@ -1787,6 +1789,10 @@
     "howToGet": "Directions"
   },
   "table": {
+    "layoutTitle": "Table layout",
+    "layoutHint": "Choose where everyone is sitting; the table changes right away (in the app too).",
+    "layoutOption": "Layout {number}: {sides}",
+    "sides": { "top": "top", "right": "right", "bottom": "bottom", "left": "left" },
     "title": "Table mode",
     "intro": "Life counter for a phone lying in the middle of the table: each player reads their own area. At the end, the result goes to the meetup.",
     "open": "Open table mode",

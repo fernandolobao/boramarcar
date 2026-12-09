@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GLOSSARY, glossaryFor, glossaryKeywordsIn, searchGlossary } from './glossary';
+import {
+  GLOSSARY,
+  glossaryFor,
+  glossaryKeywordsIn,
+  glossarySegments,
+  searchGlossary,
+} from './glossary';
 import { isLessonId } from './index';
 
 describe('glossário (12.3)', () => {
@@ -60,5 +66,28 @@ describe('palavras-chave no texto da carta (mesa de testes)', () => {
     // "Exile" e "sacrifice" são termos do jogo, não palavras-chave impressas: ficam de fora.
     expect(glossaryKeywordsIn('Sacrifice a creature: Exile target card.', 'pt-BR')).toEqual([]);
     expect(glossaryKeywordsIn('', 'pt-BR')).toEqual([]);
+  });
+});
+
+describe('termos do glossário no texto da carta', () => {
+  it('marca a primeira vez de cada termo, em inglês, com a definição no idioma pedido', () => {
+    const segments = glossarySegments(
+      'Flying, trample\nWhen this creature attacks, it gains flying.',
+      'pt-BR',
+    );
+    expect(segments.map((s) => ('id' in s ? `[${s.text}]` : s.text)).join('')).toBe(
+      '[Flying], [trample]\nWhen this creature attacks, it gains flying.',
+    );
+    const flying = segments[0]!;
+    expect(flying).toMatchObject({ id: 'voar', term: 'Voar' });
+    expect('definition' in flying && flying.definition).toMatch(/voar ou alcance/);
+  });
+
+  it('palavra inteira só; "Counter" (anular ou marcador) não é marcado; texto vazio', () => {
+    const text = glossarySegments('Counter target spell. Overreach.', 'en');
+    const marked = text.filter((s) => 'id' in s).map((s) => s.text.toLowerCase());
+    expect(marked).not.toContain('counter');
+    expect(marked).not.toContain('reach');
+    expect(glossarySegments('', 'en')).toEqual([]);
   });
 });

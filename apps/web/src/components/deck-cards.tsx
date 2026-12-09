@@ -642,6 +642,19 @@ function LineEditor({
         () => setStatus(t('commanderSaved', { name: tile.name })),
       );
     });
+  /** Tira a carta da zona de comando: ela continua no deck, no deck principal. */
+  const leaveCommandZone = () =>
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/lines/move`, {
+            method: 'POST',
+            body: { name: tile.name, from: 'commander', to: 'mainboard' },
+          }),
+        () => setStatus(t('commanderRemoved', { name: tile.name })),
+      );
+    });
   const commanderNames = [...new Set(commanders.map((c) => c.name))];
   const eligible =
     format !== null &&
@@ -663,12 +676,13 @@ function LineEditor({
   };
 
   return (
-    <fieldset className="space-y-3 rounded-xl border border-line px-3 pt-1 pb-3">
-      <legend className="px-1 text-sm font-semibold">
+    // Mesma caixa das janelas da coleção: título dentro, mesma borda e espaçamento.
+    <fieldset className="space-y-3 rounded-xl border border-line p-3">
+      <legend className="float-left mb-3 w-full text-sm font-semibold">
         {isFoil ? t('editLineFoil') : t('editLine')}
       </legend>
       {/* Linha 1: as cópias (quantidade, proxies e acabamento). Linha 2: as ações. */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <div className="clear-both flex flex-wrap items-end gap-x-4 gap-y-3">
         <div>
           <NumberField
             id={`${id}-q`}
@@ -709,6 +723,17 @@ function LineEditor({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {tile.card && <PrintPicker deckId={deckId} line={{ ...tile, foil: isFoil }} />}
+        {tile.board === 'commander' && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={leaveCommandZone}
+          >
+            <Icon name="removeCommander" />
+            {t('removeCommander')}
+          </button>
+        )}
         {eligible && (
           <button
             type="button"

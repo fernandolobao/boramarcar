@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -154,5 +154,34 @@ describe('texto da carta na janela', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verso' }));
     expect(await screen.findByText('Flying')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Texto da carta' })).toHaveTextContent('3/2');
+  });
+});
+
+describe('termos do glossário no texto da carta', () => {
+  it('a palavra-chave mostra a definição ao focar/tocar e é lida pelo leitor de tela', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          card: {
+            name: 'Serra Angel',
+            typeLine: 'Creature — Angel',
+            oracleText: 'Flying, vigilance',
+            power: '4',
+            toughness: '4',
+          },
+        }),
+      ),
+    );
+    const { container } = wrap(<CardName name="Serra Angel" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Serra Angel' }));
+    const region = await screen.findByRole('region', { name: 'Texto da carta' });
+    const flying = within(region).getByRole('button', { name: 'Flying' });
+    expect(flying).toHaveAccessibleDescription(/Voar: Só pode ser bloqueada/);
+    fireEvent.click(flying);
+    expect(within(region).getAllByRole('tooltip')[0]).toBeVisible();
+    expect(within(region).getByRole('button', { name: 'vigilance' })).toBeInTheDocument();
+    const results = await axe.run(container, { runOnly: ['wcag2a', 'wcag2aa'] });
+    expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 });

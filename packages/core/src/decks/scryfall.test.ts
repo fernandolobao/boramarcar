@@ -542,3 +542,36 @@ describe('buscas da leitura pela câmera', () => {
     expect(pt?.printedName).toBe('Infantaria dos Mil Luas');
   });
 });
+
+describe('cartas de duas faces na coleção do Scryfall', () => {
+  it('pede pela primeira face (o Scryfall não acha "Frente // Verso") e devolve o nome como veio', async () => {
+    const asked: unknown[] = [];
+    const fetchFn = vi.fn(async (_url: string, init?: RequestInit) => {
+      const { identifiers } = JSON.parse(String(init?.body)) as {
+        identifiers: { name: string }[];
+      };
+      asked.push(...identifiers);
+      return Response.json({
+        data: identifiers
+          .filter((i) => i.name === 'Monster Manual')
+          .map(() => ({
+            id: 'mm',
+            name: 'Monster Manual // Zoological Study',
+            cmc: 4,
+            type_line: 'Artifact // Sorcery — Adventure',
+            color_identity: ['G'],
+            set: 'afr',
+            collector_number: '1',
+          })),
+        not_found: identifiers.filter((i) => i.name !== 'Monster Manual'),
+      });
+    });
+    const result = await fetchScryfallCollection(
+      [{ name: 'Monster Manual // Zoological Study' }, { name: 'Carta Inventada // Outra Face' }],
+      { fetch: fetchFn, delayMs: 0 },
+    );
+    expect(asked).toEqual([{ name: 'Monster Manual' }, { name: 'Carta Inventada' }]);
+    expect(result.cards.map((c) => c.name)).toEqual(['Monster Manual // Zoological Study']);
+    expect(result.notFound).toEqual(['Carta Inventada // Outra Face']);
+  });
+});

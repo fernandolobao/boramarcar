@@ -167,6 +167,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Cards with Portuguese names (LigaMagic lists, camera, collection) are now recognized, with or without accents.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Cartas de duas faces, aventuras e cartas divididas (ex.: Monster Manual // Zoological Study) agora são encontradas ao adicionar e importar.',
+    en: 'Double-faced, adventure and split cards (e.g. Monster Manual // Zoological Study) are now found when adding and importing.',
+  },
+  {
     date: '2026-12-02',
     pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
     en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',
@@ -205,6 +210,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-18',
     pt: 'Convidar para o grupo ficou mais simples: "Copiar link" ao lado do link e "Baixar QR Code" logo abaixo do QR Code.',
     en: 'Inviting people is simpler: "Copy link" next to the link and "Download QR code" right below the QR code.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Dá para tirar uma carta da zona de comando sem tirá-la do deck: na janela do comandante, "Tirar do comando" a leva para o deck principal.',
+    en: 'You can take a card out of the command zone without removing it from the deck: in the commander window, "Remove from command zone" moves it to the main deck.',
   },
   {
     date: '2026-11-25',
@@ -317,6 +327,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Playtest table: play fake turns with your deck (opening hand, lands, available mana, tokens and undo) to see if it runs well. It’s in "Deck options" → "Playtest the deck".',
   },
   {
+    date: '2026-12-09',
+    pt: 'Modo mesa no site: o menu do centro ganhou a "Disposição da mesa", como no app, para escolher rápido onde cada um está sentado.',
+    en: 'Table mode on the site: the centre menu now has the "Table layout", like the app, to quickly choose where everyone is sitting.',
+  },
+  {
     date: '2026-11-26',
     pt: 'Modo mesa: "Saiu do jogo" nas opções de cada jogador, para quem morreu por outro motivo (deck vazio, efeito de carta) ou concedeu.',
     en: 'Table mode: "Out of the game" in each player’s options, for a player who died another way (empty library, a card effect) or conceded.',
@@ -355,6 +370,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-03',
     pt: 'Na grade de disponibilidade, a célula muda na hora em que você toca, sem esperar a página atualizar (no celular, parecia que o toque não tinha funcionado).',
     en: 'In the availability grid, a cell changes as soon as you tap it, without waiting for the page to refresh (on phones it looked like the tap had not worked).',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Na janela da carta, palavras-chave e termos do texto (voar, atropelar, grimório…) mostram a definição ao passar o mouse ou tocar.',
+    en: 'In the card window, keywords and terms in the text (flying, trample, library…) show their definition on hover or tap.',
   },
   {
     date: '2026-12-09',
@@ -447,6 +467,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In table mode, decks with two commanders (partners) now track each commander’s damage separately, by name, on the website and in the app.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Nomes de pessoas com link têm o mesmo visual em todo o site, e as caixas de edição da janela da carta ficaram iguais entre si.',
+    en: 'Linked names of people look the same across the site, and the edit boxes in the card window now match each other.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Nos rascunhos de deck, as cartas que você já tem livres na coleção ganham um selo. Ao publicar, você escolhe carta a carta se usa a que já tem ou se adiciona uma nova à coleção.',
     en: 'In draft decks, cards you already have free in your collection get a badge. When publishing, you choose card by card whether to use the one you have or add a new one to your collection.',
@@ -510,6 +535,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-27',
     pt: 'O glossário de palavras-chave chegou ao app: em "Aprender a jogar" e no botão do centro do modo mesa, sem sair da partida.',
     en: 'The keyword glossary is now in the app: in "Learn to play" and in table mode’s center button, without leaving the game.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'O glossário ganhou 24 mecânicas que aparecem muito nos decks: proeza, reforço, reciclar, convocar, tempestade, infectar, veneno, tesouro, monarca, descobrir, explorar, parceiro e outras.',
+    en: 'The glossary has 24 new mechanics common in decks: prowess, kicker, cycling, convoke, storm, infect, poison, treasure, monarch, discover, explore, partner and more.',
   },
   {
     date: '2026-11-20',
@@ -590,6 +620,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-20',
     pt: 'Siga as suas lojas: em "Seguir loja", os eventos novos e os avisos delas chegam no sino e no celular. A equipe da loja manda avisos curtos para quem segue.',
     en: 'Follow your stores: with "Follow store", their new events and notices arrive in your bell and on your phone. The store team sends short notices to followers.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Símbolos de mana no meio do texto (texto da carta, lições) ficam alinhados com as letras.',
+    en: 'Mana symbols inside text (card text, lessons) now line up with the letters.',
   },
   {
     date: '2026-12-02',
