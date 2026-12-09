@@ -46,21 +46,28 @@ describe('desafios guiados (12.4)', () => {
     expect(JSON.stringify(CHALLENGES)).not.toMatch(/https?:\/\//);
   });
 
-  it('níveis: os intermediários vêm depois, explicam lições de "Além do básico" e há um por lição ou mais', () => {
-    const intermediate = challengeIdsOf('intermediate');
+  it('níveis: básico, "Além do básico" e "Cenários de batalha", cada um com as lições do seu bloco', () => {
     const basic = challengeIdsOf('basic');
-    expect([...basic, ...intermediate]).toEqual([...CHALLENGE_IDS]);
+    const intermediate = challengeIdsOf('intermediate');
+    const battle = challengeIdsOf('battle');
+    expect([...basic, ...intermediate, ...battle]).toEqual([...CHALLENGE_IDS]);
     expect(basic).toHaveLength(7);
+    const trackOf = { intermediate: LEARN_TRACKS.intermediate, battle: LEARN_TRACKS.battle };
     for (const c of CHALLENGES) {
-      const inIntermediateTrack = (LEARN_TRACKS.intermediate as readonly string[]).includes(
-        c.lesson,
-      );
-      expect(inIntermediateTrack).toBe(challengeLevel(c) === 'intermediate');
+      const level = challengeLevel(c);
+      if (level === 'basic') {
+        expect((LEARN_TRACKS.intermediate as readonly string[]).includes(c.lesson)).toBe(false);
+        expect((LEARN_TRACKS.battle as readonly string[]).includes(c.lesson)).toBe(false);
+      } else {
+        expect((trackOf[level] as readonly string[]).includes(c.lesson)).toBe(true);
+      }
     }
-    const covered = new Set(
-      CHALLENGES.filter((c) => challengeLevel(c) === 'intermediate').map((c) => c.lesson),
-    );
-    expect(covered.size).toBe(LEARN_TRACKS.intermediate.length);
+    for (const level of ['intermediate', 'battle'] as const) {
+      const covered = new Set(
+        CHALLENGES.filter((c) => challengeLevel(c) === level).map((c) => c.lesson),
+      );
+      expect(covered.size).toBe(trackOf[level].length);
+    }
   });
 
   it('ordem das respostas: a certa não fica sempre no mesmo lugar, e a ordem é estável por desafio', () => {

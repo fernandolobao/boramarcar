@@ -1,4 +1,5 @@
 import type { LearnLocale, LessonId } from './index';
+import { BATTLE_CHALLENGES } from './challenges-battle';
 import { INTERMEDIATE_CHALLENGES } from './challenges-intermediate';
 
 /**
@@ -22,6 +23,12 @@ export const CHALLENGE_IDS = [
   'desafio-fim-do-turno',
   'desafio-dois-por-um',
   'desafio-parceiros',
+  // Cenários de batalha.
+  'desafio-hora-do-letal',
+  'desafio-guardar-bloqueador',
+  'desafio-hora-do-truque',
+  'desafio-qual-remover',
+  'desafio-limpa-mesa',
 ] as const;
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
@@ -52,8 +59,8 @@ export interface ChallengeText {
   options: { text: string; correct: boolean; why: string }[];
 }
 
-/** Nível do desafio: o básico (12.4) ou "Além do básico" (trilha intermediária). */
-export const CHALLENGE_LEVELS = ['basic', 'intermediate'] as const;
+/** Nível do desafio: o básico (12.4), "Além do básico" (trilha intermediária) ou "Cenários de batalha". */
+export const CHALLENGE_LEVELS = ['basic', 'intermediate', 'battle'] as const;
 export type ChallengeLevel = (typeof CHALLENGE_LEVELS)[number];
 
 export interface Challenge {
@@ -487,8 +494,12 @@ const BASIC_CHALLENGES: readonly Challenge[] = [
   },
 ];
 
-/** Todos os desafios, na ordem de `CHALLENGE_IDS`: os básicos e depois os intermediários. */
-export const CHALLENGES: readonly Challenge[] = [...BASIC_CHALLENGES, ...INTERMEDIATE_CHALLENGES];
+/** Todos os desafios, na ordem de `CHALLENGE_IDS`: básicos, intermediários e de batalha. */
+export const CHALLENGES: readonly Challenge[] = [
+  ...BASIC_CHALLENGES,
+  ...INTERMEDIATE_CHALLENGES,
+  ...BATTLE_CHALLENGES,
+];
 
 export const challengeLevel = (challenge: Challenge): ChallengeLevel => challenge.level ?? 'basic';
 

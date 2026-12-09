@@ -9,7 +9,13 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Choices } from '@/components/ds/choices';
 import { Icon } from '@/components/icons';
-import { CHALLENGES, learnContent, learnLocale, useLearnProgress } from '@/components/learn';
+import {
+  CHALLENGES,
+  learnContent,
+  learnLocale,
+  LEVEL_LABEL,
+  useLearnProgress,
+} from '@/components/learn';
 import { AppText, Button, Card, styles } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { useLayout } from '@/lib/layout';
@@ -159,7 +165,7 @@ export default function LearnScreen() {
             return (
               <View key={level} style={{ gap: 8 }}>
                 <AppText accessibilityRole="header" style={{ fontWeight: '700', marginTop: 4 }}>
-                  {t(level === 'basic' ? 'learnLevelBasic' : 'learnLevelIntermediate')} ·{' '}
+                  {t(LEVEL_LABEL[level])} ·{' '}
                   {t('learnProgress', {
                     done: list.filter((c) => done.includes(c.id)).length,
                     total: list.length,

@@ -3208,7 +3208,8 @@
       "review": "Rever a lição: {lesson}",
       "levels": {
         "basic": "Básico",
-        "intermediate": "Além do básico"
+        "intermediate": "Além do básico",
+        "battle": "Cenários de batalha"
       }
     },
     "practice": {
