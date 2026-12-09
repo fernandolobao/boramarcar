@@ -3154,6 +3154,11 @@
     "signIn": "Sign in"
   },
   "learn": {
+    "tabs": {
+      "label": "Lessons and challenges",
+      "lessons": "Lessons ({left, plural, =0 {all done} one {# to go} other {# to go}})",
+      "challenges": "Challenges ({left, plural, =0 {all done} one {# to go} other {# to go}})"
+    },
     "title": "Learn to play",
     "lessons": "Lessons",
     "lessonsNav": "Previous and next lessons",

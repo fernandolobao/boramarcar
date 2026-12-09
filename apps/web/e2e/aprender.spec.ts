@@ -47,6 +47,12 @@ test.describe('aprender a jogar (12.1)', () => {
 
   test('desafios: a mesa, a pergunta e a resposta comentada (12.4)', async ({ page }) => {
     await page.goto('/aprender');
+    // Lições e desafios em abas, cada uma com quantos faltam.
+    await expect(page.getByRole('tab', { name: /^Lições \(/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.getByRole('tab', { name: /^Desafios \(/ }).click();
     const block = page.getByRole('region', { name: 'Desafios' });
     await block.getByRole('link', { name: /Desafio 1 de 7: Um anjo no ar/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Um anjo no ar' })).toBeVisible();
@@ -69,6 +75,7 @@ test.describe('aprender a jogar (12.1)', () => {
     await page.goto('/aprender');
     const block = page.getByRole('region', { name: 'Além do básico' }).first();
     await expect(block.getByRole('link', { name: /Lição 2 de 6: Combate avançado/ })).toBeVisible();
+    await page.getByRole('tab', { name: /^Desafios \(/ }).click();
     const hard = page.getByRole('region', { name: 'Desafios' }).getByRole('region', {
       name: 'Além do básico',
     });

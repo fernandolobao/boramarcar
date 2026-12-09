@@ -13,6 +13,7 @@ import {
 } from '@boramarcar/core/learn';
 import { learnContext } from './content';
 import { PracticeCallout } from '@/components/practice-callout';
+import { LearnTabs } from '@/components/learn-tabs';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { content } = await learnContext();
@@ -23,14 +24,20 @@ export async function generateMetadata(): Promise<Metadata> {
  * Trilha "Aprender a jogar" (12.1): aberta sem conta. Lista as lições na ordem, com o tempo de
  * leitura e, para quem tem conta, o progresso (texto + barra decorativa).
  */
-export default async function LearnPage() {
+type Props = { searchParams: Promise<{ aba?: string }> };
+
+export default async function LearnPage({ searchParams }: Props) {
   const { content, links, user, completed: done, locale } = await learnContext();
+  const { aba } = await searchParams;
   /** Só as lições contam no progresso da trilha (os desafios têm o próprio bloco). */
   const completed = done.filter(isLessonId);
   const t = await getTranslations('learn');
   const tc = await getTranslations('common');
   const total = content.lessons.length;
   const next = content.lessons.find((l) => !completed.includes(l.id)) ?? content.lessons[0]!;
+  /** Quantos faltam em cada aba (sem conta, nada foi feito ainda). */
+  const lessonsLeft = total - completed.length;
+  const challengesLeft = CHALLENGES.filter((c) => !done.includes(c.id)).length;
 
   return (
     <main
@@ -57,19 +64,6 @@ export default async function LearnPage() {
           {content.title}
         </h1>
         <p>{content.intro}</p>
-        {user && (
-          <div className="space-y-1">
-            <p className="text-sm font-medium">
-              {t('progress', { done: completed.length, total })}
-            </p>
-            <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-line">
-              <div
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${(completed.length / total) * 100}%` }}
-              />
-            </div>
-          </div>
-        )}
         <div className="flex flex-wrap gap-2">
           <Link href={`/aprender/${next.id}`} className="btn-primary">
             <Icon name="next" />
@@ -93,125 +87,166 @@ export default async function LearnPage() {
         )}
       </header>
 
-      {TRACK_IDS.map((track) => {
-        const lessons = content.lessons.filter((l) => l.track === track);
-        const doneInTrack = lessons.filter((l) => completed.includes(l.id)).length;
-        return (
-          <section key={track} aria-labelledby={`bloco-${track}`} className="space-y-3">
-            <div className="space-y-1">
-              <h2 id={`bloco-${track}`} className="section-title mb-0">
-                {content.tracks[track].title}
-              </h2>
-              <p className="text-sm">{content.tracks[track].intro}</p>
-              {user && (
-                <p className="muted text-sm">
-                  {t('trackProgress', { done: doneInTrack, total: lessons.length })}
-                </p>
-              )}
-            </div>
-            <ol className="space-y-3">
-              {lessons.map((lesson, i) => {
-                const done = completed.includes(lesson.id);
-                return (
-                  <li key={lesson.id}>
-                    <Link
-                      href={`/aprender/${lesson.id}`}
-                      className="card flex items-start gap-4 hover:border-line-strong"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`flex size-9 shrink-0 items-center justify-center rounded-full border font-semibold ${
-                          done ? 'border-primary bg-primary text-on-primary' : 'border-line-strong'
-                        }`}
-                      >
-                        {done ? <Icon name="done" /> : i + 1}
-                      </span>
-                      <span className="min-w-0 space-y-1">
-                        <span className="block font-semibold">
-                          <span className="sr-only">
-                            {t('lessonOf', { n: i + 1, total: lessons.length })}:{' '}
-                          </span>
-                          {lesson.title}
-                        </span>
-                        <span className="block text-sm">{lesson.summary}</span>
-                        <span className="muted block text-sm">
-                          {t('minutes', { count: lesson.minutes })}
-                          {done && ` · ${t('done')}`}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        );
-      })}
+      <LearnTabs
+        label={t('tabs.label')}
+        initial={aba === 'desafios' ? 'desafios' : 'licoes'}
+        tabs={[
+          {
+            id: 'licoes',
+            title: t('tabs.lessons', { left: lessonsLeft }),
+            content: (
+              <>
+                {user && (
+                  <div className="space-y-1">
+                    <p className="text-sm font-medium">
+                      {t('progress', { done: completed.length, total })}
+                    </p>
+                    <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-line">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${(completed.length / total) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
 
-      {/* Desafios guiados (12.4): situações de mesa com respostas comentadas. */}
-      <section aria-labelledby="bloco-desafios" className="space-y-3">
-        <div className="space-y-1">
-          <h2 id="bloco-desafios" className="section-title mb-0">
-            {t('challenges.title')}
-          </h2>
-          <p className="text-sm">{t('challenges.intro')}</p>
-        </div>
-        {/* Um grupo por nível: o básico e "Além do básico", cada um com o seu progresso. */}
-        {CHALLENGE_LEVELS.map((level) => {
-          const list = CHALLENGES.filter((c) => challengeLevel(c) === level);
-          return (
-            <section key={level} aria-labelledby={`desafios-${level}`} className="space-y-2">
-              <h3 id={`desafios-${level}`} className="font-semibold">
-                {t(`challenges.levels.${level}`)}
-              </h3>
-              {user && (
-                <p className="muted text-sm">
-                  {t('trackProgress', {
-                    done: list.filter((c) => done.includes(c.id)).length,
-                    total: list.length,
-                  })}
-                </p>
-              )}
-              <ol className="grid gap-3 sm:grid-cols-2">
-                {list.map((c, i) => {
-                  const solved = done.includes(c.id);
+                {TRACK_IDS.map((track) => {
+                  const lessons = content.lessons.filter((l) => l.track === track);
+                  const doneInTrack = lessons.filter((l) => completed.includes(l.id)).length;
                   return (
-                    <li key={c.id}>
-                      <Link
-                        href={`/aprender/desafios/${c.id}`}
-                        className="card flex h-full items-start gap-4 hover:border-line-strong"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`flex size-9 shrink-0 items-center justify-center rounded-full border font-semibold ${
-                            solved
-                              ? 'border-primary bg-primary text-on-primary'
-                              : 'border-line-strong'
-                          }`}
-                        >
-                          {solved ? <Icon name="done" /> : i + 1}
-                        </span>
-                        <span className="min-w-0 space-y-1">
-                          <span className="block font-semibold">
-                            <span className="sr-only">
-                              {t('challenges.of', { n: i + 1, total: list.length })}:{' '}
-                            </span>
-                            {c[locale].title}
-                          </span>
-                          <span className="block text-sm">{c[locale].question}</span>
-                          {solved && (
-                            <span className="muted block text-sm">{t('challenges.solved')}</span>
-                          )}
-                        </span>
-                      </Link>
-                    </li>
+                    <section key={track} aria-labelledby={`bloco-${track}`} className="space-y-3">
+                      <div className="space-y-1">
+                        <h2 id={`bloco-${track}`} className="section-title mb-0">
+                          {content.tracks[track].title}
+                        </h2>
+                        <p className="text-sm">{content.tracks[track].intro}</p>
+                        {user && (
+                          <p className="muted text-sm">
+                            {t('trackProgress', { done: doneInTrack, total: lessons.length })}
+                          </p>
+                        )}
+                      </div>
+                      <ol className="space-y-3">
+                        {lessons.map((lesson, i) => {
+                          const done = completed.includes(lesson.id);
+                          return (
+                            <li key={lesson.id}>
+                              <Link
+                                href={`/aprender/${lesson.id}`}
+                                className="card flex items-start gap-4 hover:border-line-strong"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`flex size-9 shrink-0 items-center justify-center rounded-full border font-semibold ${
+                                    done
+                                      ? 'border-primary bg-primary text-on-primary'
+                                      : 'border-line-strong'
+                                  }`}
+                                >
+                                  {done ? <Icon name="done" /> : i + 1}
+                                </span>
+                                <span className="min-w-0 space-y-1">
+                                  <span className="block font-semibold">
+                                    <span className="sr-only">
+                                      {t('lessonOf', { n: i + 1, total: lessons.length })}:{' '}
+                                    </span>
+                                    {lesson.title}
+                                  </span>
+                                  <span className="block text-sm">{lesson.summary}</span>
+                                  <span className="muted block text-sm">
+                                    {t('minutes', { count: lesson.minutes })}
+                                    {done && ` · ${t('done')}`}
+                                  </span>
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </section>
                   );
                 })}
-              </ol>
-            </section>
-          );
-        })}
-      </section>
+              </>
+            ),
+          },
+          {
+            id: 'desafios',
+            title: t('tabs.challenges', { left: challengesLeft }),
+            // Desafios guiados (12.4): situações de mesa com respostas comentadas.
+            content: (
+              <section aria-labelledby="bloco-desafios" className="space-y-3">
+                <div className="space-y-1">
+                  <h2 id="bloco-desafios" className="section-title mb-0">
+                    {t('challenges.title')}
+                  </h2>
+                  <p className="text-sm">{t('challenges.intro')}</p>
+                </div>
+                {/* Um grupo por nível: o básico e "Além do básico", cada um com o seu progresso. */}
+                {CHALLENGE_LEVELS.map((level) => {
+                  const list = CHALLENGES.filter((c) => challengeLevel(c) === level);
+                  return (
+                    <section
+                      key={level}
+                      aria-labelledby={`desafios-${level}`}
+                      className="space-y-2"
+                    >
+                      <h3 id={`desafios-${level}`} className="font-semibold">
+                        {t(`challenges.levels.${level}`)}
+                      </h3>
+                      {user && (
+                        <p className="muted text-sm">
+                          {t('trackProgress', {
+                            done: list.filter((c) => done.includes(c.id)).length,
+                            total: list.length,
+                          })}
+                        </p>
+                      )}
+                      <ol className="grid gap-3 sm:grid-cols-2">
+                        {list.map((c, i) => {
+                          const solved = done.includes(c.id);
+                          return (
+                            <li key={c.id}>
+                              <Link
+                                href={`/aprender/desafios/${c.id}`}
+                                className="card flex h-full items-start gap-4 hover:border-line-strong"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={`flex size-9 shrink-0 items-center justify-center rounded-full border font-semibold ${
+                                    solved
+                                      ? 'border-primary bg-primary text-on-primary'
+                                      : 'border-line-strong'
+                                  }`}
+                                >
+                                  {solved ? <Icon name="done" /> : i + 1}
+                                </span>
+                                <span className="min-w-0 space-y-1">
+                                  <span className="block font-semibold">
+                                    <span className="sr-only">
+                                      {t('challenges.of', { n: i + 1, total: list.length })}:{' '}
+                                    </span>
+                                    {c[locale].title}
+                                  </span>
+                                  <span className="block text-sm">{c[locale].question}</span>
+                                  {solved && (
+                                    <span className="muted block text-sm">
+                                      {t('challenges.solved')}
+                                    </span>
+                                  )}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </section>
+                  );
+                })}
+              </section>
+            ),
+          },
+        ]}
+      />
 
       {/* Pratique sozinho: a mesa de testes com um deck (11.4). */}
       <PracticeCallout signedIn={Boolean(user)} />

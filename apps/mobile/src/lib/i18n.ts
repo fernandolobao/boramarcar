@@ -1058,6 +1058,11 @@ const pt = {
   learnAll: 'Ver toda a trilha',
   learnNotFound: 'Não encontramos esta lição.',
   learnChallenges: 'Desafios',
+  learnTabsLabel: 'Lições e desafios',
+  learnTabLessons: 'Lições ({count} por fazer)',
+  learnTabLessonsDone: 'Lições (tudo feito)',
+  learnTabChallenges: 'Desafios ({count} por fazer)',
+  learnTabChallengesDone: 'Desafios (tudo feito)',
   learnChallengesIntro:
     'Situações de mesa com uma pergunta: escolha o que fazer e veja o porquê. Acertou, fica salvo no seu progresso.',
   learnLevelBasic: 'Básico',
@@ -2363,6 +2368,11 @@ const en: Messages = {
   learnAll: 'See the whole path',
   learnNotFound: 'We could not find this lesson.',
   learnChallenges: 'Challenges',
+  learnTabsLabel: 'Lessons and challenges',
+  learnTabLessons: 'Lessons ({count} to go)',
+  learnTabLessonsDone: 'Lessons (all done)',
+  learnTabChallenges: 'Challenges ({count} to go)',
+  learnTabChallengesDone: 'Challenges (all done)',
   learnChallengesIntro:
     'Table situations with a question: choose what to do and see why. Get it right and it is saved to your progress.',
   learnLevelBasic: 'Basics',

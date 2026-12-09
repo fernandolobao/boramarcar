@@ -132,7 +132,7 @@ export default async function ChallengePage({ params }: Props) {
           <Logo title={tc('appName')} className="h-6 w-auto text-arcano dark:text-pergaminho" />
         </Link>
         <Link
-          href="/aprender#bloco-desafios"
+          href="/aprender?aba=desafios"
           className="inline-flex min-h-6 items-center gap-1.5 text-sm font-medium text-link underline-offset-2 hover:underline"
         >
           <Icon name="back" />
@@ -197,7 +197,7 @@ export default async function ChallengePage({ params }: Props) {
             <Icon name="next" />
           </Link>
         ) : (
-          <Link href="/aprender#bloco-desafios" className="btn-primary">
+          <Link href="/aprender?aba=desafios" className="btn-primary">
             {t('challenges.all')}
             <Icon name="next" />
           </Link>
