@@ -204,10 +204,11 @@ export function NotificationList({ items }: { items: InboxEntry[] }) {
           );
           return (
             // O bloco inteiro (texto, "Nova" e "Marcar como lida") tem o mesmo padding e o mesmo
-            // fundo ao passar o mouse; o botão fica dentro dele, alinhado ao centro.
+            // fundo ao passar o mouse; o botão fica dentro dele, alinhado ao topo (num aviso longo,
+            // no centro ele ficava longe do título).
             <li
               key={item.id}
-              className="flex items-center gap-3 rounded-lg p-3 has-[a:hover]:bg-surface-muted"
+              className="flex items-start gap-3 rounded-lg p-3 has-[a:hover]:bg-surface-muted"
             >
               {href ? (
                 <Link
