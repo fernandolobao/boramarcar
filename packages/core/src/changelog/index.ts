@@ -107,6 +107,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Aprender a jogar ganhou abas: lições numa, desafios na outra, cada uma dizendo quantos ainda faltam (no site e no app).',
+    en: 'Learn to play now has tabs: lessons in one, challenges in the other, each saying how many are left (on the site and in the app).',
+  },
+  {
     date: '2026-11-18',
     pt: 'As conquistas no perfil ganharam abas: "Em aberto", com as mais perto de sair primeiro, e "Finalizadas".',
     en: 'Achievements on the profile now have tabs: "Open", closest first, and "Completed".',

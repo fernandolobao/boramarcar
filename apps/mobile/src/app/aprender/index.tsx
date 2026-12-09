@@ -4,8 +4,10 @@ import {
   OFFICIAL_LINKS,
   TRACK_IDS,
 } from '@boramarcar/core/learn';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Choices } from '@/components/ds/choices';
 import { Icon } from '@/components/icons';
 import { CHALLENGES, learnContent, learnLocale, useLearnProgress } from '@/components/learn';
 import { AppText, Button, Card, styles } from '@/components/ui';
@@ -71,6 +73,13 @@ export default function LearnScreen() {
   const { done } = useLearnProgress();
   const content = learnContent;
   const links = OFFICIAL_LINKS[learnLocale];
+  // Lições numa aba, desafios na outra (como no site), cada uma com quantos faltam.
+  const { aba } = useLocalSearchParams<{ aba?: string }>();
+  const [tab, setTab] = useState<'lessons' | 'challenges'>(
+    aba === 'desafios' ? 'challenges' : 'lessons',
+  );
+  const lessonsLeft = content.lessons.filter((l) => !done.includes(l.id)).length;
+  const challengesLeft = CHALLENGES.filter((c) => !done.includes(c.id)).length;
 
   return (
     <ScrollView contentContainerStyle={[layout.readableStyle, { gap: 16 }]}>
@@ -86,73 +95,97 @@ export default function LearnScreen() {
         onPress={() => router.push('/aprender/glossario')}
       />
 
-      {TRACK_IDS.map((track) => {
-        const lessons = content.lessons.filter((l) => l.track === track);
-        return (
-          <View key={track} style={{ gap: 8 }}>
-            <AppText accessibilityRole="header" style={styles.sectionTitle}>
-              {content.tracks[track].title}
-            </AppText>
-            <AppText muted>
-              {content.tracks[track].intro}{' '}
-              {t('learnProgress', {
-                done: lessons.filter((l) => done.includes(l.id)).length,
-                total: lessons.length,
-              })}
-            </AppText>
-            {lessons.map((lesson, i) => (
-              <Item
-                key={lesson.id}
-                label={t('learnLessonOf', { n: i + 1, total: lessons.length })}
-                n={i + 1}
-                title={lesson.title}
-                summary={lesson.summary}
-                done={done.includes(lesson.id)}
-                onPress={() =>
-                  router.push({ pathname: '/aprender/[licao]', params: { licao: lesson.id } })
-                }
-              />
-            ))}
-          </View>
-        );
-      })}
+      <Choices
+        label={t('learnTabsLabel')}
+        hideLabel
+        value={tab}
+        onChange={setTab}
+        options={[
+          {
+            value: 'lessons',
+            label: lessonsLeft
+              ? t('learnTabLessons', { count: lessonsLeft })
+              : t('learnTabLessonsDone'),
+          },
+          {
+            value: 'challenges',
+            label: challengesLeft
+              ? t('learnTabChallenges', { count: challengesLeft })
+              : t('learnTabChallengesDone'),
+          },
+        ]}
+      />
 
-      <View style={{ gap: 8 }}>
-        <AppText accessibilityRole="header" style={styles.sectionTitle}>
-          {t('learnChallenges')}
-        </AppText>
-        <AppText muted>{t('learnChallengesIntro')}</AppText>
-        {CHALLENGE_LEVELS.map((level) => {
-          const list = CHALLENGES.filter((c) => challengeLevel(c) === level);
+      {tab === 'lessons' &&
+        TRACK_IDS.map((track) => {
+          const lessons = content.lessons.filter((l) => l.track === track);
           return (
-            <View key={level} style={{ gap: 8 }}>
-              <AppText accessibilityRole="header" style={{ fontWeight: '700', marginTop: 4 }}>
-                {t(level === 'basic' ? 'learnLevelBasic' : 'learnLevelIntermediate')} ·{' '}
+            <View key={track} style={{ gap: 8 }}>
+              <AppText accessibilityRole="header" style={styles.sectionTitle}>
+                {content.tracks[track].title}
+              </AppText>
+              <AppText muted>
+                {content.tracks[track].intro}{' '}
                 {t('learnProgress', {
-                  done: list.filter((c) => done.includes(c.id)).length,
-                  total: list.length,
+                  done: lessons.filter((l) => done.includes(l.id)).length,
+                  total: lessons.length,
                 })}
               </AppText>
-              {list.map((c, i) => (
+              {lessons.map((lesson, i) => (
                 <Item
-                  key={c.id}
-                  label={t('learnChallengeOf', { n: i + 1, total: list.length })}
+                  key={lesson.id}
+                  label={t('learnLessonOf', { n: i + 1, total: lessons.length })}
                   n={i + 1}
-                  title={c[learnLocale].title}
-                  summary={c[learnLocale].question}
-                  done={done.includes(c.id)}
+                  title={lesson.title}
+                  summary={lesson.summary}
+                  done={done.includes(lesson.id)}
                   onPress={() =>
-                    router.push({
-                      pathname: '/aprender/desafios/[desafio]',
-                      params: { desafio: c.id },
-                    })
+                    router.push({ pathname: '/aprender/[licao]', params: { licao: lesson.id } })
                   }
                 />
               ))}
             </View>
           );
         })}
-      </View>
+
+      {tab === 'challenges' && (
+        <View style={{ gap: 8 }}>
+          <AppText accessibilityRole="header" style={styles.sectionTitle}>
+            {t('learnChallenges')}
+          </AppText>
+          <AppText muted>{t('learnChallengesIntro')}</AppText>
+          {CHALLENGE_LEVELS.map((level) => {
+            const list = CHALLENGES.filter((c) => challengeLevel(c) === level);
+            return (
+              <View key={level} style={{ gap: 8 }}>
+                <AppText accessibilityRole="header" style={{ fontWeight: '700', marginTop: 4 }}>
+                  {t(level === 'basic' ? 'learnLevelBasic' : 'learnLevelIntermediate')} ·{' '}
+                  {t('learnProgress', {
+                    done: list.filter((c) => done.includes(c.id)).length,
+                    total: list.length,
+                  })}
+                </AppText>
+                {list.map((c, i) => (
+                  <Item
+                    key={c.id}
+                    label={t('learnChallengeOf', { n: i + 1, total: list.length })}
+                    n={i + 1}
+                    title={c[learnLocale].title}
+                    summary={c[learnLocale].question}
+                    done={done.includes(c.id)}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/aprender/desafios/[desafio]',
+                        params: { desafio: c.id },
+                      })
+                    }
+                  />
+                ))}
+              </View>
+            );
+          })}
+        </View>
+      )}
 
       <Card style={{ gap: 8 }}>
         <AppText accessibilityRole="header" style={styles.sectionTitle}>
