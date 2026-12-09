@@ -574,9 +574,7 @@ describe('tornar comandante', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Tymna the Weaver' }));
     let dialog = screen.getByRole('dialog', { name: 'Tymna the Weaver' });
     expect(
-      within(dialog).getByRole('button', {
-        name: 'Tornar comandante no lugar de Thrasios, Triton Hero',
-      }),
+      within(dialog).getByRole('button', { name: 'Substituir comandante' }),
     ).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar como 2º comandante' }));

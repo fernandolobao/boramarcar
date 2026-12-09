@@ -562,7 +562,7 @@
     "foilOf": "Foil ({name})",
     "cardText": "Texto da carta",
     "makeCommander": "Tornar comandante",
-    "swapCommander": "Tornar comandante no lugar de {current}",
+    "swapCommander": "Substituir comandante",
     "addCommander": "Adicionar como 2º comandante",
     "removeCommander": "Tirar do comando (fica no deck)",
     "commanderRemoved": "{name} saiu do comando e continua no deck principal.",

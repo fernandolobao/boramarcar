@@ -358,7 +358,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'trocar-comandante',
             question: 'Como troco o comandante do deck?',
             intro: [
-              'Na página do deck, toque na carta que vai ser o novo comandante: na janela dela, "Tornar comandante" coloca a carta na zona de comando e o comandante atual volta para o deck principal. O botão só aparece em carta que pode ser comandante no formato (criatura lendária no Commander; planeswalker no Oathbreaker, por exemplo).',
+              'Na página do deck, toque na carta que vai ser o novo comandante: na janela dela, "Tornar comandante" (ou "Substituir comandante", se o deck já tem um) coloca a carta na zona de comando e o comandante atual volta para o deck principal. O botão só aparece em carta que pode ser comandante no formato (criatura lendária no Commander; planeswalker no Oathbreaker, por exemplo).',
               'Se as duas cartas formam par (Partner, Background e afins), "Adicionar como 2º comandante" mantém o atual e junta a nova.',
               'Para tirar uma carta da zona de comando sem tirá-la do deck, abra a carta do comandante e toque em "Tirar do comando (fica no deck)": ela vai para o deck principal.',
             ],
@@ -844,7 +844,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'trocar-comandante',
             question: 'How do I change the deck’s commander?',
             intro: [
-              'On the deck page, tap the card that will be the new commander: in its window, "Make commander" puts the card in the command zone and the current commander goes back to the main deck. The button only shows on cards that can be commander in the format (a legendary creature in Commander; a planeswalker in Oathbreaker, for example).',
+              'On the deck page, tap the card that will be the new commander: in its window, "Make commander" (or "Replace commander", when the deck already has one) puts the card in the command zone and the current commander goes back to the main deck. The button only shows on cards that can be commander in the format (a legendary creature in Commander; a planeswalker in Oathbreaker, for example).',
               'If both cards can pair (Partner, Background and the like), "Add as 2nd commander" keeps the current one and adds the new card.',
               'To take a card out of the command zone without removing it from the deck, open the commander card and tap "Remove from command zone (stays in deck)": it moves to the main deck.',
             ],
