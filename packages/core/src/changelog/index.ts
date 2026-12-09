@@ -342,6 +342,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In your collection, the cards show up on the first screen. On phones, the top tabs show when there are more to the side.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Na coleção, vários toques seguidos no + ou − da quantidade agora contam todos, e o número da janela da carta fica igual ao da coleção.',
+    en: 'In the collection, several quick taps on the quantity + or − now all count, and the number in the card window matches the collection.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Na grade de disponibilidade, a célula muda na hora em que você toca, sem esperar a página atualizar (no celular, parecia que o toque não tinha funcionado).',
     en: 'In the availability grid, a cell changes as soon as you tap it, without waiting for the page to refresh (on phones it looked like the tap had not worked).',
