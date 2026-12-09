@@ -1,6 +1,7 @@
 import {
   ACTIVITY_KINDS,
   ACTIVITY_PERIODS,
+  activityHref,
   activitySince,
   isActivityKind,
   type ActivityKind,
@@ -151,7 +152,18 @@ export async function ActivityLog({
               className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5"
             >
               <p className="min-w-0">
-                <span className="font-semibold">{item.userName}</span> {phrase(item)}
+                {/* O nome leva ao deck da ação (quando é num deck) ou ao perfil da pessoa. */}
+                <Link
+                  href={activityHref({
+                    kind: item.kind as ActivityKind,
+                    userId: item.userId,
+                    targetId: item.targetId,
+                  })}
+                  className="font-semibold text-link underline-offset-2 hover:underline"
+                >
+                  {item.userName}
+                </Link>{' '}
+                {phrase(item)}
                 <span className="muted block text-sm" data-cs-mask>
                   {item.userEmail}
                   {item.groupName ? ` · ${item.groupName}` : ''}

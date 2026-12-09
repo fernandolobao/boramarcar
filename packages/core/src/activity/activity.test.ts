@@ -3,6 +3,7 @@ import {
   ACTIVITY_KINDS,
   ACTIVITY_RETENTION_DAYS,
   activityBucket,
+  activityHref,
   activitySince,
   isActivityKind,
   loginPlatform,
@@ -45,5 +46,17 @@ describe('entrada pelo site ou pelo app', () => {
       loginPlatform('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'),
     ).toBe('site');
     expect(loginPlatform(null)).toBe('site');
+  });
+});
+
+describe('link do nome no registro de atividade', () => {
+  it('ação em deck leva ao deck; o resto (e deck apagado) leva ao perfil', () => {
+    expect(activityHref({ kind: 'deck_updated', userId: 'u', targetId: 'd' })).toBe('/decks/d');
+    expect(activityHref({ kind: 'deck_published', userId: 'u', targetId: 'd' })).toBe('/decks/d');
+    expect(activityHref({ kind: 'deck_deleted', userId: 'u', targetId: 'd' })).toBe('/jogadores/u');
+    expect(activityHref({ kind: 'deck_imported', userId: 'u', targetId: null })).toBe(
+      '/jogadores/u',
+    );
+    expect(activityHref({ kind: 'login', userId: 'u', targetId: null })).toBe('/jogadores/u');
   });
 });
