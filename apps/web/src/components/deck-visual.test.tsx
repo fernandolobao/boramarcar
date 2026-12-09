@@ -673,6 +673,21 @@ describe('carrossel na janela da carta', () => {
     expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
   });
 
+  it('no celular, deslizar para o lado em qualquer lugar da janela troca de carta', () => {
+    wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar Craterhoof Behemoth' }));
+    const dialog = screen.getByRole('dialog', { name: 'Craterhoof Behemoth' });
+    const title = within(dialog).getByRole('heading', { name: 'Craterhoof Behemoth' });
+    fireEvent.touchStart(title, { touches: [{ clientX: 300, clientY: 200 }] });
+    fireEvent.touchEnd(title, { changedTouches: [{ clientX: 120, clientY: 210 }] });
+    expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
+    // Movimento vertical (rolagem) não troca.
+    const next = screen.getByRole('dialog', { name: 'Birds of Paradise' });
+    fireEvent.touchStart(next, { touches: [{ clientX: 200, clientY: 400 }] });
+    fireEvent.touchEnd(next, { changedTouches: [{ clientX: 140, clientY: 100 }] });
+    expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
+  });
+
   it('ordem por nome ou por valor de mana muda a grade e o carrossel', () => {
     wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
     const names = () =>

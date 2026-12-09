@@ -225,8 +225,32 @@ export function CardDialog({
       else return;
       e.preventDefault();
     };
+    // Celular: deslizar para o lado em qualquer lugar da janela troca de carta (menos sobre um
+    // campo, como a quantidade); a rolagem vertical continua normal.
+    const onTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      swipeStart.current =
+        touch && e.touches.length === 1 && !typing(e.target)
+          ? { x: touch.clientX, y: touch.clientY }
+          : null;
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      const start = swipeStart.current;
+      swipeStart.current = null;
+      const touch = e.changedTouches[0];
+      if (!start || !touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) goRef.current(dx < 0 ? 1 : -1);
+    };
     d.addEventListener('keydown', onKey);
-    return () => d.removeEventListener('keydown', onKey);
+    d.addEventListener('touchstart', onTouchStart, { passive: true });
+    d.addEventListener('touchend', onTouchEnd, { passive: true });
+    return () => {
+      d.removeEventListener('keydown', onKey);
+      d.removeEventListener('touchstart', onTouchStart);
+      d.removeEventListener('touchend', onTouchEnd);
+    };
   }, [navigation]);
   // A carta nova entra do outro lado (depois de a página trocar a carta).
   useLayoutEffect(() => {
@@ -282,7 +306,7 @@ export function CardDialog({
       // o espaço embaixo dela (sem cobrir nada); em telas largas as setas ficam dos lados.
       className={`mx-auto w-[min(96vw,52rem)] overflow-y-auto rounded-2xl bg-surface p-3 text-fg shadow-2xl backdrop:bg-noite/70 sm:p-5 ${
         navigation
-          ? 'mt-3 mb-[5rem] max-h-[calc(100dvh-6rem)] lg:my-auto lg:max-h-[94dvh]'
+          ? 'mt-3 mb-[5rem] max-h-[calc(100dvh-6rem)] touch-pan-y lg:my-auto lg:max-h-[94dvh]'
           : 'my-auto max-h-[94dvh]'
       }`}
       onClose={(e) => {
@@ -301,22 +325,8 @@ export function CardDialog({
         // logo abaixo). A partir de sm: carta à esquerda, informações e edição à direita.
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-6">
           <div className="mx-auto w-full max-w-[min(15rem,38dvh)] space-y-2 sm:max-w-none">
-            {/* Deslizar para o lado troca de carta (celular); a rolagem vertical continua normal. */}
-            <div
-              ref={slideRef}
-              className="touch-pan-y [perspective:900px]"
-              onPointerDown={(e) => {
-                swipeStart.current = { x: e.clientX, y: e.clientY };
-              }}
-              onPointerUp={(e) => {
-                const start = swipeStart.current;
-                swipeStart.current = null;
-                if (!start || !navigation) return;
-                const dx = e.clientX - start.x;
-                const dy = e.clientY - start.y;
-                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
-              }}
-            >
+            {/* A área da carta que desliza na troca (o gesto vale para a janela inteira). */}
+            <div ref={slideRef} className="[perspective:900px]">
               {status === 'ready' &&
                 (image ? (
                   <div
@@ -575,7 +585,9 @@ function CarouselControls({
   onGo: (dir: 1 | -1) => void;
 }) {
   const t = useTranslations('decks');
-  const arrow = (dir: 1 | -1, className: string) => {
+  // Botões próprios (sem o "degrau" do hover dos botões do site): parados no lugar, para navegar
+  // rápido sem a seta fugir do cursor.
+  const arrow = (dir: 1 | -1) => {
     const target = dir > 0 ? navigation.next : navigation.prev;
     const label =
       target === null
@@ -584,7 +596,7 @@ function CarouselControls({
     return (
       <button
         type="button"
-        className={`btn-secondary size-12 rounded-full p-0 shadow-lg disabled:opacity-40 ${className}`}
+        className="inline-flex size-12 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-surface text-fg shadow-lg hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-40"
         disabled={target === null}
         aria-label={label}
         title={t('carouselHint')}
@@ -597,16 +609,21 @@ function CarouselControls({
   return (
     <>
       {/* Telas largas: setas dos lados, no meio da altura da tela. */}
-      {arrow(-1, 'fixed top-1/2 left-4 z-10 hidden -translate-y-1/2 lg:inline-flex xl:left-8')}
-      {arrow(1, 'fixed top-1/2 right-4 z-10 hidden -translate-y-1/2 lg:inline-flex xl:right-8')}
+      {/* A posição fica no invólucro: o botão não tem transformação que o tire do lugar. */}
+      <div className="fixed top-1/2 left-4 z-10 hidden -translate-y-1/2 lg:block xl:left-8">
+        {arrow(-1)}
+      </div>
+      <div className="fixed top-1/2 right-4 z-10 hidden -translate-y-1/2 lg:block xl:right-8">
+        {arrow(1)}
+      </div>
       {/* Telas estreitas: barra fixa embaixo, com as setas e a posição. */}
       <div className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex justify-center lg:hidden">
         <div className="flex items-center gap-3 rounded-full bg-surface/95 px-2 py-1.5 text-fg shadow-xl">
-          {arrow(-1, '')}
+          {arrow(-1)}
           <p className="min-w-16 px-1 text-center text-sm tabular-nums" aria-live="polite">
             {t('carouselPosition', { index: navigation.index, total: navigation.total })}
           </p>
-          {arrow(1, '')}
+          {arrow(1)}
         </div>
       </div>
     </>
