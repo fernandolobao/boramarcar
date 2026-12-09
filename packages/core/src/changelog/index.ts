@@ -587,6 +587,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Follow your stores: with "Follow store", their new events and notices arrive in your bell and on your phone. The store team sends short notices to followers.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Símbolos de mana no meio do texto (texto da carta, lições) ficam alinhados com as letras.',
+    en: 'Mana symbols inside text (card text, lessons) now line up with the letters.',
+  },
+  {
     date: '2026-12-02',
     pt: 'Telão ao vivo: o modo mesa de cada mesa do torneio manda a vida, o veneno e o dano de comandante, e o telão mostra os números mudando.',
     en: 'Live big screen: table mode on each tournament table sends life, poison and commander damage, and the big screen shows the numbers as they change.',

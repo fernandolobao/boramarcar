@@ -88,7 +88,7 @@ export function ManaText({ text }: { text: string }) {
         if (!m) return part;
         const symbol = m[1]!.toUpperCase();
         return (
-          <span key={i} className="inline-flex align-middle">
+          <span key={i} className="mana-inline">
             <ManaSymbol symbol={symbol} />
             <span className="sr-only">{nameOf(symbol)}</span>
           </span>

@@ -594,3 +594,19 @@ span.ms-half {
 .ms.ms-half::before {
   margin-left: -0.65em;
 }
+
+/*
+ * Símbolo dentro de um texto (texto da carta, glossário): um pouco menor que o texto e centrado
+ * na altura das letras, para a linha não "pular" nem o símbolo ficar abaixo das palavras.
+ */
+.mana-inline {
+  display: inline-block;
+  /* Medido: assim o centro do símbolo fica no centro das letras minúsculas. */
+  vertical-align: 0;
+  line-height: 0;
+  margin-inline: 0.05em;
+}
+.mana-inline .ms.ms-cost {
+  font-size: 0.82em;
+  vertical-align: baseline;
+}
