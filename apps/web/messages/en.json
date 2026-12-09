@@ -560,6 +560,7 @@
     "faceBack": "Back",
     "foil": "Foil",
     "foilOf": "Foil ({name})",
+    "cardText": "Card text",
     "cardLoading": "Loading the card…",
     "cardMissing": "Card not found on Scryfall.",
     "cardError": "Couldn't load the card right now.",

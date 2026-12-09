@@ -112,3 +112,47 @@ describe('nome de carta clicável', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('texto da carta na janela', () => {
+  it('mostra o texto de regras e o poder/resistência; carta de duas faces acompanha o verso', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          card: {
+            name: 'Delver of Secrets // Insectile Aberration',
+            typeLine: 'Creature — Human Wizard // Creature — Human Insect',
+            imageUri: 'https://cards.scryfall.io/front.jpg',
+            backImageUri: 'https://cards.scryfall.io/back.jpg',
+            backName: 'Insectile Aberration',
+            faces: [
+              {
+                name: 'Delver of Secrets',
+                typeLine: 'Creature — Human Wizard',
+                oracleText:
+                  'At the beginning of your upkeep, look at the top card of your library.',
+                power: '1',
+                toughness: '1',
+              },
+              {
+                name: 'Insectile Aberration',
+                typeLine: 'Creature — Human Insect',
+                oracleText: 'Flying',
+                power: '3',
+                toughness: '2',
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    wrap(<CardName name="Delver of Secrets" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delver of Secrets' }));
+    const text = await screen.findByRole('region', { name: 'Texto da carta' });
+    expect(text).toHaveTextContent('At the beginning of your upkeep');
+    expect(text).toHaveTextContent('1/1');
+    fireEvent.click(screen.getByRole('button', { name: 'Verso' }));
+    expect(await screen.findByText('Flying')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Texto da carta' })).toHaveTextContent('3/2');
+  });
+});

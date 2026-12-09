@@ -18,7 +18,7 @@ import {
 import { createPortal } from 'react-dom';
 import { api } from '@/lib/api';
 import { Icon } from './icons';
-import { ManaCost } from './mana';
+import { ManaCost, ManaText } from './mana';
 import { printLabel } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
 import { flipCard } from './card-flip';
@@ -37,6 +37,76 @@ export interface DialogCard {
   setName?: string | null;
   collectorNumber?: string | null;
   priceUsd?: string | null;
+  /** Texto de regras (Oracle), em inglês, como o Scryfall manda. */
+  oracleText?: string | null;
+  power?: string | null;
+  toughness?: string | null;
+  /** Faces de cartas de duas ou mais faces (aventura, dividida, transformar, MDFC). */
+  faces?:
+    | {
+        name: string;
+        typeLine: string;
+        oracleText: string | null;
+        power?: string | null;
+        toughness?: string | null;
+      }[]
+    | null;
+}
+
+/** Texto de uma face: regras (com os símbolos de mana) e poder/resistência. */
+function FaceText({
+  text,
+  power,
+  toughness,
+}: {
+  text?: string | null;
+  power?: string | null;
+  toughness?: string | null;
+}) {
+  return (
+    <>
+      {text && (
+        <div className="space-y-1 text-sm whitespace-pre-line">
+          <ManaText text={text} />
+        </div>
+      )}
+      {power != null && toughness != null && (
+        <p className="text-sm font-semibold tabular-nums">
+          {power}/{toughness}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** A carta tem algo para ler (texto ou poder/resistência, nela ou nas faces)? */
+const hasCardText = (card: DialogCard) =>
+  [card, ...(card.faces ?? [])].some((c) => Boolean(c.oracleText) || c.power != null);
+
+/**
+ * O texto da carta para ler ao lado da imagem. Transformar/MDFC: a face que está à mostra
+ * (acompanha "Frente"/"Verso"). Aventura e dividida (uma imagem só): todas as faces, com o nome.
+ */
+function CardText({ card, back }: { card: DialogCard; back: boolean }) {
+  const faces = card.faces ?? [];
+  if (faces.length > 1 && card.backImageUri) {
+    const face = faces[back ? 1 : 0]!;
+    return <FaceText text={face.oracleText} power={face.power} toughness={face.toughness} />;
+  }
+  if (faces.length > 1)
+    return (
+      <div className="space-y-3">
+        {faces.map((face) => (
+          <div key={face.name} className="space-y-1">
+            <p className="text-sm font-semibold">
+              {face.name} <span className="muted font-normal">· {face.typeLine}</span>
+            </p>
+            <FaceText text={face.oracleText} power={face.power} toughness={face.toughness} />
+          </div>
+        ))}
+      </div>
+    );
+  return <FaceText text={card.oracleText} power={card.power} toughness={card.toughness} />;
 }
 
 /**
@@ -210,6 +280,16 @@ export function CardDialog({
                 {card.typeLine}
                 <ManaCost cost={card.manaCost} />
               </p>
+            )}
+            {/* Texto da carta para ler sem depender da imagem (letra pequena, carta em outro
+                idioma, leitor de tela). */}
+            {card && hasCardText(card) && (
+              <section
+                aria-label={t('cardText')}
+                className="rounded-xl border border-line bg-surface-muted/50 p-3"
+              >
+                <CardText card={card} back={back} />
+              </section>
             )}
             {card?.setName && (
               <p className="text-sm">
