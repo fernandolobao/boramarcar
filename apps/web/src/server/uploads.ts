@@ -6,14 +6,14 @@ import { del, put } from '@vercel/blob';
 import { processUploadedImage } from './images';
 
 /**
- * Foto do perfil e logo da loja no Vercel Blob. Ao ligar um Blob store ao projeto, a Vercel cria
+ * Foto do perfil, logo da loja e imagens dos avisos no Vercel Blob. Ao ligar um Blob store ao projeto, a Vercel cria
  * `BLOB_STORE_ID` (acesso por OIDC, sem segredo guardado); `BLOB_READ_WRITE_TOKEN` é a alternativa
  * fora da Vercel. Sem nenhum dos dois, o envio fica indisponível (o resto funciona).
  * O nome do arquivo é aleatório: a URL é pública, mas não dá para adivinhar a de outra pessoa.
  */
 export async function saveUploadedImage(
   file: File,
-  where: { folder: 'avatars' | 'logos'; ownerId: string },
+  where: { folder: 'avatars' | 'logos' | 'announcements'; ownerId: string },
 ): Promise<string> {
   const problem = checkImageUpload(file);
   if (problem) {
@@ -26,7 +26,11 @@ export async function saveUploadedImage(
       reason: 'storage',
     });
   }
-  const image = await processUploadedImage(Buffer.from(await file.arrayBuffer()));
+  // Foto e logo: quadrado; imagem de aviso: a foto inteira, até 1200 px de largura.
+  const image = await processUploadedImage(
+    Buffer.from(await file.arrayBuffer()),
+    where.folder === 'announcements' ? 'content' : 'square',
+  );
   try {
     const { url } = await put(`${where.folder}/${where.ownerId}/${randomUUID()}.webp`, image, {
       // O Blob store precisa ser público: a foto aparece em <img> para quem vê o perfil.

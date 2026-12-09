@@ -1,0 +1,1 @@
+ALTER TABLE "announcements" ADD COLUMN "format" text DEFAULT 'text' NOT NULL;

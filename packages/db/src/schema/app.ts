@@ -739,6 +739,8 @@ export const announcements = pgTable('announcements', {
   kind: text('kind').notNull().default('admin'),
   title: text('title').notNull(),
   body: text('body').notNull(),
+  /** `text`: texto simples; `html`: texto rico do editor, já limpo pelo servidor (lista branca). */
+  format: text('format').notNull().default('text'),
   /** Grupo do aviso; `null` = todas as pessoas. */
   groupId: text('group_id').references(() => groups.id, { onDelete: 'cascade' }),
   status: text('status').notNull().default('draft'),

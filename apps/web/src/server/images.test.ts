@@ -36,4 +36,21 @@ describe('tratamento da imagem enviada', () => {
     const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
     await expect(processUploadedImage(svg)).rejects.toMatchObject({ code: 'invalid_input' });
   });
+
+  it('imagem de aviso: a foto inteira (sem recorte), até 1200 px de largura; pequena não aumenta', async () => {
+    const wide = await sharp({
+      create: { width: 2400, height: 1200, channels: 3, background: { r: 10, g: 80, b: 40 } },
+    })
+      .png()
+      .toBuffer();
+    const big = await sharp(await processUploadedImage(wide, 'content')).metadata();
+    expect([big.format, big.width, big.height]).toEqual(['webp', 1200, 600]);
+    const small = await sharp({
+      create: { width: 300, height: 500, channels: 3, background: { r: 0, g: 0, b: 0 } },
+    })
+      .png()
+      .toBuffer();
+    const kept = await sharp(await processUploadedImage(small, 'content')).metadata();
+    expect([kept.width, kept.height]).toEqual([300, 500]);
+  });
 });
