@@ -1,5 +1,6 @@
 'use client';
 
+import { PERSON_LINK_CLASS } from '@/components/player-link';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
@@ -55,7 +56,7 @@ export function AdminUsers({ users }: { users: AdminUserRow[] }) {
               <p className="font-semibold break-words">
                 <Link
                   href={`/jogadores/${u.id}`}
-                  className="inline-flex min-h-6 items-center underline decoration-fg-muted/60 underline-offset-2 hover:decoration-current"
+                  className={`inline-flex min-h-6 items-center ${PERSON_LINK_CLASS}`}
                 >
                   {u.name}
                 </Link>

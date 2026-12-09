@@ -1,3 +1,4 @@
+import { PERSON_LINK_CLASS } from '@/components/player-link';
 import {
   ACTIVITY_KINDS,
   ACTIVITY_PERIODS,
@@ -159,7 +160,7 @@ export async function ActivityLog({
                     userId: item.userId,
                     targetId: item.targetId,
                   })}
-                  className="font-semibold text-link underline-offset-2 hover:underline"
+                  className={`font-semibold ${PERSON_LINK_CLASS}`}
                 >
                   {item.userName}
                 </Link>{' '}

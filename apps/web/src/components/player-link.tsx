@@ -2,6 +2,13 @@ import Link from 'next/link';
 import { Fragment } from 'react';
 
 /**
+ * O visual de todo nome de pessoa com link (perfil, deck da pessoa…): cor do texto e sublinhado
+ * discreto que escurece no hover. Um só visual em todo o site; não depende só da cor (WCAG 1.4.1).
+ */
+export const PERSON_LINK_CLASS =
+  'rounded-sm underline decoration-fg-muted/50 decoration-1 underline-offset-2 hover:decoration-current';
+
+/**
  * Nome de jogador que leva ao perfil (`/jogadores/:id`; o próprio vai para `/perfil`). Sublinhado
  * discreto para não depender só da cor (WCAG 1.4.1).
  */
@@ -15,10 +22,7 @@ export function PlayerLink({
   className?: string;
 }) {
   return (
-    <Link
-      href={`/jogadores/${userId}`}
-      className={`rounded-sm underline decoration-fg-muted/50 decoration-1 underline-offset-2 hover:decoration-current ${className}`}
-    >
+    <Link href={`/jogadores/${userId}`} className={`${PERSON_LINK_CLASS} ${className}`}>
       {name}
     </Link>
   );

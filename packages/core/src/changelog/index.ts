@@ -447,6 +447,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In table mode, decks with two commanders (partners) now track each commander’s damage separately, by name, on the website and in the app.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Nomes de pessoas com link têm o mesmo visual em todo o site, e as caixas de edição da janela da carta ficaram iguais entre si.',
+    en: 'Linked names of people look the same across the site, and the edit boxes in the card window now match each other.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Nos rascunhos de deck, as cartas que você já tem livres na coleção ganham um selo. Ao publicar, você escolhe carta a carta se usa a que já tem ou se adiciona uma nova à coleção.',
     en: 'In draft decks, cards you already have free in your collection get a badge. When publishing, you choose card by card whether to use the one you have or add a new one to your collection.',
