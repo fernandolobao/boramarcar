@@ -327,6 +327,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Playtest table: play fake turns with your deck (opening hand, lands, available mana, tokens and undo) to see if it runs well. It’s in "Deck options" → "Playtest the deck".',
   },
   {
+    date: '2026-12-09',
+    pt: 'Modo mesa no site: o menu do centro ganhou a "Disposição da mesa", como no app, para escolher rápido onde cada um está sentado.',
+    en: 'Table mode on the site: the centre menu now has the "Table layout", like the app, to quickly choose where everyone is sitting.',
+  },
+  {
     date: '2026-11-26',
     pt: 'Modo mesa: "Saiu do jogo" nas opções de cada jogador, para quem morreu por outro motivo (deck vazio, efeito de carta) ou concedeu.',
     en: 'Table mode: "Out of the game" in each player’s options, for a player who died another way (empty library, a card effect) or conceded.',

@@ -281,6 +281,25 @@ describe('tela acesa e tela cheia', () => {
     expect(within(dialog).queryByRole('link')).toBeNull();
   });
 
+  it('disposição da mesa pelo menu, como no app: muda onde cada um está sentado', async () => {
+    const { container } = start();
+    const board = () =>
+      (container.ownerDocument.querySelector('[style*="grid-template-areas"]') as HTMLElement).style
+        .gridTemplateAreas;
+    const before = board();
+    fireEvent.click(screen.getByRole('button', { name: 'Menu da mesa' }));
+    const menu = screen.getByRole('dialog', { name: 'Menu da mesa' });
+    const group = within(menu).getByRole('group', { name: 'Disposição da mesa' });
+    const options = within(group).getAllByRole('radio');
+    expect(options.length).toBeGreaterThan(1);
+    expect(options[0]).toBeChecked();
+    expect(options[1]).toHaveAccessibleName(/^Disposição 2: /);
+    fireEvent.click(options[1]!);
+    expect(options[1]).toBeChecked();
+    expect(board()).not.toBe(before);
+    expect(await audit(group)).toEqual([]);
+  });
+
   it('parceiros: "dois comandantes" separa o dano de cada comandante', () => {
     start();
     fireEvent.click(screen.getByRole('button', { name: /opções de Bia/ }));

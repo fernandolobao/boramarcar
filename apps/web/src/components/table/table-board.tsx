@@ -10,6 +10,7 @@ import {
   TABLE_COLORS,
   seatColor,
   tableLayout,
+  tableLayouts,
   tableRowWeights,
   type SeatRotation,
   TABLE_COUNTERS,
@@ -364,7 +365,8 @@ export function TableBoard({
 }) {
   const tg = useTranslations('learn.glossary');
   const t = useTranslations('table');
-  const layout = tableLayout(state.players.length);
+  // A disposição escolhida (no site ou no app) e os giros individuais, como no app.
+  const layout = tableLayout(state.players.length, state.layoutId, state.rotations);
   const [playerOpen, setPlayerOpen] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -713,6 +715,11 @@ export function TableBoard({
         <p role="status" className="min-h-6 text-center text-lg font-semibold">
           {roll}
         </p>
+        <LayoutPicker
+          state={state}
+          current={layout.id}
+          onPick={(layoutId) => dispatch({ type: 'layout', layoutId })}
+        />
         <div className="space-y-2 border-t border-ink-200 pt-4 dark:border-ink-800">
           {screen.fullscreen.supported ? (
             <button
@@ -753,5 +760,81 @@ export function TableBoard({
         <GlossarySearch showLessons={false} />
       </Dialog>
     </div>
+  );
+}
+
+const SIDE: Record<SeatRotation, 'top' | 'right' | 'bottom' | 'left'> = {
+  180: 'top',
+  270: 'right',
+  0: 'bottom',
+  90: 'left',
+};
+
+/**
+ * Disposição da mesa (onde cada um está sentado), como no app: uma opção por disposição possível
+ * para o número de jogadores, com a miniatura da mesa (decorativa) e o lado de cada um em texto.
+ */
+function LayoutPicker({
+  state,
+  current,
+  onPick,
+}: {
+  state: TableState;
+  current: string;
+  onPick: (layoutId: string) => void;
+}) {
+  const t = useTranslations('table');
+  const count = state.players.length;
+  const options = tableLayouts(count);
+  if (options.length < 2) return null;
+  return (
+    <fieldset className="space-y-2 border-t border-ink-200 pt-4 dark:border-ink-800">
+      <legend className="float-left mb-1 w-full font-semibold">{t('layoutTitle')}</legend>
+      <p className="muted clear-both text-sm">{t('layoutHint')}</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {options.map((option, index) => {
+          const sides = option.seats.map((seat) => t(`sides.${SIDE[seat.rotate]}`)).join(', ');
+          const checked = option.id === current;
+          return (
+            <label
+              key={option.id}
+              className={`block cursor-pointer rounded-xl border-2 p-1.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
+                checked ? 'border-primary' : 'border-transparent hover:border-line-strong'
+              }`}
+            >
+              <input
+                type="radio"
+                name="table-layout"
+                className="sr-only"
+                checked={checked}
+                onChange={() => onPick(option.id)}
+              />
+              <span className="sr-only">{t('layoutOption', { number: index + 1, sides })}</span>
+              <span
+                aria-hidden="true"
+                className="grid aspect-[4/3] gap-0.5"
+                style={{
+                  gridTemplateAreas: option.areas,
+                  gridTemplateColumns: `repeat(${option.columns}, minmax(0, 1fr))`,
+                  gridTemplateRows: tableRowWeights(option)
+                    .map((w) => `${w}fr`)
+                    .join(' '),
+                }}
+              >
+                {option.seats.map((seat, i) => (
+                  <span
+                    key={seat.area}
+                    className="grid place-items-center rounded text-[0.65rem] font-bold text-white"
+                    style={{ gridArea: seat.area, background: seatColor(state, i) }}
+                  >
+                    {i + 1}
+                  </span>
+                ))}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
