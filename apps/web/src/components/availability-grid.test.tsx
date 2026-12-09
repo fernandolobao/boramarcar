@@ -7,8 +7,6 @@ import messages from '../../messages/pt-BR.json';
 import { AvailabilityGrid } from './availability-grid';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-const captureMessage = vi.fn();
-vi.mock('@sentry/nextjs', () => ({ captureMessage: (...a: unknown[]) => captureMessage(...a) }));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -98,115 +96,6 @@ describe('AvailabilityGrid', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('diagnóstico (temporário): avisa o Sentry de toque sem clique e de pedido com erro', async () => {
-    vi.useFakeTimers();
-    try {
-      captureMessage.mockReset();
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async () =>
-          Response.json({ error: { code: 'forbidden', message: 'x' } }, { status: 403 }),
-        ),
-      );
-      renderGrid();
-      const cell = screen.getAllByRole('button')[0]!;
-      // Toque que vira clique: não avisa.
-      fireEvent.pointerUp(cell, { pointerType: 'touch' });
-      fireEvent.click(cell);
-      await vi.advanceTimersByTimeAsync(1500);
-      expect(captureMessage).toHaveBeenCalledWith(
-        '[grade-disponibilidade] pedido falhou',
-        expect.objectContaining({ extra: { status: 403, code: 'forbidden' } }),
-      );
-      expect(captureMessage).not.toHaveBeenCalledWith(
-        '[grade-disponibilidade] toque sem clique',
-        expect.anything(),
-      );
-      // Toque sem clique: avisa depois de 1,2 s.
-      fireEvent.pointerUp(cell, { pointerType: 'touch' });
-      await vi.advanceTimersByTimeAsync(1300);
-      expect(captureMessage).toHaveBeenCalledWith(
-        '[grade-disponibilidade] toque sem clique',
-        expect.objectContaining({ extra: { pointerType: 'touch' } }),
-      );
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('diagnóstico (temporário): avisa toque cancelado (até 5) e a grade aberta no Samsung Internet', () => {
-    captureMessage.mockReset();
-    const ua = vi
-      .spyOn(navigator, 'userAgent', 'get')
-      .mockReturnValue(
-        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 SamsungBrowser/27.0 Chrome/125.0 Mobile',
-      );
-    try {
-      renderGrid();
-      expect(captureMessage).toHaveBeenCalledWith(
-        '[grade-disponibilidade] grade aberta',
-        expect.objectContaining({ extra: expect.objectContaining({ width: expect.any(Number) }) }),
-      );
-      const cell = screen.getAllByRole('button')[0]!;
-      for (let i = 0; i < 7; i++) {
-        fireEvent.pointerDown(cell, { pointerType: 'touch', clientX: 10, clientY: 10 });
-        fireEvent.pointerCancel(cell, { pointerType: 'touch', clientX: 13, clientY: 14 });
-      }
-      const cancels = captureMessage.mock.calls.filter(
-        ([m]) => m === '[grade-disponibilidade] toque cancelado',
-      );
-      expect(cancels).toHaveLength(5);
-      expect(cancels[0]![1]).toEqual(
-        expect.objectContaining({ extra: { pointerType: 'touch', moved: 5 } }),
-      );
-    } finally {
-      ua.mockRestore();
-    }
-  });
-
-  it('diagnóstico (temporário): avisa quando um toque na área da grade cai em outro elemento', () => {
-    captureMessage.mockReset();
-    renderGrid();
-    const table = screen.getByRole('grid');
-    vi.spyOn(table, 'getBoundingClientRect').mockReturnValue({
-      left: 0,
-      top: 0,
-      right: 200,
-      bottom: 200,
-      width: 200,
-      height: 200,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-    // Toque na própria célula: não avisa.
-    fireEvent.pointerDown(screen.getAllByRole('button')[0]!, {
-      pointerType: 'touch',
-      clientX: 10,
-      clientY: 10,
-    });
-    expect(captureMessage).not.toHaveBeenCalledWith(
-      '[grade-disponibilidade] toque na grade caiu fora dela',
-      expect.anything(),
-    );
-    // Toque dentro da área da grade que chega a outro elemento: avisa quem recebeu.
-    const other = document.createElement('div');
-    other.className = 'stack-card algo';
-    document.body.appendChild(other);
-    fireEvent.pointerDown(other, { pointerType: 'touch', clientX: 10, clientY: 10 });
-    expect(captureMessage).toHaveBeenCalledWith(
-      '[grade-disponibilidade] toque na grade caiu fora dela',
-      expect.objectContaining({
-        extra: expect.objectContaining({ target: 'div.stack-card.algo' }),
-      }),
-    );
-    // Fora da área da grade: não avisa.
-    captureMessage.mockReset();
-    fireEvent.pointerDown(other, { pointerType: 'touch', clientX: 500, clientY: 500 });
-    expect(captureMessage).not.toHaveBeenCalled();
-    other.remove();
-  });
-
   it('a célula muda no toque, antes de o servidor responder; se o pedido falha, volta', async () => {
     // Quinta, 19h: a Bia está (1); a Ana (quem usa) não.
     const thursday = () =>
@@ -234,5 +123,55 @@ describe('AvailabilityGrid', () => {
     await waitFor(() => expect(thursday().getAttribute('aria-pressed')).toBe('false'));
     expect(thursday().textContent).toBe('1');
     expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+  it('toques seguidos em várias células gravam todos, mesmo com o anterior ainda gravando', async () => {
+    let release: () => void = () => {};
+    const slow = new Promise<void>((r) => (release = r));
+    const fetchMock = vi.fn(async () => {
+      await slow;
+      return Response.json({ available: true });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderGrid();
+    const cells = screen
+      .getAllByRole('button')
+      .filter((c) => c.getAttribute('aria-disabled') !== 'true')
+      .slice(0, 3);
+    for (const cell of cells) fireEvent.click(cell);
+    // Cada célula muda na hora e nenhum toque é descartado (antes, só o primeiro saía).
+    for (const cell of cells) expect(cell).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    release();
+  });
+
+  it('dois toques na mesma célula gravam em ordem (marca e desmarca)', async () => {
+    const bodies: boolean[] = [];
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      bodies.push((JSON.parse(String(init?.body)) as { available: boolean }).available);
+      await new Promise((r) => setTimeout(r, 10));
+      return Response.json({ available: true });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderGrid();
+    const cell = screen.getByRole('button', { name: /quinta-feira, 12 de novembro, 19h/ });
+    fireEvent.click(cell);
+    fireEvent.click(cell);
+    expect(cell).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(bodies).toEqual([true, false]));
+  });
+
+  it('pedido que falha volta a célula e mostra o erro', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({ error: { code: 'forbidden', message: 'x' } }, { status: 403 }),
+      ),
+    );
+    renderGrid();
+    const cell = screen.getByRole('button', { name: /quinta-feira, 12 de novembro, 19h/ });
+    fireEvent.click(cell);
+    expect(cell).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(cell).toHaveAttribute('aria-pressed', 'false'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 });

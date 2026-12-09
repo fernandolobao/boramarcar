@@ -378,6 +378,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-09',
+    pt: 'Na grade de disponibilidade, tocar em várias células seguidas marca todas, mesmo com a internet lenta (antes, alguns toques se perdiam).',
+    en: 'In the availability grid, tapping several cells in a row marks all of them, even on a slow connection (some taps used to get lost).',
+  },
+  {
+    date: '2026-12-09',
     pt: 'Na janela da carta, palavras-chave e termos do texto (voar, atropelar, grimório…) mostram a definição ao passar o mouse ou tocar.',
     en: 'In the card window, keywords and terms in the text (flying, trample, library…) show their definition on hover or tap.',
   },

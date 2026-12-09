@@ -7,7 +7,9 @@ test.describe('agenda', () => {
   test.use({ storageState: AUTH_STATE });
 
   test('grade semanal: teclado marca e desmarca o próprio horário', async ({ page }) => {
-    await page.goto('/disponibilidade?semana=2031-01-06');
+    // Uma semana por projeto (desktop e celular rodam juntos e mexeriam na mesma célula).
+    const mobile = test.info().project.name === 'mobile';
+    await page.goto(`/disponibilidade?semana=${mobile ? '2031-01-13' : '2031-01-06'}`);
     const grid = page.getByRole('grid');
     await expect(grid).toBeVisible();
     // Uma única parada de Tab dentro da grade
@@ -16,7 +18,9 @@ test.describe('agenda', () => {
     const first = grid.locator('button[tabindex="0"]');
     await first.focus();
     await page.keyboard.press('ArrowDown'); // 9h de segunda
-    const cell = page.getByRole('button', { name: /segunda-feira, 6 de janeiro, 09h/ });
+    const cell = page.getByRole('button', {
+      name: mobile ? /segunda-feira, 13 de janeiro, 09h/ : /segunda-feira, 6 de janeiro, 09h/,
+    });
     await expect(cell).toBeFocused();
     await expect(cell).toHaveAttribute('aria-pressed', 'false');
     await page.keyboard.press('Enter');
