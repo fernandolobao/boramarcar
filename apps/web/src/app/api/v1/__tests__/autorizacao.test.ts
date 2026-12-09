@@ -59,6 +59,7 @@ const r = {
   linePrint: await import('../decks/[deckId]/lines/print/route'),
   lines: await import('../decks/[deckId]/lines/route'),
   moveLine: await import('../decks/[deckId]/lines/move/route'),
+  commander: await import('../decks/[deckId]/commander/route'),
   proxies: await import('../decks/[deckId]/proxies/route'),
   deck: await import('../decks/[deckId]/route'),
   sync: await import('../decks/[deckId]/sync/route'),
@@ -439,6 +440,13 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
     'POST',
     () => ({ deckId: ids[key]! }),
     { name: 'Sol Ring', from: 'mainboard', to: 'maybeboard' },
+  ],
+  [
+    `tornar comandante (${key})`,
+    r.commander.POST as Handler,
+    'POST',
+    () => ({ deckId: ids[key]! }),
+    { name: 'Sol Ring', from: 'mainboard', mode: 'replace' },
   ],
   [
     `linha POST (${key})`,

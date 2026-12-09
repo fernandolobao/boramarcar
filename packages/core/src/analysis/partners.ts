@@ -67,3 +67,34 @@ export function canPairCommanders(a: PairCard, b: PairCard): boolean {
     return true;
   return false;
 }
+
+/**
+ * A carta pode ir para a zona de comando no formato? (botão "Tornar comandante".)
+ * - Oathbreaker: planeswalker (o oathbreaker) ou mágica instantânea/feitiço (assinatura);
+ * - Brawl: criatura ou planeswalker lendário;
+ * - Commander, Duel Commander e afins: criatura lendária, "pode ser seu comandante" ou
+ *   Background (o par de quem tem "Choose a Background").
+ * Formatos sem comandante: nunca.
+ */
+export function canBeCommander(
+  card: Pick<CardData, 'typeLine' | 'oracleText'>,
+  format: string,
+): boolean {
+  const type = card.typeLine.split(' // ')[0] ?? card.typeLine;
+  const legendary = /\bLegendary\b/.test(type);
+  switch (format) {
+    case 'oathbreaker':
+      return /\bPlaneswalker\b/.test(type) || /\b(Instant|Sorcery)\b/.test(type);
+    case 'brawl':
+      return legendary && /\b(Creature|Planeswalker)\b/.test(type);
+    case 'commander':
+    case 'duel_commander':
+      return (
+        (legendary && /\bCreature\b/.test(type)) ||
+        /can be your commander/i.test(card.oracleText ?? '') ||
+        (legendary && /\bBackground\b/.test(type))
+      );
+    default:
+      return false;
+  }
+}

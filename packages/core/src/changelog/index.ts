@@ -622,6 +622,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tournaments in the app too, plus a bell notice every round with your table (or bye) and when the tournament ends.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Trocar de comandante: na janela de uma carta que pode comandar o deck, "Tornar comandante" troca o atual (que volta ao deck) ou, com Partner e afins, junta os dois.',
+    en: 'Change commanders: in the window of a card that can lead the deck, "Make commander" swaps the current one (who goes back to the deck) or, with Partner and the like, pairs them.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Trocar de página ficou mais responsivo: o item do menu reage na hora do toque e a página nova mostra onde o conteúdo vai aparecer enquanto carrega.',
     en: 'Switching pages feels faster: the menu item reacts right when you tap it, and the new page shows where content will appear while it loads.',

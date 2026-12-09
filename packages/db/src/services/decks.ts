@@ -1831,6 +1831,37 @@ export async function unlinkDeckSource(db: Database, deckId: string): Promise<bo
 export const setDeckCardProxy = tracked(setDeckCardProxyUntracked, 'edit');
 export const setDeckLine = tracked(setDeckLineUntracked, 'edit', { unlinks: true });
 export const moveDeckCard = tracked(moveDeckCardUntracked, 'edit', { unlinks: true });
+
+/**
+ * "Tornar comandante" (dono do deck): a carta vai para a zona de comando. `replace` devolve o(s)
+ * comandante(s) atual(is) ao deck principal (trocar de comandante); `add` mantém o atual (par
+ * com Partner, Background etc.). A carta nova entra primeiro: se algo falhar no meio, o deck fica
+ * com dois comandantes, nunca sem nenhum. Quem pode ser comandante no formato é decidido antes
+ * (`canBeCommander`, na interface e na rota).
+ */
+async function setDeckCommanderUntracked(
+  db: Database,
+  input: { deckId: string; userId: string; name: string; from: DeckBoard; mode: 'replace' | 'add' },
+) {
+  if (input.from === 'commander') throw new DomainError('invalid_input', 'A carta já é comandante');
+  const current = await db
+    .selectDistinct({ name: deckCards.cardName })
+    .from(deckCards)
+    .where(and(eq(deckCards.deckId, input.deckId), eq(deckCards.board, 'commander')));
+  await moveDeckCardUntracked(db, { ...input, to: 'commander' });
+  if (input.mode === 'replace') {
+    const key = input.name.trim().toLowerCase();
+    for (const { name } of current) {
+      if (name.toLowerCase() === key) continue;
+      await moveDeckCardUntracked(db, { ...input, name, from: 'commander', to: 'mainboard' });
+    }
+  }
+  return {
+    commander: input.name,
+    replaced: input.mode === 'replace' ? current.map((c) => c.name) : [],
+  };
+}
+export const setDeckCommander = tracked(setDeckCommanderUntracked, 'edit', { unlinks: true });
 export const moveLinePrint = tracked(moveLinePrintUntracked, 'edit', { unlinks: true });
 export const syncDeckCards = tracked(syncDeckCardsUntracked, 'sync');
 

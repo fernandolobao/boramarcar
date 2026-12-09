@@ -570,6 +570,7 @@ export default async function DeckPage({ params, searchParams }: Props) {
           <DeckCards
             deckId={deck.id}
             lines={deck.lines}
+            deckFormat={deck.format}
             isOwner={deck.isOwner}
             inCollection={inCollection}
             identity={commanderIdentity}

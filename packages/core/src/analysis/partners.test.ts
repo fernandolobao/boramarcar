@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeCard } from '../test/fixtures';
-import { analyzeDeck, canPairCommanders, pairingAbilities } from './index';
+import { analyzeDeck, canBeCommander, canPairCommanders, pairingAbilities } from './index';
 
 const legend = (name: string, oracleText: string, typeLine = 'Legendary Creature — Human') =>
   makeCard({ name, oracleText, typeLine, colorIdentity: [] });
@@ -82,5 +82,43 @@ describe('dois comandantes', () => {
     expect(deck(plain, tymna)).toEqual([
       { code: 'invalid_partners', names: 'Omnath, Locus of Mana + Tymna the Weaver' },
     ]);
+  });
+});
+
+describe('pode ser comandante', () => {
+  const card = (typeLine: string, oracleText = '') => ({ typeLine, oracleText });
+  it('Commander e Duel Commander: criatura lendária, "can be your commander" e Background', () => {
+    expect(canBeCommander(card('Legendary Creature — Elf'), 'commander')).toBe(true);
+    expect(canBeCommander(card('Legendary Creature — Elf'), 'duel_commander')).toBe(true);
+    expect(canBeCommander(card('Creature — Elf'), 'commander')).toBe(false);
+    expect(
+      canBeCommander(
+        card('Legendary Planeswalker — Teferi', 'Teferi can be your commander.'),
+        'commander',
+      ),
+    ).toBe(true);
+    expect(canBeCommander(card('Legendary Planeswalker — Jace'), 'commander')).toBe(false);
+    expect(canBeCommander(card('Legendary Enchantment — Background'), 'commander')).toBe(true);
+    expect(canBeCommander(card('Legendary Artifact'), 'commander')).toBe(false);
+  });
+
+  it('Brawl aceita planeswalker lendário; Oathbreaker, planeswalker e mágica de assinatura', () => {
+    expect(canBeCommander(card('Legendary Planeswalker — Jace'), 'brawl')).toBe(true);
+    expect(canBeCommander(card('Planeswalker — Jace'), 'oathbreaker')).toBe(true);
+    expect(canBeCommander(card('Instant'), 'oathbreaker')).toBe(true);
+    expect(canBeCommander(card('Legendary Creature — Elf'), 'oathbreaker')).toBe(false);
+  });
+
+  it('formato sem comandante: nunca; carta de duas faces olha a frente', () => {
+    expect(canBeCommander(card('Legendary Creature — Elf'), 'modern')).toBe(false);
+    expect(
+      canBeCommander(
+        card('Legendary Creature — Human // Legendary Planeswalker — Nissa'),
+        'commander',
+      ),
+    ).toBe(true);
+    expect(
+      canBeCommander(card('Creature — Human // Legendary Creature — Vampire'), 'commander'),
+    ).toBe(false);
   });
 });
