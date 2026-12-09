@@ -328,7 +328,8 @@ export async function listNotifications(
         : null,
     announcement:
       i.data.kind === 'announcement' ? (noticeOf.get(i.data.announcementId) ?? null) : null,
-    tournamentName: i.data.kind === 'tournament' ? (cupOf.get(i.data.tournamentId) ?? null) : null,
+    tournamentName:
+      i.data.kind === 'tournament' ? (cupOf.get(i.data.tournamentId) ?? i.data.name ?? null) : null,
     storeEvent:
       i.data.kind === 'store_event' ? (storeEventOf.get(i.data.storeEventId) ?? null) : null,
     storeNotice:

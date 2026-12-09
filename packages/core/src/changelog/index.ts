@@ -127,6 +127,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'We updated the privacy policy: the ArcanaKin team can view private decks only for support and moderation, and each access is logged in your data.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Avisos de rodada de torneio sempre mostram o nome do torneio, e apagar um torneio tira os avisos dele do sino.',
+    en: 'Tournament round notifications always show the tournament name, and deleting a tournament removes its notifications.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Boas-vindas para quem chega: o resumo da noite celebra a primeira partida com o grupo, e o painel acolhe quem entrou há pouco.',
     en: 'Welcoming newcomers: the night recap celebrates a first game with the group, and the dashboard greets people who just joined.',
