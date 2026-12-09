@@ -35,7 +35,8 @@ export function notificationHref(item: InboxEntry): string | null {
     case 'nudge':
       return `/eventos/${item.data.eventId}`;
     case 'achievement':
-      return '/perfil';
+      // Abre o perfil já na aba "Finalizadas", na altura das conquistas.
+      return '/perfil?conquistas=finalizadas#conquistas';
     case 'podium':
       return '/ranking';
     case 'monthly':

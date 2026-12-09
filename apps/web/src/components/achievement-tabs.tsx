@@ -7,16 +7,20 @@ import { TAB_CLASS } from './ds/tabs';
 /**
  * Abas das conquistas no perfil: "Em aberto" abre por padrão; "Finalizadas" ao lado.
  * As listas chegam prontas do servidor (o conteúdo de cada aba).
+ *
+ * `initial` escolhe a aba de abertura (ex.: vindo do aviso de conquista nova, "Finalizadas").
  */
 export function AchievementTabs({
   label,
   tabs,
+  initial = 'pending',
 }: {
   label: string;
   tabs: { id: 'pending' | 'done'; title: string; content: ReactNode }[];
+  initial?: 'pending' | 'done';
 }) {
   return (
-    <Tabs defaultSelectedKey="pending" className="mt-4 space-y-4">
+    <Tabs defaultSelectedKey={initial} className="mt-4 space-y-4">
       <TabList aria-label={label} className="flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <Tab key={tab.id} id={tab.id} className={TAB_CLASS}>

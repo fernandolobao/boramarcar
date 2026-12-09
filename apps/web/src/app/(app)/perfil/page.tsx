@@ -14,8 +14,11 @@ import { GOLD_FLOW } from '@boramarcar/tokens/flow';
 
 export const generateMetadata = navMetadata('profile');
 
-export default async function ProfilePage() {
+type Props = { searchParams: Promise<{ conquistas?: string }> };
+
+export default async function ProfilePage({ searchParams }: Props) {
   const user = await requireUser();
+  const { conquistas } = await searchParams;
   const db = getDb();
   const [profile, fresh] = await Promise.all([
     getPlayerProfile(db, { userId: user.id, viewerId: user.id }),
@@ -35,7 +38,12 @@ export default async function ProfilePage() {
           unlockedAt: a.unlockedAt?.toISOString() ?? null,
         }))}
       />
-      <PlayerProfile profile={profile} covers={covers} ratings={ratings} />
+      <PlayerProfile
+        profile={profile}
+        covers={covers}
+        ratings={ratings}
+        achievementsTab={conquistas === 'finalizadas' ? 'done' : 'pending'}
+      />
     </>
   );
 }
