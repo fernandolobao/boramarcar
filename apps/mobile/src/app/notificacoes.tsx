@@ -1,4 +1,5 @@
 import type { NotificationItem } from '@boramarcar/api-client';
+import { announcementText } from '@boramarcar/core/notifications';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -173,7 +174,9 @@ export default function NotificationsScreen() {
               }}
               accessibilityRole="button"
               accessibilityLabel={`${isNew ? `${t('notifNew')}. ` : ''}${text}. ${
-                item.announcement ? `${item.announcement.body} ` : ''
+                item.announcement
+                  ? `${announcementText(item.announcement.body, item.announcement.format)} `
+                  : ''
               }${meta}`}
               style={{
                 flexDirection: 'row',
@@ -190,7 +193,11 @@ export default function NotificationsScreen() {
                 <AppText style={item.announcement ? { fontWeight: '700' } : undefined}>
                   {text}
                 </AppText>
-                {item.announcement ? <AppText>{item.announcement.body}</AppText> : null}
+                {item.announcement ? (
+                  <AppText>
+                    {announcementText(item.announcement.body, item.announcement.format)}
+                  </AppText>
+                ) : null}
                 <AppText muted>{meta}</AppText>
               </View>
               {isNew ? (

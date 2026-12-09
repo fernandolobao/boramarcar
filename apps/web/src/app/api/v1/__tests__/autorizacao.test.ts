@@ -101,6 +101,7 @@ const r = {
   announcements: await import('../admin/announcements/route'),
   announcement: await import('../admin/announcements/[announcementId]/route'),
   publish: await import('../admin/announcements/[announcementId]/publish/route'),
+  announcementImages: await import('../admin/announcements/images/route'),
   groupTournaments: await import('../groups/[groupId]/tournaments/route'),
   eventTournaments: await import('../events/[eventId]/tournaments/route'),
   tournament: await import('../tournaments/[tournamentId]/route'),
@@ -928,6 +929,7 @@ const outsiderCases: Case[] = [
   ],
   // Avisos do ArcanaKin: só admins da plataforma (ADMIN_EMAILS); para os outros, a rota não existe.
   ['GET avisos (admin)', r.announcements.GET as Handler, 'GET', () => ({})],
+  ['POST imagem de aviso (admin)', r.announcementImages.POST as Handler, 'POST', () => ({}), {}],
   [
     'POST aviso (admin)',
     r.announcements.POST as Handler,

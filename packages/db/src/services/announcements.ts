@@ -1,6 +1,9 @@
 import {
   ANNOUNCEMENT_BODY_MAX,
+  ANNOUNCEMENT_HTML_MAX,
   ANNOUNCEMENT_TITLE_MAX,
+  announcementText,
+  type AnnouncementFormat,
   changelogDraft,
   changelogSince,
   DomainError,
@@ -21,13 +24,21 @@ export type AnnouncementKind = 'admin' | 'changelog';
 const TITLE_MAX = ANNOUNCEMENT_TITLE_MAX;
 const BODY_MAX = ANNOUNCEMENT_BODY_MAX;
 
-const clean = (input: { title?: string; body?: string }) => {
+/**
+ * Confere título e texto. Texto rico (`html`) chega **já limpo** pela rota (lista branca de tags,
+ * em `apps/web/src/server/rich-text.ts`): aqui só o tamanho e se sobrou algo para ler ou ver.
+ */
+const clean = (input: { title?: string; body?: string; format?: AnnouncementFormat }) => {
   const title = input.title?.trim();
   const body = input.body?.trim();
+  const format = input.format ?? 'text';
+  const max = format === 'html' ? ANNOUNCEMENT_HTML_MAX : BODY_MAX;
   if (title !== undefined && (!title || title.length > TITLE_MAX)) {
     throw new DomainError('invalid_input', `O título precisa ter de 1 a ${TITLE_MAX} caracteres`);
   }
-  if (body !== undefined && (!body || body.length > BODY_MAX)) {
+  const empty =
+    !body || (format === 'html' && !announcementText(body, 'html') && !/<img\b/i.test(body));
+  if (body !== undefined && (empty || body.length > max)) {
     throw new DomainError('invalid_input', `O texto precisa ter de 1 a ${BODY_MAX} caracteres`);
   }
   return { title, body };
@@ -45,6 +56,7 @@ export async function createAnnouncement(
   input: {
     title: string;
     body: string;
+    format?: AnnouncementFormat;
     groupId: string | null;
     createdBy: string | null;
     kind?: AnnouncementKind;
@@ -64,6 +76,7 @@ export async function createAnnouncement(
     .values({
       title: title!,
       body: body!,
+      format: input.format ?? 'text',
       groupId: input.groupId,
       createdBy: input.createdBy,
       kind: input.kind ?? 'admin',
@@ -75,15 +88,25 @@ export async function createAnnouncement(
 /** Edita um rascunho (título, texto ou público). */
 export async function updateAnnouncement(
   db: Database,
-  input: { id: string; title?: string; body?: string; groupId?: string | null },
+  input: {
+    id: string;
+    title?: string;
+    body?: string;
+    format?: AnnouncementFormat;
+    groupId?: string | null;
+  },
 ) {
-  await requireDraft(db, input.id);
-  const { title, body } = clean(input);
+  const current = await requireDraft(db, input.id);
+  const { title, body } = clean({
+    ...input,
+    format: input.format ?? (current.format as AnnouncementFormat),
+  });
   const [row] = await db
     .update(announcements)
     .set({
       ...(title !== undefined ? { title } : {}),
       ...(body !== undefined ? { body } : {}),
+      ...(input.format !== undefined ? { format: input.format } : {}),
       ...(input.groupId !== undefined ? { groupId: input.groupId } : {}),
     })
     .where(eq(announcements.id, input.id))
@@ -137,6 +160,7 @@ export async function listAnnouncements(db: Database, limit = 50) {
       kind: announcements.kind,
       title: announcements.title,
       body: announcements.body,
+      format: announcements.format,
       groupId: announcements.groupId,
       groupName: groups.name,
       status: announcements.status,

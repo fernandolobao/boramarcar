@@ -1,11 +1,13 @@
 'use client';
 
-import { ANNOUNCEMENT_BODY_MAX, ANNOUNCEMENT_TITLE_MAX } from '@boramarcar/core';
+import { ANNOUNCEMENT_TITLE_MAX, type AnnouncementFormat } from '@boramarcar/core';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { api } from '@/lib/api';
+import { AnnouncementBody } from './announcement-body';
 import { Icon } from './icons';
+import { RichTextEditor } from './rich-text-editor';
 import { FormError, useApiAction } from './use-api-action';
 import { Select } from '@/components/ds/select';
 
@@ -14,11 +16,22 @@ export interface AnnouncementRow {
   kind: string;
   title: string;
   body: string;
+  format: AnnouncementFormat;
   groupId: string | null;
   groupName: string | null;
   status: string;
   publishedAt: string | null;
 }
+
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Texto simples (avisos antigos, novidades da semana) no editor: um parágrafo por linha. */
+const textToHtml = (text: string) =>
+  text
+    .split(/\n/)
+    .map((line) => `<p>${escapeHtml(line)}</p>`)
+    .join('');
 
 /**
  * Avisos do ArcanaKin no `/admin`: escrever um rascunho (para todas as pessoas ou um grupo),
@@ -39,6 +52,9 @@ export function AnnouncementsAdmin({
   const [editing, setEditing] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [bodyEmpty, setBodyEmpty] = useState(true);
+  /** Recria o editor (novo aviso, trocar de rascunho, cancelar). */
+  const [editorKey, setEditorKey] = useState(0);
   const [groupId, setGroupId] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -47,7 +63,9 @@ export function AnnouncementsAdmin({
     setEditing(null);
     setTitle('');
     setBody('');
+    setBodyEmpty(true);
     setGroupId('');
+    setEditorKey((k) => k + 1);
   };
   const audience = (a: { groupName: string | null }) => a.groupName ?? t('audienceAll');
   const drafts = announcements.filter((a) => a.status === 'draft');
@@ -61,7 +79,12 @@ export function AnnouncementsAdmin({
         onSubmit={(e) => {
           e.preventDefault();
           setStatus('');
-          const payload = { title, body, groupId: groupId || null };
+          if (bodyEmpty) {
+            setStatus(t('bodyRequired'));
+            return;
+          }
+          // O editor sempre grava texto rico; o servidor limpa o HTML antes de guardar.
+          const payload = { title, body, format: 'html' as const, groupId: groupId || null };
           void run(
             () =>
               editing
@@ -92,17 +115,18 @@ export function AnnouncementsAdmin({
           />
         </div>
         <div>
-          <label className="label" htmlFor={`${id}-body`}>
+          <p id={`${id}-body-label`} className="label">
             {t('bodyLabel')}
-          </label>
-          <textarea
-            id={`${id}-body`}
-            className="input min-h-32 py-2"
-            required
-            maxLength={ANNOUNCEMENT_BODY_MAX}
+          </p>
+          <RichTextEditor
+            key={editorKey}
+            labelId={`${id}-body-label`}
+            describedBy={`${id}-body-hint`}
             value={body}
-            onChange={(e) => setBody(e.target.value)}
-            aria-describedby={`${id}-body-hint`}
+            onChange={(html, empty) => {
+              setBody(html);
+              setBodyEmpty(empty);
+            }}
           />
           <p id={`${id}-body-hint`} className="muted mt-1 text-sm">
             {t('bodyHint')}
@@ -152,7 +176,7 @@ export function AnnouncementsAdmin({
                     {a.kind === 'changelog' ? ` · ${t('kindChangelog')}` : ''}
                   </span>
                 </p>
-                <p className="whitespace-pre-line text-sm">{a.body}</p>
+                <AnnouncementBody body={a.body} format={a.format} className="text-sm" />
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -189,8 +213,10 @@ export function AnnouncementsAdmin({
                     onClick={() => {
                       setEditing(a.id);
                       setTitle(a.title);
-                      setBody(a.body);
+                      setBody(a.format === 'html' ? a.body : textToHtml(a.body));
+                      setBodyEmpty(false);
                       setGroupId(a.groupId ?? '');
+                      setEditorKey((k) => k + 1);
                     }}
                   >
                     <Icon name="edit" />

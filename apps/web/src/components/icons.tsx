@@ -108,11 +108,38 @@ import {
   Info,
   NotebookPen,
   ArrowDownToLine,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  ImagePlus,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  ListOrdered,
+  Heading2,
+  Quote,
+  Unlink,
 } from 'lucide-react';
 
 export type { LucideIcon };
 
 export const Icons = {
+  // Editor de texto rico (avisos do /admin).
+  textBold: Bold,
+  textItalic: Italic,
+  textUnderline: Underline,
+  textStrike: Strikethrough,
+  textHeading: Heading2,
+  textQuote: Quote,
+  listBulleted: List,
+  listNumbered: ListOrdered,
+  alignLeft: AlignLeft,
+  alignCenter: AlignCenter,
+  alignRight: AlignRight,
+  insertLink: Link2,
+  removeLink: Unlink,
+  insertImage: ImagePlus,
   // Ações genéricas
   add: Plus,
   edit: Pencil,
