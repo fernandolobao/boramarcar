@@ -2647,6 +2647,7 @@
     "tournamentRound": "{name}: rodada {round} começou. Sua mesa é a {table}.",
     "tournamentBye": "{name}: rodada {round} começou. Você está de bye (vale vitória).",
     "tournamentFinished": "{name} terminou. Veja a classificação final.",
+    "tournamentUnnamed": "Torneio",
     "storePromoted": "Abriu vaga em {title}: você saiu da lista de espera e está inscrito.",
     "storeNewEvent": "{store} marcou {title} ({date}).",
     "storeNotice": "{store}: {text}"

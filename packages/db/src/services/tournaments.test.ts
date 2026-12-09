@@ -315,6 +315,7 @@ describe('avisos do torneio no sino', () => {
             event: 'round',
             round: 1,
             table: table.entrants.length === 1 ? null : table.number,
+            name: 'Torneio de novembro',
           },
         }),
       ]);
@@ -368,5 +369,22 @@ describe('resultado vindo do modo mesa', () => {
     const view = await getTournament(db, { tournamentId: tournament.id, userId: owner.id });
     expect(view.rounds).toHaveLength(1);
     expect(view.timeline.filter((e) => e.kind === 'started')).toHaveLength(1);
+  });
+});
+
+describe('aviso de rodada com o nome do torneio', () => {
+  it('o aviso guarda o nome; apagar o torneio tira os avisos dele do sino', async () => {
+    const { players, owner, tournament } = await setup(2, 'pauper', { rounds: 1, bestOf: 1 });
+    for (const p of players)
+      await addEntrant(db, { tournamentId: tournament.id, userId: owner.id, memberIds: [p.id] });
+    await startTournament(db, { tournamentId: tournament.id, userId: owner.id, random: fixed() });
+    const before = await listNotifications(db, { userId: players[0]!.id });
+    const round = before.find((n) => n.data.kind === 'tournament');
+    expect(round?.tournamentName).toBe('Torneio de novembro');
+    expect(round?.data).toMatchObject({ name: 'Torneio de novembro' });
+
+    await deleteTournament(db, { tournamentId: tournament.id, userId: owner.id });
+    const after = await listNotifications(db, { userId: players[0]!.id });
+    expect(after.some((n) => n.data.kind === 'tournament')).toBe(false);
   });
 });

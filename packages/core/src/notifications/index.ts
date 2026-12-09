@@ -52,6 +52,8 @@ export type NotificationData =
       event: 'round' | 'finished';
       round: number;
       table: number | null;
+      /** Nome do torneio quando o aviso saiu (opcional: avisos antigos não têm). */
+      name?: string;
     };
 
 /**

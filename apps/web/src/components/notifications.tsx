@@ -95,7 +95,7 @@ function useNotificationText() {
           text: item.storeNotice?.text ?? '',
         });
       case 'tournament': {
-        const name = item.tournamentName ?? '';
+        const name = item.tournamentName || t('tournamentUnnamed');
         if (d.event === 'finished') return t('tournamentFinished', { name });
         return d.table === null
           ? t('tournamentBye', { name, round: d.round })

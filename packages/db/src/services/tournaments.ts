@@ -22,13 +22,14 @@ import {
   type PlayedRound,
   type TableResult,
 } from '@boramarcar/core/tournaments';
-import { and, asc, count, desc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import type { Database } from '../client';
 import { isUniqueViolation } from '../db-errors';
 import {
   events,
   games,
+  notifications,
   tournamentEntrantMembers,
   tournamentEntrants,
   tournamentEvents,
@@ -360,6 +361,7 @@ async function notifyEntrants(
         event,
         round,
         table: tableOf.get(m.entrantId) ?? null,
+        name: row.name,
       },
     })),
   );
@@ -1155,6 +1157,15 @@ export async function deleteTournament(
   input: { tournamentId: string; userId: string },
 ) {
   const { row } = await requireOrganizer(db, input.tournamentId, input.userId);
+  // Os avisos do torneio apontam para uma página que deixa de existir (ex.: torneio de teste).
+  await db
+    .delete(notifications)
+    .where(
+      and(
+        sql`${notifications.data}->>'kind' = 'tournament'`,
+        sql`${notifications.data}->>'tournamentId' = ${row.id}`,
+      ),
+    );
   await db.delete(tournaments).where(eq(tournaments.id, row.id));
 }
 
