@@ -363,6 +363,13 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Para tirar uma carta da zona de comando sem tirá-la do deck, abra a carta do comandante e toque em "Tirar do comando (fica no deck)": ela vai para o deck principal.',
             ],
           },
+          {
+            id: 'navegar-cartas',
+            question: 'Como passo de uma carta para a outra no deck?',
+            intro: [
+              'Abra uma carta do deck: embaixo da imagem, as setas passam para a anterior e a próxima (também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular). A ordem é a da página, escolhida em "Ordem": número de coleção (padrão), nome ou valor de mana.',
+            ],
+          },
         ],
       },
       {
@@ -847,6 +854,13 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'On the deck page, tap the card that will be the new commander: in its window, "Make commander" (or "Replace commander", when the deck already has one) puts the card in the command zone and the current commander goes back to the main deck. The button only shows on cards that can be commander in the format (a legendary creature in Commander; a planeswalker in Oathbreaker, for example).',
               'If both cards can pair (Partner, Background and the like), "Add as 2nd commander" keeps the current one and adds the new card.',
               'To take a card out of the command zone without removing it from the deck, open the commander card and tap "Remove from command zone (stays in deck)": it moves to the main deck.',
+            ],
+          },
+          {
+            id: 'navegar-cartas',
+            question: 'How do I move from one card to the next in a deck?',
+            intro: [
+              'Open a deck card: below the image, the arrows go to the previous and next card (also with the ← → keys, or by swiping the card sideways on a phone). The order is the page order, chosen in "Order": collector number (default), name or mana value.',
             ],
           },
         ],
