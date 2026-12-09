@@ -3154,6 +3154,11 @@
     "signIn": "Entrar"
   },
   "learn": {
+    "tabs": {
+      "label": "Lições e desafios",
+      "lessons": "Lições ({left, plural, =0 {tudo feito} one {# por fazer} other {# por fazer}})",
+      "challenges": "Desafios ({left, plural, =0 {tudo feito} one {# por fazer} other {# por fazer}})"
+    },
     "title": "Aprender a jogar",
     "lessons": "Lições",
     "lessonsNav": "Lições anterior e próxima",
