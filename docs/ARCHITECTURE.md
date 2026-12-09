@@ -427,7 +427,8 @@ next-intl sem prefixo de idioma na URL. O idioma vem do cookie `NEXT_LOCALE`; se
   (nomes separados por vírgula; `*` libera todos). Sem a flag, o botão não aparece e
   `POST /api/v1/cards/scan` responde 404.
 - **Como lê:** a câmera e o leitor de texto (Tesseract.js, WebAssembly, arquivos servidos de
-  `public/ocr`) rodam **no aparelho**; a imagem nunca sai do celular. Só o texto lido vai para
+  `public/ocr`, copiados da versão instalada por `node apps/web/scripts/ocr-assets.mjs`: rode ao
+  atualizar o tesseract.js) rodam **no aparelho**; a imagem nunca sai do celular. Só o texto lido vai para
   `POST /api/v1/cards/scan`, que interpreta (`core/decks/scan.ts`: nomes, edição, número e língua) e
   acha a carta no Scryfall nesta ordem: edição + número conferidos com o nome lido; nome aproximado
   (com semelhança mínima); nome impresso em português; e, por último, edição + número sem conferir.

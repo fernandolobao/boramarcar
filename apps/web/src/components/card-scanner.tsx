@@ -271,8 +271,10 @@ function ScannerPanel({
     try {
       const w = await getWorker();
       const prepared = prepare(image, maxWidth);
-      const { data } = await w.recognize(prepared);
-      const lines = (data.lines ?? []).slice(0, 120).map((l) => ({
+      // Desde a versão 6, as linhas (com a posição) só vêm pedindo os blocos.
+      const { data } = await w.recognize(prepared, {}, { text: true, blocks: true });
+      const ocrLines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
+      const lines = ocrLines.slice(0, 120).map((l) => ({
         text: l.text.slice(0, 300),
         top: Math.min(1, Math.max(0, l.bbox.y0 / prepared.height)),
       }));
