@@ -10,10 +10,12 @@ import { sampleFlow, type normalizeFlow } from '@boramarcar/tokens/flow';
 type Palette = ReturnType<typeof normalizeFlow>;
 
 /**
- * Aura em WebGL (protótipo): a mesma faixa de fios do fluxo de mana, desenhada num shader na GPU,
- * com brilho de verdade (Bloom com cores acima de 1, só no tema escuro) e um grão leve. A faixa é
- * definida em coordenadas da página (como no canvas 2D): o shader recebe a rolagem e desenha só o
- * trecho à vista. Opaca, com a cor de fundo da página (o fundo transparente cortaria o brilho).
+ * Aura em WebGL (protótipo): um véu de luz que gira ao longo da faixa do fluxo de mana, desenhado
+ * num shader na GPU. Onde o véu fica de lado a luz se concentra e acende (como as dobras de uma
+ * aurora); filamentos de ruído correm pelo fluxo, a borda brilha e a luz se espalha em volta.
+ * No tema escuro, o que passa do branco ganha Bloom de verdade; no claro, vira tinta luminosa.
+ * A faixa é definida em coordenadas da página (como no canvas 2D): o shader recebe a rolagem e
+ * desenha só o trecho à vista. Opaca, com a cor de fundo da página.
  */
 
 const vertexShader = /* glsl */ `
@@ -37,21 +39,42 @@ const fragmentShader = /* glsl */ `
 
   const float PI = 3.14159265;
   const float TAU = 6.28318531;
-  const int STRANDS = 56;
-  const int SPARKS = 36;
+  const int SPARKS = 24;
 
   float hash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+  float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   vec3 pal(float h) { return texture2D(uPalette, vec2(fract(h), 0.5)).rgb; }
 
+  // Ruído suave (valor) e fbm de 3 oitavas: os filamentos de luz que correm pela faixa.
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+      mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += a * noise(p);
+      p = p * 2.03 + vec2(1.7, 9.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+
   // Forma da faixa (a mesma do canvas 2D): centro, vaivém e largura, mais larga no celular.
-  float center() { return 0.55; }
   float amplitude() { return mix(0.41, 0.47, uMobile); }
   float minWidth() { return mix(0.06, 0.10, uMobile); }
   float maxWidth() { return mix(0.24, 0.38, uMobile); }
 
   float axisX(float y, float w, float h, float t) {
     float period = max(900.0, h * 1.6);
-    return w * (center() + amplitude() * cos(PI * y / period + 0.15 * sin(t * 0.1 + y / h)));
+    return w * (0.55 + amplitude() * cos(PI * y / period + 0.15 * sin(t * 0.1 + y / h)));
   }
   float ending(float y, float h) { return smoothstep(0.0, 1.0, (uPage - y) / (h * 0.7)); }
   float ribbonWidth(float y, float w, float h, float t) {
@@ -68,80 +91,73 @@ const fragmentShader = /* glsl */ `
     float h = uRes.y / uDpr;
     float t = uTime;
     float y = px.y + uScroll;
-    float fade = ending(y, h);
     if (y > uPage + 40.0) { gl_FragColor = vec4(uBg, 1.0); return; }
 
     float ax = axisX(y, w, h, t);
-    // Correção da inclinação: distância perpendicular aproximada a partir da horizontal.
     float slope = (axisX(y + 4.0, w, h, t) - axisX(y - 4.0, w, h, t)) / 8.0;
-    float perp = inversesqrt(1.0 + slope * slope);
-    float d = (px.x - ax) * perp;
-    float width = ribbonWidth(y, w, h, t);
+    float d = (px.x - ax) * inversesqrt(1.0 + slope * slope);
+    float halfW = ribbonWidth(y, w, h, t) * 0.5;
     float tw = twist(y, h, t);
 
-    vec3 light = vec3(0.0);
-    // Brilho de fundo (volume): largo e suave.
-    float hz = exp(-pow(d / (width * 0.45), 2.0));
-    light += pal(y / h * 0.25 + t * 0.01) * hz * mix(0.10, 0.22, uDark);
+    // Um véu de luz que gira em torno do eixo. Visto de frente ele é largo e tênue; de lado, a
+    // mesma luz se concentra numa dobra estreita e acende (como as dobras de uma aurora).
+    float c = cos(tw);
+    float ac = max(abs(c), 0.07);
+    float extent = halfW * ac;
+    float u = d / extent;
+    float uu = clamp(u, -1.0, 1.0) * sign(c);
+    vec3 col = pal(uu * 0.35 + y / h * 0.25 + t * 0.01);
+    float inside = 1.0 - smoothstep(0.8, 1.08, abs(u));
+    float density = min(0.16 / ac, 2.2);
 
-    // Fios: cada um a uma distância do eixo; a torção (cos) dobra a faixa e junta os fios.
-    int strands = uMobile > 0.5 ? 36 : STRANDS;
-    for (int j = 0; j < STRANDS; j++) {
-      if (j >= strands) break;
-      float fj = float(j);
-      float u = -1.0 + 2.0 * fj / float(strands - 1);
-      float off = u * width * 0.5 * cos(tw + u * 0.3) + 2.0 * sin(y / 55.0 + fj * 0.37 + t * 0.5);
-      float dist = abs(d - off * perp);
-      bool ray = hash(fj) > 0.84;
-      float thick = ray ? 1.0 : 0.55;
-      float a = exp(-(dist * dist) / (thick * thick));
-      if (a < 0.003) continue;
-      float facing = 0.35 + 0.65 * abs(sin(tw + u * 0.5));
-      vec3 c = pal(u * 0.45 + y / h * 0.25 + 0.1 * sin(tw) + t * 0.01);
-      float k = facing * (ray ? 1.0 : 0.7) * (0.55 + 0.45 * abs(u));
-      if (ray) {
-        // Pulso de luz correndo pelo raio (passa do 1: é ele que brilha no Bloom).
-        float phase = fract(y / (h * 1.4) - t * (0.05 + 0.04 * hash(fj + 7.0)) - hash(fj + 3.0));
-        float g = smoothstep(0.08, 0.0, abs(phase - 0.5));
-        c = mix(c, vec3(1.0), g * 0.85);
-        k += g * mix(1.2, 3.0, uDark);
-        // Halo do raio.
-        light += c * exp(-(dist * dist) / 36.0) * 0.08;
-      }
-      light += c * a * k * 0.55;
-    }
+    // Filamentos esticados ao longo do fluxo, andando devagar.
+    float fil = fbm(vec2(uu * 2.6 + 0.4 * sin(y / 240.0 + t * 0.2), y / (h * 0.22) - t * 0.12));
+    fil = 0.35 + 1.1 * fil * fil;
+    // Bordas acesas do véu (a luz atravessa mais "pano" na beirada): uma forte, a outra leve.
+    float rim = exp(-pow((uu - 0.9) / 0.07, 2.0)) * 1.1 + exp(-pow((uu + 0.9) / 0.1, 2.0)) * 0.25;
+    vec3 light = col * inside * (density * fil + rim * fil);
 
-    // Fagulhas que sobem pela faixa, piscando (núcleo branco, que brilha no Bloom).
-    int sparks = uMobile > 0.5 ? 20 : SPARKS;
+    // Brilho espalhado em volta (cai devagar, como luz na névoa), maior onde a dobra acende.
+    float outside = max(abs(d) - extent, 0.0);
+    float reach = 14.0 + 50.0 * ac;
+    light += col * (0.16 + 0.3 * density) / (1.0 + pow(outside / reach, 2.0)) * 0.35;
+    // Névoa larga, quase sem cor de tão suave.
+    light += pal(y / h * 0.25 + t * 0.01) * exp(-pow(d / (halfW * 1.6), 2.0)) * 0.06;
+
+    // Partículas de luz (bokeh): discos macios que sobem pela faixa, piscando.
+    int sparks = uMobile > 0.5 ? 14 : SPARKS;
     float span = h * 1.4;
     for (int i = 0; i < SPARKS; i++) {
       if (i >= sparks) break;
       float fi = float(i);
-      float speed = 18.0 + 30.0 * hash(fi + 11.0);
+      float speed = 14.0 + 24.0 * hash(fi + 11.0);
       float sy = uScroll - h * 0.2 + mod(hash(fi) * span - t * speed, span);
-      float u = hash(fi + 5.0) * 2.0 - 1.0;
-      float soff = u * ribbonWidth(sy, w, h, t) * 0.5 * cos(twist(sy, h, t) + u * 0.3);
+      float su = hash(fi + 5.0) * 2.0 - 1.0;
+      float soff = su * ribbonWidth(sy, w, h, t) * 0.5 * cos(twist(sy, h, t));
       vec2 sp = vec2(axisX(sy, w, h, t) + soff, sy - uScroll);
-      float r = 2.0 + 4.0 * hash(fi + 9.0);
+      float r = 2.5 + 4.5 * hash(fi + 9.0);
       float dist = length(px - sp);
-      if (dist > r * 4.0) continue;
-      float twinkle = 0.5 + 0.5 * sin(t * (1.5 + hash(fi + 2.0) * 2.0) + fi);
-      float core = exp(-(dist * dist) / (r * r * 0.6));
-      vec3 c = mix(pal(sy / h * 0.25 + u * 0.45 + t * 0.01), vec3(1.0), core);
-      light += c * core * twinkle * ending(sy, h) * mix(0.9, 2.2, uDark);
+      if (dist > r * 10.0) continue;
+      float twinkle = 0.45 + 0.55 * sin(t * (1.2 + hash(fi + 2.0) * 1.6) + fi);
+      twinkle *= twinkle;
+      float core = exp(-(dist * dist) / (r * r));
+      float halo = 1.0 / (1.0 + pow(dist / r, 2.0)) * 0.12;
+      vec3 sc = mix(pal(sy / h * 0.25 + su * 0.35 + t * 0.01), vec3(1.0), core * 0.6);
+      light += sc * (core + halo) * twinkle * ending(sy, h) * 1.4;
     }
 
-    light *= fade;
+    light *= ending(y, h);
+    // Exposição: a luz satura com suavidade e o que é muito forte puxa para o branco.
+    vec3 mapped = 1.0 - exp(-light * mix(1.4, 2.0, uDark));
     vec3 color;
     if (uDark > 0.5) {
-      // Tema escuro: luz somada ao fundo (o Bloom espalha o que passa do 1).
-      color = uBg + light;
+      // O que passa do ponto vai além do 1 e é o que o Bloom espalha.
+      color = uBg + mapped + max(light - 0.9, 0.0) * 0.5;
     } else {
-      // Tema claro: tinta sobre o papel (somar luz num fundo claro some).
-      float peak = max(light.r, max(light.g, light.b));
-      float a = clamp(peak * 1.8, 0.0, 1.0);
-      vec3 ink = light / max(0.0001, peak);
-      color = mix(uBg, ink * 0.9, a * 0.9);
+      // Tema claro: tinta luminosa sobre o papel.
+      float peak = max(mapped.r, max(mapped.g, mapped.b));
+      vec3 ink = mapped / max(0.0001, peak);
+      color = mix(uBg, ink * 0.88, clamp(peak * 1.6, 0.0, 1.0) * 0.9);
     }
     gl_FragColor = vec4(color, 1.0);
   }
@@ -305,10 +321,10 @@ export default function AuraGL({
         {/* Só o que passa do 1 brilha: pulsos dos raios e núcleo das fagulhas. */}
         <Bloom
           mipmapBlur
-          luminanceThreshold={dark ? 0.6 : 1.5}
+          luminanceThreshold={dark ? 0.45 : 1.5}
           luminanceSmoothing={0.2}
-          intensity={dark ? 1.15 : 0}
-          radius={0.7}
+          intensity={dark ? 0.9 : 0}
+          radius={0.85}
         />
         {/* Grão leve (tira o degradê em faixas); no claro ele suja o papel, então fica só no escuro. */}
         <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={dark ? 0.15 : 0} />
