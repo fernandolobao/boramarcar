@@ -16,6 +16,7 @@ import {
   getCardNamesCursor,
   lookupCardNames,
   saveCardNames,
+  saveCardTranslations,
   setCardNamesCursor,
   type Database,
 } from '@boramarcar/db';
@@ -115,6 +116,8 @@ export async function syncCardNames(
   for (; pages < maxPages && Date.now() - started < budgetMs; pages++) {
     const result = await fetchPrintedNamesPage(page, { fetch: fetchFn });
     names += await saveCardNames(db, result.names);
+    // Mesma página, de graça: o texto impresso de cada carta (janela da carta em português).
+    await saveCardTranslations(db, result.translations);
     if (!result.hasMore) {
       await setCardNamesCursor(db, { page: 1, completedAt: now.toISOString() });
       return { pages: pages + 1, names, completed: true };

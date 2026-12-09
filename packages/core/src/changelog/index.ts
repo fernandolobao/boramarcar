@@ -182,6 +182,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Double-faced, adventure and split cards (e.g. Monster Manual // Zoological Study) are now found when adding and importing.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Cartas em português: na janela da carta, quem usa o ArcanaKin em português vê o nome, o tipo e o texto da carta impressa em português (quando existe), com "Ver em inglês" para o texto oficial atual.',
+    en: 'Cards in Portuguese: in the card window, people using ArcanaKin in Portuguese see the name, type and text of the card printed in Portuguese (when it exists), with "Show in English" for the current official text.',
+  },
+  {
     date: '2026-12-02',
     pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
     en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',

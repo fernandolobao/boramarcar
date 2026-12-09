@@ -678,6 +678,29 @@ export const cardNames = pgTable(
   (t) => [primaryKey({ columns: [t.lang, t.nameKey] })],
 );
 
+/**
+ * Carta impressa num idioma (ex.: `pt`): nome, tipo e texto da impressão mais recente nesse
+ * idioma, por `oracle_id` (a mesma carta em qualquer edição). Preenchida pelo cron com as
+ * impressões do Scryfall; ~25 mil linhas em português. O texto impresso pode estar desatualizado
+ * em relação ao Oracle (a janela da carta oferece o inglês).
+ */
+export const cardTranslations = pgTable(
+  'card_translations',
+  {
+    oracleId: text('oracle_id').notNull(),
+    lang: text('lang').notNull(),
+    /** A impressão de onde veio o texto (a mais recente no idioma). */
+    scryfallId: text('scryfall_id').notNull(),
+    releasedAt: text('released_at').notNull().default(''),
+    name: text('name').notNull(),
+    typeLine: text('type_line'),
+    text: text('text'),
+    faces: jsonb('faces').$type<{ name: string; typeLine: string | null; text: string | null }[]>(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.oracleId, t.lang] })],
+);
+
 /** Contadores de limite de uso (janela fixa) por chave, ex.: `import:<usuário>`. */
 export const rateLimits = pgTable(
   'rate_limits',

@@ -185,3 +185,46 @@ describe('termos do glossário no texto da carta', () => {
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
 });
+
+describe('carta em português', () => {
+  it('quem usa o site em português vê nome, tipo e texto impressos; "Ver em inglês" mostra o Oracle', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('/cards/translation')
+          ? Response.json({
+              translation: {
+                name: 'Anjo de Serra',
+                typeLine: 'Criatura — Anjo',
+                text: 'Voar, vigilância',
+                faces: null,
+              },
+            })
+          : Response.json({
+              card: {
+                name: 'Serra Angel',
+                oracleId: '2b090e9a-0000-4000-8000-000000000001',
+                typeLine: 'Creature — Angel',
+                oracleText: 'Flying, vigilance',
+              },
+            }),
+      ),
+    );
+    wrap(<CardName name="Serra Angel" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Serra Angel' }));
+    expect(await screen.findByRole('heading', { name: /Anjo de Serra/ })).toHaveTextContent(
+      'Serra Angel',
+    );
+    const region = screen.getByRole('region', { name: 'Texto da carta' });
+    // O glossário também funciona no texto em português.
+    expect(within(region).getByRole('button', { name: 'Voar' })).toBeInTheDocument();
+    expect(within(region).getByRole('button', { name: 'vigilância' })).toBeInTheDocument();
+    expect(screen.getByText('Criatura — Anjo')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver em inglês (Oracle)' }));
+    expect(
+      within(screen.getByRole('region', { name: 'Texto da carta' })).getByRole('button', {
+        name: 'Flying',
+      }),
+    ).toBeInTheDocument();
+  });
+});
