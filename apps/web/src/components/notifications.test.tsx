@@ -75,7 +75,11 @@ const items: InboxEntry[] = [
     groupName: null,
     createdAt: '2026-11-15T12:00:00Z',
     readAt: '2026-11-17T13:00:00Z',
-    announcement: { title: 'Manutenção no sábado', body: 'Das 8h às 8h10.\nVolta logo!' },
+    announcement: {
+      title: 'Manutenção no sábado',
+      body: 'Das 8h às 8h10.\nVolta logo!',
+      format: 'text',
+    },
     data: { kind: 'announcement', announcementId: 'a1' },
   },
   {

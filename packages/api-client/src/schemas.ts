@@ -702,7 +702,15 @@ export const notificationSchema = z
     eventTitle: z.string().nullable(),
     people: z.record(z.string(), z.string()),
     /** Título e texto, nos avisos do ArcanaKin. */
-    announcement: z.object({ title: z.string(), body: z.string() }).nullable().optional(),
+    announcement: z
+      .object({
+        title: z.string(),
+        body: z.string(),
+        /** `html`: texto rico (o app mostra o texto simples com `announcementText`). */
+        format: z.enum(['text', 'html']).default('text'),
+      })
+      .nullable()
+      .optional(),
     /** Nome do torneio, nos avisos de torneio. */
     tournamentName: z.string().nullable().optional(),
     /** Evento de loja, nos avisos de evento de loja. */

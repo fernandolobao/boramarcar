@@ -14,13 +14,23 @@ const FORMATS = new Set(['jpeg', 'png', 'webp']);
 /** Até 25 megapixels (uma foto de celular tem uns 12): impede "bombas" de descompressão. */
 const MAX_PIXELS = 25_000_000;
 
-export async function processUploadedImage(input: Buffer): Promise<Buffer> {
+/** Imagem dentro de um texto (aviso): até esta largura, sem recortar. */
+export const CONTENT_IMAGE_WIDTH = 1200;
+
+export async function processUploadedImage(
+  input: Buffer,
+  shape: 'square' | 'content' = 'square',
+): Promise<Buffer> {
   try {
     const { format } = await sharp(input, { limitInputPixels: MAX_PIXELS }).metadata();
     if (!format || !FORMATS.has(format)) throw new Error(`formato ${format ?? '?'}`);
     return await sharp(input, { limitInputPixels: MAX_PIXELS, failOn: 'error' })
       .rotate()
-      .resize(IMAGE_SIZE, IMAGE_SIZE, { fit: 'cover', position: 'attention' })
+      .resize(
+        shape === 'square'
+          ? { width: IMAGE_SIZE, height: IMAGE_SIZE, fit: 'cover', position: 'attention' }
+          : { width: CONTENT_IMAGE_WIDTH, fit: 'inside', withoutEnlargement: true },
+      )
       .webp({ quality: 82 })
       .toBuffer();
   } catch {

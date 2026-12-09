@@ -823,3 +823,45 @@ button[aria-busy='true']::before {
     width: 100%;
   }
 }
+
+/*
+ * Texto rico dos avisos (editor do /admin): o HTML chega limpo pelo servidor (lista branca em
+ * `server/rich-text.ts`). Mesmo visual no aviso, na prévia e dentro do editor.
+ */
+.rich-text > * + * {
+  margin-top: 0.5rem;
+}
+.rich-text h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.rich-text h3 {
+  font-weight: 700;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-inline-start: 1.25rem;
+}
+.rich-text li > p {
+  margin: 0;
+}
+.rich-text a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-text blockquote {
+  border-inline-start: 3px solid var(--color-line-strong);
+  padding-inline-start: 0.75rem;
+  color: var(--color-fg-muted);
+}
+.rich-text img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}

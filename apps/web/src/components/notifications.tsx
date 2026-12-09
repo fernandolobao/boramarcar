@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { AnnouncementBody } from './announcement-body';
 import { Icon, type IconName } from './icons';
 
 /** Notificação já serializada (datas em texto) para o cliente. */
@@ -185,8 +186,11 @@ export function NotificationList({ items }: { items: InboxEntry[] }) {
                   {text(item)}
                 </span>
                 {item.announcement && (
-                  // Texto simples do aviso, com as quebras de linha que o admin escreveu.
-                  <span className="block whitespace-pre-line">{item.announcement.body}</span>
+                  // Texto do aviso: simples (com as quebras de linha) ou rico (do editor).
+                  <AnnouncementBody
+                    body={item.announcement.body}
+                    format={item.announcement.format}
+                  />
                 )}
                 <span className="muted block text-sm">
                   {item.groupName && item.kind !== 'podium' ? `${item.groupName} · ` : ''}

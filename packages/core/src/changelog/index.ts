@@ -142,6 +142,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tournament round notifications always show the tournament name, and deleting a tournament removes its notifications.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Avisos do ArcanaKin agora chegam com formatação: negrito, itálico, sublinhado, subtítulos, listas, alinhamento, links e imagens (no app, o texto aparece sem a formatação).',
+    en: 'ArcanaKin announcements now arrive formatted: bold, italic, underline, subheadings, lists, alignment, links and images (in the app, the text shows without formatting).',
+  },
+  {
     date: '2026-11-19',
     pt: 'Boas-vindas para quem chega: o resumo da noite celebra a primeira partida com o grupo, e o painel acolhe quem entrou há pouco.',
     en: 'Welcoming newcomers: the night recap celebrates a first game with the group, and the dashboard greets people who just joined.',

@@ -65,8 +65,20 @@ test.describe('avisos do ArcanaKin', () => {
     const title = `Aviso E2E ${Date.now()}`;
     await page.goto('/admin?aba=avisos');
     const section = page.getByRole('region', { name: 'Avisos do ArcanaKin' });
-    await section.getByLabel('Título').fill(title);
-    await section.getByLabel('Texto').fill('Linha 1\nLinha 2');
+    await section.getByLabel('Título', { exact: true }).fill(title);
+    // Editor de texto rico: escreve, marca uma palavra em negrito e centraliza a linha.
+    const editor = section.getByRole('textbox', { name: 'Texto' });
+    await editor.click();
+    await page.keyboard.type('Linha 1');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Linha 2');
+    await page.keyboard.press('Shift+Home');
+    await section.getByRole('button', { name: 'Negrito' }).click();
+    await section.getByRole('button', { name: 'Centralizar' }).click();
+    await expect(section.getByRole('button', { name: 'Negrito' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await pick(section, 'Para quem', 'Mesa de Quinta');
     await section.getByRole('button', { name: 'Salvar rascunho' }).click();
     const publish = section.getByRole('button', { name: `Publicar (${title})` });
@@ -78,6 +90,8 @@ test.describe('avisos do ArcanaKin', () => {
 
     await page.goto('/notificacoes');
     await expect(page.getByText(title)).toBeVisible();
-    await expect(page.getByText(/Linha 1\s*Linha 2/)).toBeVisible();
+    await expect(page.getByText('Linha 1')).toBeVisible();
+    // O negrito chega como negrito (texto rico limpo pelo servidor).
+    await expect(page.locator('.rich-text strong', { hasText: 'Linha 2' })).toBeVisible();
   });
 });

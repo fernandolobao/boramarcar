@@ -62,3 +62,37 @@ export type NotificationData =
  */
 export const ANNOUNCEMENT_TITLE_MAX = 120;
 export const ANNOUNCEMENT_BODY_MAX = 12_000;
+/** Aviso com formatação (HTML do editor): as marcações e os endereços das imagens ocupam espaço. */
+export const ANNOUNCEMENT_HTML_MAX = 40_000;
+
+/** Texto simples (como sempre foi) ou HTML do editor de texto rico (já limpo pelo servidor). */
+export const ANNOUNCEMENT_FORMATS = ['text', 'html'] as const;
+export type AnnouncementFormat = (typeof ANNOUNCEMENT_FORMATS)[number];
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  '#39': "'",
+  apos: "'",
+  nbsp: ' ',
+};
+
+/**
+ * O aviso em texto simples: para o app, a prévia e onde formatação não cabe. Parágrafos, títulos,
+ * itens de lista e quebras viram linhas; imagens viram o texto alternativo (se houver).
+ */
+export function announcementText(body: string, format: AnnouncementFormat = 'text'): string {
+  if (format === 'text') return body;
+  return body
+    .replace(/<img\b[^>]*\balt="([^"]*)"[^>]*>/gi, '$1')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li\b[^>]*>/gi, '• ')
+    .replace(/<\/(p|h[1-6]|li|blockquote|ul|ol)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(#39|[a-z]+);/gi, (m, name: string) => ENTITIES[name.toLowerCase()] ?? m)
+    .replace(/\n+• /g, '\n• ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
