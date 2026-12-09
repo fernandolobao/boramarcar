@@ -369,6 +369,9 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             intro: [
               'Abra uma carta do deck: embaixo da imagem, as setas passam para a anterior e a próxima (também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular). A ordem é a da página, escolhida em "Ordem": número de coleção (padrão), nome ou valor de mana.',
             ],
+            notes: [
+              'No app, deslize a carta para o lado ou toque em Anterior/Próxima embaixo; a ordem se escolhe em "Ordem", na página do deck.',
+            ],
           },
         ],
       },
@@ -861,6 +864,9 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'How do I move from one card to the next in a deck?',
             intro: [
               'Open a deck card: below the image, the arrows go to the previous and next card (also with the ← → keys, or by swiping the card sideways on a phone). The order is the page order, chosen in "Order": collector number (default), name or mana value.',
+            ],
+            notes: [
+              'In the app, swipe the card sideways or tap Previous/Next at the bottom; the order is chosen in "Order" on the deck page.',
             ],
           },
         ],
