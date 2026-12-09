@@ -422,6 +422,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
   },
   {
+    date: '2026-12-09',
+    pt: 'Notificações: "Marcar como lida" fica no topo do aviso, perto do título, mesmo nos avisos longos.',
+    en: 'Notifications: "Mark as read" sits at the top of the notice, next to the title, even on long notices.',
+  },
+  {
     date: '2026-11-20',
     pt: 'Nova página "Lojas e eventos": escolha a sua cidade (ou use a localização) e veja torneios, noites de jogo e lojas a até 50 km, com "Adicionar à agenda". Funciona sem conta.',
     en: 'New "Stores and events" page: pick your city (or use your location) and see tournaments, game nights and stores within 50 km, with "Add to calendar". Works without an account.',
