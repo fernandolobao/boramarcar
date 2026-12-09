@@ -344,4 +344,27 @@ describe('CollectionView', () => {
       }),
     );
   });
+
+  it('diálogo: vários toques rápidos no + viram uma gravação só, e o campo mostra o total', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ removed: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Ver e editar Cultivate/ }));
+    const dialog = document.querySelector('dialog')!;
+    const qty = within(dialog).getByLabelText('Cópias') as HTMLInputElement;
+    const plus = () => within(dialog).getByRole('button', { name: /^Cópias: aumentar/ });
+    fireEvent.click(plus());
+    fireEvent.click(plus());
+    expect(qty.value).toBe('3');
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 800));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/collection/e2',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ quantity: 3 }) }),
+    );
+    expect(qty.value).toBe('3');
+  });
 });

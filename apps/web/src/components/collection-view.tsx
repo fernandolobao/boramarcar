@@ -23,7 +23,7 @@ import { HoloLayers } from './holo-effects';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { CardDialog } from './card-dialog';
 import { CardSearch } from './card-search';
@@ -984,6 +984,9 @@ function SplitCopies({
   );
 }
 
+/** Espera depois do último toque na quantidade antes de gravar (junta os toques no −/+). */
+const QUANTITY_SAVE_DELAY_MS = 700;
+
 function EntryDialog({
   entry,
   money,
@@ -1014,6 +1017,37 @@ function EntryDialog({
     if (n === null || n < 1 || n > 999 || n === entry.quantity) return;
     void patch({ quantity: n });
   };
+  /**
+   * Fora de decks, a quantidade grava 0,7 s depois do último toque, como no editor do deck: vários
+   * toques no −/+ (ou setas) viram uma gravação só e o campo não trava esperando o servidor.
+   * Antes, cada toque gravava na hora e travava o campo; os toques durante a gravação se perdiam e
+   * o campo ficava com um número diferente do salvo. Fechar a janela antes disso grava na hora.
+   */
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queued = useRef<number | null>(null);
+  const flush = useRef(() => {});
+  useLayoutEffect(() => {
+    flush.current = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const next = queued.current;
+      if (next === null) return;
+      // Gravação anterior ainda em curso: tenta de novo daqui a pouco (senão o toque se perderia).
+      if (pending) {
+        timer.current = setTimeout(() => flush.current(), QUANTITY_SAVE_DELAY_MS);
+        return;
+      }
+      queued.current = null;
+      commitQuantity(next);
+    };
+  });
+  const schedule = (n: number | null) => {
+    if (n === null) return;
+    queued.current = n;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush.current(), QUANTITY_SAVE_DELAY_MS);
+  };
+  useEffect(() => () => flush.current(), []);
 
   return (
     <CardDialog
@@ -1062,12 +1096,11 @@ function EntryDialog({
                 value={quantity}
                 min={1}
                 max={999}
-                disabled={pending}
                 onChange={(v) => {
                   setQuantity(v);
                   // Em decks, a quantidade só vai com "Salvar quantidade" (e a confirmação):
                   // salvar a cada toque abriria uma confirmação por toque.
-                  if (!confirm.inDecks) commitQuantity(v);
+                  if (!confirm.inDecks) schedule(v);
                 }}
               />
             </div>
