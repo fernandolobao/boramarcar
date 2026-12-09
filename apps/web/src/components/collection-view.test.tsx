@@ -367,4 +367,27 @@ describe('CollectionView', () => {
     );
     expect(qty.value).toBe('3');
   });
+
+  it('carrossel: passa para a próxima carta na ordem da página e grava a quantidade da anterior', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ removed: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
+    // Ordem por nome: Cultivate, Sol Ring.
+    fireEvent.click(screen.getByRole('button', { name: /^Ver e editar Cultivate/ }));
+    const dialog = document.querySelector('dialog')!;
+    expect(within(dialog).getAllByText('1 de 2')[0]).toBeInTheDocument();
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /^Cópias: aumentar/ })[0]!);
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getAllByRole('button', { name: 'Próxima carta: Sol Ring' })[0]!,
+      );
+    });
+    // A quantidade pendente da Cultivate foi gravada antes de trocar, na carta certa.
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/collection/e2',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ quantity: 2 }) }),
+    );
+    expect(within(dialog).getByRole('heading', { name: 'Sol Ring' })).toBeInTheDocument();
+    expect((within(dialog).getByLabelText('Cópias') as HTMLInputElement).value).toBe('3');
+  });
 });
