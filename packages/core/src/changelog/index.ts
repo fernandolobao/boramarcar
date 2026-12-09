@@ -167,6 +167,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Meet the notifications bell: your games and your group’s, achievements, podium changes and ArcanaKin announcements.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Clicar no aviso de conquista nova abre o perfil já na aba "Finalizadas", no site e no app.',
+    en: 'Tapping a new-achievement notification opens your profile on the "Completed" tab, on the site and in the app.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Conquista nova, "Enturmado": jogue ao menos uma partida com cada pessoa do seu grupo.',
     en: 'New achievement, "One of the gang": play at least one game with each person in your group.',

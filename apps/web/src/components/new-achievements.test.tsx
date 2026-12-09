@@ -44,7 +44,7 @@ describe('NewAchievements', () => {
     expect(within(dialog).getByText('Embalado')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Ver todas no perfil' })).toHaveAttribute(
       'href',
-      '/perfil',
+      '/perfil?conquistas=finalizadas#conquistas',
     );
     const results = await axe.run(dialog, { runOnly: ['wcag2a', 'wcag2aa'] });
     expect(results.violations.map((v) => v.id)).toEqual([]);

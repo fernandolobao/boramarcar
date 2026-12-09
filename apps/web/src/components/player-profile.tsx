@@ -12,7 +12,13 @@ import { Stat } from './ds/stat';
 type Profile = Awaited<ReturnType<typeof getPlayerProfile>>;
 
 /** Selos de conquistas: desbloqueadas em destaque; bloqueadas com o progresso em texto. */
-export async function Achievements({ achievements }: { achievements: Profile['achievements'] }) {
+export async function Achievements({
+  achievements,
+  initialTab,
+}: {
+  achievements: Profile['achievements'];
+  initialTab?: 'pending' | 'done';
+}) {
   const t = await getTranslations('achievements');
   const format = await getFormatter();
   const { pending, done } = splitAchievements(achievements);
@@ -77,7 +83,7 @@ export async function Achievements({ achievements }: { achievements: Profile['ac
       <p className="muted">{empty}</p>
     );
   return (
-    <section className="card" aria-labelledby="achievements-title">
+    <section id="conquistas" className="card scroll-mt-20" aria-labelledby="achievements-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="achievements-title" className="section-title mb-0">
           {t('title')}
@@ -89,6 +95,7 @@ export async function Achievements({ achievements }: { achievements: Profile['ac
       {/* "Em aberto" abre por padrão (o que falta e quanto falta); "Finalizadas" ao lado. */}
       <AchievementTabs
         label={t('tabsLabel')}
+        initial={initialTab}
         tabs={[
           {
             id: 'pending',
@@ -112,8 +119,11 @@ export async function PlayerProfile({
   covers,
   ratings,
   versus,
+  achievementsTab,
 }: {
   profile: Profile;
+  /** Aba de abertura das conquistas (`?conquistas=finalizadas`). */
+  achievementsTab?: 'pending' | 'done';
   covers: Awaited<ReturnType<typeof getDeckCovers>>;
   ratings?: DeckRatings;
   /** Perfil de outra pessoa: o confronto entre vocês dois no grupo ativo (8.11). */
@@ -208,7 +218,7 @@ export async function PlayerProfile({
         )}
       </section>
 
-      <Achievements achievements={profile.achievements} />
+      <Achievements achievements={profile.achievements} initialTab={achievementsTab} />
 
       <section className="space-y-3" aria-labelledby="profile-decks">
         <h2 id="profile-decks" className="section-title">

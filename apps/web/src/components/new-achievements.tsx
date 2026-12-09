@@ -91,7 +91,11 @@ export function NewAchievements({
         </ul>
         <div className="flex flex-wrap items-center justify-end gap-2">
           {showProfileLink && (
-            <Link href="/perfil" className="btn-secondary" onClick={() => ref.current?.close()}>
+            <Link
+              href="/perfil?conquistas=finalizadas#conquistas"
+              className="btn-secondary"
+              onClick={() => ref.current?.close()}
+            >
               {t('viewAll')}
             </Link>
           )}
