@@ -3,7 +3,7 @@
 import { ligaMagicCardUrl } from '@boramarcar/core';
 import Image from 'next/image';
 import { HoloLayers } from './holo-effects';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
   createContext,
   Fragment,
@@ -39,6 +39,8 @@ export interface DialogCard {
   setName?: string | null;
   collectorNumber?: string | null;
   priceUsd?: string | null;
+  /** Carta no Oracle (a mesma em qualquer edição): busca o texto impresso em português. */
+  oracleId?: string | null;
   /** Texto de regras (Oracle), em inglês, como o Scryfall manda. */
   oracleText?: string | null;
   power?: string | null;
@@ -110,6 +112,65 @@ function CardText({ card, back }: { card: DialogCard; back: boolean }) {
       </div>
     );
   return <FaceText text={card.oracleText} power={card.power} toughness={card.toughness} />;
+}
+
+interface PrintedTranslation {
+  name: string;
+  typeLine: string | null;
+  text: string | null;
+  faces: { name: string; typeLine: string | null; text: string | null }[] | null;
+}
+
+/** Textos em português já buscados nesta página (por `oracleId`; `null` = não há impressão). */
+const translations = new Map<string, Promise<PrintedTranslation | null>>();
+
+/**
+ * A carta impressa em português, para quem usa o site em português (as cartas da Wizards em
+ * português pararam em 2024: as mais novas ficam em inglês). Uma busca por carta por página, só no
+ * banco do ArcanaKin.
+ */
+function usePrintedTranslation(oracleId: string | null | undefined) {
+  const portuguese = useLocale() === 'pt-BR';
+  const [state, setState] = useState<{ id: string; value: PrintedTranslation | null } | null>(null);
+  useEffect(() => {
+    if (!portuguese || !oracleId) return;
+    let alive = true;
+    let pending = translations.get(oracleId);
+    if (!pending) {
+      pending = api<{ translation: PrintedTranslation | null }>(
+        `/api/v1/cards/translation?${new URLSearchParams({ oracleId })}`,
+      )
+        .then((r) => r.translation)
+        .catch(() => null);
+      translations.set(oracleId, pending);
+    }
+    void pending.then((value) => {
+      if (alive) setState({ id: oracleId, value });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [portuguese, oracleId]);
+  return portuguese && oracleId && state?.id === oracleId ? state.value : null;
+}
+
+/** A carta com nome, tipo e texto impressos em português (poder/resistência continuam). */
+function inPortuguese(card: DialogCard, tr: PrintedTranslation): DialogCard {
+  return {
+    ...card,
+    name: tr.name,
+    typeLine: tr.typeLine ?? card.typeLine,
+    oracleText: tr.text ?? card.oracleText,
+    faces:
+      tr.faces && card.faces && tr.faces.length === card.faces.length
+        ? card.faces.map((f, i) => ({
+            ...f,
+            name: tr.faces![i]!.name || f.name,
+            typeLine: tr.faces![i]!.typeLine ?? f.typeLine,
+            oracleText: tr.faces![i]!.text ?? f.oracleText,
+          }))
+        : card.faces,
+  };
 }
 
 export interface CardNavigation {
@@ -297,6 +358,10 @@ export function CardDialog({
 
   const image = back && card?.backImageUri ? card.backImageUri : card?.imageUri;
   const alt = back && card?.backName ? card.backName : (card?.name ?? name);
+  // Em português (quem usa o site em português), com "Ver em inglês" para o texto do Oracle.
+  const translation = usePrintedTranslation(card?.oracleId);
+  const [english, setEnglish] = useState(false);
+  const shown = card && translation && !english ? inPortuguese(card, translation) : card;
 
   return (
     <dialog
@@ -379,7 +444,13 @@ export function CardDialog({
           <div className="min-w-0 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <h2 id={titleId} className="text-lg leading-tight font-semibold">
-                {card?.name ?? name}
+                {shown?.name ?? name}
+                {shown && card && shown.name !== card.name && (
+                  // O nome em inglês (o das listas e da busca), embaixo.
+                  <span className="muted block text-sm font-normal" lang="en">
+                    {card.name}
+                  </span>
+                )}
               </h2>
               {navigation && (
                 // Telas largas: a posição fica no topo (as setas estão dos lados da janela).
@@ -409,21 +480,36 @@ export function CardDialog({
                 {status === 'missing' ? t('cardMissing') : t('cardError')}
               </p>
             )}
-            {card && (
+            {shown && (
               <p className="muted flex flex-wrap items-center gap-2 text-sm">
-                {card.typeLine}
-                <ManaCost cost={card.manaCost} />
+                {shown.typeLine}
+                <ManaCost cost={shown.manaCost} />
               </p>
             )}
             {/* Texto da carta para ler sem depender da imagem (letra pequena, carta em outro
                 idioma, leitor de tela). */}
-            {card && hasCardText(card) && (
+            {shown && hasCardText(shown) && (
               <section
                 aria-label={t('cardText')}
+                lang={translation && !english ? 'pt-BR' : 'en'}
                 className="rounded-xl border border-line bg-surface-muted/50 p-3"
               >
-                <CardText card={card} back={back} />
+                <CardText card={shown} back={back} />
               </section>
+            )}
+            {translation && (
+              // O texto impresso pode estar desatualizado: o Oracle (inglês) é o que vale no jogo.
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button
+                  type="button"
+                  className="text-sm text-link underline underline-offset-2"
+                  aria-pressed={english}
+                  onClick={() => setEnglish((e) => !e)}
+                >
+                  {english ? t('showPortuguese') : t('showEnglish')}
+                </button>
+                {!english && <p className="muted text-xs">{t('printedTextNote')}</p>}
+              </div>
             )}
             {card?.setName && (
               <p className="text-sm">

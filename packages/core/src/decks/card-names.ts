@@ -28,17 +28,44 @@ const pageSchema = z.object({
   data: z.array(
     z
       .object({
+        id: z.string().optional(),
+        oracle_id: z.string().optional(),
+        released_at: z.string().optional(),
         name: z.string(),
         printed_name: z.string().optional(),
+        printed_type_line: z.string().optional(),
+        printed_text: z.string().optional(),
         card_faces: z
           .array(
-            z.object({ name: z.string().optional(), printed_name: z.string().optional() }).loose(),
+            z
+              .object({
+                name: z.string().optional(),
+                printed_name: z.string().optional(),
+                printed_type_line: z.string().optional(),
+                printed_text: z.string().optional(),
+              })
+              .loose(),
           )
           .optional(),
       })
       .loose(),
   ),
 });
+
+/**
+ * A carta como foi impressa num idioma (nome, tipo e texto da impressão; podem estar
+ * desatualizados em relação ao Oracle, que a Wizards corrige sem reimprimir). `faces` nas cartas
+ * de duas ou mais faces.
+ */
+export interface CardTranslation {
+  oracleId: string;
+  scryfallId: string;
+  releasedAt: string;
+  name: string;
+  typeLine: string | null;
+  text: string | null;
+  faces: { name: string; typeLine: string | null; text: string | null }[] | null;
+}
 
 /**
  * Uma página das impressões de um idioma no Scryfall (`lang:pt`, 175 por página): cada nome
@@ -51,7 +78,11 @@ export async function fetchPrintedNamesPage(
     userAgent = 'ArcanaKin/0.1',
     lang = 'pt',
   }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent'> & { lang?: string },
-): Promise<{ names: { printed: string; name: string }[]; hasMore: boolean }> {
+): Promise<{
+  names: { printed: string; name: string }[];
+  translations: CardTranslation[];
+  hasMore: boolean;
+}> {
   const q = encodeURIComponent(`lang:${lang}`);
   const response = await withTimeout(
     fetchFn,
@@ -60,7 +91,7 @@ export async function fetchPrintedNamesPage(
   )(`${SCRYFALL_API}/cards/search?q=${q}&unique=prints&order=set&page=${page}`, {
     headers: { Accept: 'application/json', 'User-Agent': userAgent },
   });
-  if (response.status === 404) return { names: [], hasMore: false };
+  if (response.status === 404) return { names: [], translations: [], hasMore: false };
   if (!response.ok)
     throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
   const body = pageSchema.parse(await response.json());
@@ -71,5 +102,31 @@ export async function fetchPrintedNamesPage(
     for (const face of card.card_faces ?? [])
       if (face.printed_name) names.push({ printed: face.printed_name, name: card.name });
   }
-  return { names, hasMore: body.has_more };
+  // Texto impresso (para mostrar a carta no idioma): só impressões com o texto de verdade.
+  const translations: CardTranslation[] = [];
+  for (const card of body.data) {
+    if (!card.oracle_id || !card.id) continue;
+    const faces = (card.card_faces ?? []).filter((f) => f.printed_name || f.printed_text);
+    const hasText =
+      card.printed_text || card.printed_type_line || faces.some((f) => f.printed_text);
+    if (!hasText) continue;
+    translations.push({
+      oracleId: card.oracle_id,
+      scryfallId: card.id,
+      releasedAt: card.released_at ?? '',
+      name:
+        card.printed_name ??
+        (faces.length ? faces.map((f) => f.printed_name ?? f.name ?? '').join(' // ') : card.name),
+      typeLine: card.printed_type_line ?? null,
+      text: card.printed_text ?? null,
+      faces: faces.length
+        ? faces.map((f) => ({
+            name: f.printed_name ?? f.name ?? '',
+            typeLine: f.printed_type_line ?? null,
+            text: f.printed_text ?? null,
+          }))
+        : null,
+    });
+  }
+  return { names, translations, hasMore: body.has_more };
 }

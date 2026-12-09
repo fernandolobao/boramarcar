@@ -38,3 +38,36 @@ describe('nomes impressos', () => {
     ]);
   });
 });
+
+describe('texto impresso em português', () => {
+  it('a página traz nome, tipo e texto impressos por carta; sem texto impresso, fica de fora', async () => {
+    const fetchMock = async () =>
+      Response.json({
+        has_more: false,
+        data: [
+          {
+            id: 'p1',
+            oracle_id: 'o1',
+            released_at: '2021-06-18',
+            name: 'Sol Ring',
+            printed_name: 'Anel Solar',
+            printed_type_line: 'Artefato',
+            printed_text: '{T}: Adicione {C}{C}.',
+          },
+          { id: 'p2', oracle_id: 'o2', name: 'Old Card', printed_name: 'Carta Velha' },
+        ],
+      });
+    const page = await fetchPrintedNamesPage(1, { fetch: fetchMock });
+    expect(page.translations).toEqual([
+      {
+        oracleId: 'o1',
+        scryfallId: 'p1',
+        releasedAt: '2021-06-18',
+        name: 'Anel Solar',
+        typeLine: 'Artefato',
+        text: '{T}: Adicione {C}{C}.',
+        faces: null,
+      },
+    ]);
+  });
+});

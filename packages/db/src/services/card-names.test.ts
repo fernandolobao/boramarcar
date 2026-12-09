@@ -3,6 +3,8 @@ import type { Database } from '../client';
 import { createTestDb } from '../testing';
 import {
   getCardNamesCursor,
+  getCardTranslation,
+  saveCardTranslations,
   lookupCardNames,
   saveCardNames,
   setCardNamesCursor,
@@ -40,5 +42,25 @@ describe('dicionário de nomes em português', () => {
     expect(await getCardNamesCursor(db)).toEqual({ page: 1, completedAt: null });
     await setCardNamesCursor(db, { page: 31, completedAt: null });
     expect(await getCardNamesCursor(db)).toEqual({ page: 31, completedAt: null });
+  });
+});
+
+describe('texto impresso (card_translations)', () => {
+  const tr = (releasedAt: string, text: string) => ({
+    oracleId: 'oracle-sol',
+    scryfallId: `p-${releasedAt}`,
+    releasedAt,
+    name: 'Anel Solar',
+    typeLine: 'Artefato',
+    text,
+    faces: null,
+  });
+  it('fica a impressão mais recente; uma mais antiga não sobrescreve', async () => {
+    await saveCardTranslations(db, [tr('2021-06-18', 'novo')]);
+    await saveCardTranslations(db, [tr('2015-01-01', 'velho')]);
+    expect(await getCardTranslation(db, 'oracle-sol')).toMatchObject({ text: 'novo' });
+    await saveCardTranslations(db, [tr('2024-08-02', 'mais novo')]);
+    expect(await getCardTranslation(db, 'oracle-sol')).toMatchObject({ text: 'mais novo' });
+    expect(await getCardTranslation(db, 'oracle-inexistente')).toBeNull();
   });
 });
