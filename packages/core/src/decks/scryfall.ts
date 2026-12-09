@@ -141,6 +141,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Busca os dados das cartas na Scryfall usando `/cards/collection` em lotes de 75.
  * Usa o id Scryfall quando disponível; caso contrário, o nome.
  */
+/** Primeira face de um nome "Frente // Verso" (ou o nome todo, se tiver uma face só). */
+const frontName = (name: string) => name.split(' // ')[0]!.trim();
+
 export async function fetchScryfallCollection(
   entries: readonly Pick<DeckEntry, 'name' | 'scryfallId' | 'setCode' | 'collectorNumber'>[],
   { fetch: fetchFn, userAgent = 'ArcanaKin/0.1', delayMs = 100 }: ScryfallClientOptions,
@@ -155,7 +158,9 @@ export async function fetchScryfallCollection(
             `print:${entry.setCode.toLowerCase()}:${entry.collectorNumber}`,
             { set: entry.setCode.toLowerCase(), collector_number: entry.collectorNumber },
           ]
-        : [`name:${entry.name.toLowerCase()}`, { name: entry.name }];
+        : // Pelo nome, só a primeira face: a coleção do Scryfall não acha "Frente // Verso"
+          // (dividida, aventura, transformar), mas acha pela frente.
+          [`name:${entry.name.toLowerCase()}`, { name: frontName(entry.name) }];
     if (!unique.has(key)) unique.set(key, { identifier, name: entry.name });
   }
   const cards: CardData[] = [];
@@ -190,7 +195,14 @@ export async function fetchScryfallCollection(
             ? identifiers.findIndex((x) => x.set === set && x.collector_number === number)
             : -1;
         if (allowRetry && index >= 0) retryByName.push({ name: names[index]! });
-        else notFound.push(String(missing.name ?? missing.id ?? 'desconhecida'));
+        else {
+          // Devolve o nome como veio na lista (com as duas faces), não o que foi pedido.
+          const asked = typeof missing.name === 'string' ? missing.name : null;
+          const original = asked
+            ? names[identifiers.findIndex((x) => x.name === asked)]
+            : undefined;
+          notFound.push(String(original ?? missing.name ?? missing.id ?? 'desconhecida'));
+        }
       }
     }
   };
@@ -202,7 +214,7 @@ export async function fetchScryfallCollection(
   );
   if (retryByName.length) {
     await run(
-      retryByName,
+      retryByName.map((r) => ({ name: frontName(r.name) })),
       retryByName.map((r) => r.name),
       false,
     );
