@@ -105,16 +105,27 @@ const fragmentShader = /* glsl */ `
     float ac = max(abs(c), 0.07);
     float extent = halfW * ac;
     float u = d / extent;
-    float uu = clamp(u, -1.0, 1.0) * sign(c);
-    vec3 col = pal(uu * 0.35 + y / h * 0.25 + t * 0.01);
+    float us = clamp(u, -1.0, 1.0);
+    // Posição no véu: o sinal troca quando ele passa de lado (vira). Perto da dobra as duas faces
+    // se sobrepõem, então cor e borda vão para a média; sem isso a troca vira um corte reto.
+    float uu = us * sign(c);
+    float face = smoothstep(0.0, 0.45, abs(c));
+    float hue = y / h * 0.25 + t * 0.01;
+    vec3 col = mix(
+      (pal(hue - 0.3) + pal(hue) + pal(hue + 0.3)) / 3.0,
+      pal(uu * 0.35 + hue),
+      face
+    );
     float inside = 1.0 - smoothstep(0.8, 1.08, abs(u));
     float density = min(0.16 / ac, 2.2);
 
     // Filamentos esticados ao longo do fluxo, andando devagar.
-    float fil = fbm(vec2(uu * 2.6 + 0.4 * sin(y / 240.0 + t * 0.2), y / (h * 0.22) - t * 0.12));
+    float fil = fbm(vec2(us * 2.6 + 0.4 * sin(y / 240.0 + t * 0.2), y / (h * 0.22) - t * 0.12));
     fil = 0.35 + 1.1 * fil * fil;
     // Bordas acesas do véu (a luz atravessa mais "pano" na beirada): uma forte, a outra leve.
-    float rim = exp(-pow((uu - 0.9) / 0.07, 2.0)) * 1.1 + exp(-pow((uu + 0.9) / 0.1, 2.0)) * 0.25;
+    float rimA = exp(-pow((uu - 0.9) / 0.07, 2.0));
+    float rimB = exp(-pow((uu + 0.9) / 0.1, 2.0));
+    float rim = mix((rimA + rimB) * 0.6, rimA * 1.1 + rimB * 0.25, face);
     vec3 light = col * inside * (density * fil + rim * fil);
 
     // Brilho espalhado em volta (cai devagar, como luz na névoa), maior onde a dobra acende.
