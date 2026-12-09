@@ -642,6 +642,19 @@ function LineEditor({
         () => setStatus(t('commanderSaved', { name: tile.name })),
       );
     });
+  /** Tira a carta da zona de comando: ela continua no deck, no deck principal. */
+  const leaveCommandZone = () =>
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/lines/move`, {
+            method: 'POST',
+            body: { name: tile.name, from: 'commander', to: 'mainboard' },
+          }),
+        () => setStatus(t('commanderRemoved', { name: tile.name })),
+      );
+    });
   const commanderNames = [...new Set(commanders.map((c) => c.name))];
   const eligible =
     format !== null &&
@@ -709,6 +722,17 @@ function LineEditor({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {tile.card && <PrintPicker deckId={deckId} line={{ ...tile, foil: isFoil }} />}
+        {tile.board === 'commander' && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={leaveCommandZone}
+          >
+            <Icon name="removeCommander" />
+            {t('removeCommander')}
+          </button>
+        )}
         {eligible && (
           <button
             type="button"
