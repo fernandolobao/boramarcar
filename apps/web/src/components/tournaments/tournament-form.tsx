@@ -2,11 +2,13 @@
 
 import { GAME_FORMATS, type GameFormat } from '@boramarcar/core';
 import { tournamentShape, type TournamentStructure } from '@boramarcar/core/tournaments';
-import { useFormatter, useTranslations } from 'next-intl';
+import { zonedLocalToUtc } from '@boramarcar/core/time';
+import { useFormatter, useTimeZone, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { api } from '@/lib/api';
 import { Checkbox } from '../ds/checkbox';
+import { DateTimeField, fromLocalDateTime, toLocalDateTime } from '../ds/date-time-field';
 import { Choices } from '../ds/choices';
 import { NumberField } from '../ds/number-field';
 import { Select } from '../ds/select';
@@ -15,13 +17,22 @@ import { FormError, useApiAction } from '../use-api-action';
 import { StructureSelect } from './structure-select';
 import { TopCutSelect } from './top-cut-select';
 
-/** Criar torneio (9.1): encontro, nome, formato e, se quiser, melhor de N, rodadas e pontos. */
+/** Valor do seletor de encontro que cria um encontro novo junto com o torneio. */
+const NEW_EVENT = 'novo';
+
+/**
+ * Criar torneio (9.1): encontro, nome, formato e, se quiser, melhor de N, rodadas e pontos.
+ * O encontro padrão é o próximo marcado; sem nenhum, cria um encontro novo (data e hora) junto
+ * com o torneio, em vez de escolher em silêncio um encontro que já aconteceu.
+ */
 export function TournamentForm({
+  groupId,
   events,
   defaultEventId,
   defaultFormat,
 }: {
-  events: { id: string; title: string; startsAt: string }[];
+  groupId: string;
+  events: { id: string; title: string; startsAt: string; past: boolean }[];
   defaultEventId: string | null;
   defaultFormat: GameFormat;
 }) {
@@ -31,7 +42,12 @@ export function TournamentForm({
   const router = useRouter();
   const id = useId();
   const { run, error, pending } = useApiAction();
-  const [eventId, setEventId] = useState(defaultEventId ?? events[0]?.id ?? '');
+  const tds = useTranslations('ds');
+  const timeZone = useTimeZone() ?? 'America/Sao_Paulo';
+  const [eventId, setEventId] = useState(defaultEventId ?? NEW_EVENT);
+  const [startsAt, setStartsAt] = useState('');
+  const [dateError, setDateError] = useState<string | null>(null);
+  const creating = eventId === NEW_EVENT;
   const [name, setName] = useState('');
   const [game, setGame] = useState<GameFormat>(defaultFormat);
   const shape = tournamentShape(game);
@@ -53,9 +69,21 @@ export function TournamentForm({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
+        if (creating && !startsAt) return setDateError(tds('dateRequired'));
         void run(
-          () =>
-            api<{ tournament: { id: string } }>(`/api/v1/events/${eventId}/tournaments`, {
+          async () => {
+            const target = creating
+              ? (
+                  await api<{ event: { id: string } }>(`/api/v1/groups/${groupId}/events`, {
+                    method: 'POST',
+                    body: {
+                      title: name.trim(),
+                      startsAt: zonedLocalToUtc(startsAt, timeZone).toISOString(),
+                    },
+                  })
+                ).event.id
+              : eventId;
+            return api<{ tournament: { id: string } }>(`/api/v1/events/${target}/tournaments`, {
               method: 'POST',
               body: {
                 name,
@@ -67,7 +95,8 @@ export function TournamentForm({
                 countsInRanking: counts,
                 topCut: swiss && shape.entrantSize === 1 ? topCut : null,
               },
-            }),
+            });
+          },
           (r) => router.push(`/torneios/${r.tournament.id}`),
         );
       }}
@@ -76,11 +105,33 @@ export function TournamentForm({
         label={t('eventLabel')}
         value={eventId}
         onChange={setEventId}
-        options={events.map((e) => ({
-          value: e.id,
-          label: `${e.title} · ${format.dateTime(new Date(e.startsAt), { dateStyle: 'medium' })}`,
-        }))}
+        options={[
+          { value: NEW_EVENT, label: t('newEventOption') },
+          ...events.map((e) => {
+            const date = format.dateTime(new Date(e.startsAt), { dateStyle: 'medium' });
+            return {
+              value: e.id,
+              label: e.past
+                ? t('pastEventOption', { title: e.title, date })
+                : `${e.title} · ${date}`,
+            };
+          }),
+        ]}
       />
+      {creating && (
+        <div className="space-y-1">
+          <p className="muted text-sm">{t('newEventHint')}</p>
+          <DateTimeField
+            legend={t('newEventWhen')}
+            value={fromLocalDateTime(startsAt)}
+            onChange={(v) => {
+              setStartsAt(toLocalDateTime(v));
+              setDateError(null);
+            }}
+            error={dateError ?? undefined}
+          />
+        </div>
+      )}
       <div>
         <label className="label" htmlFor={`${id}-name`}>
           {t('name')}

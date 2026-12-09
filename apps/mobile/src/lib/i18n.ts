@@ -674,6 +674,9 @@ const pt = {
   tourStatusRunning: 'Em andamento',
   tourStatusFinished: 'Encerrado',
   tourNoEvents: 'Crie um encontro antes: o torneio acontece num encontro do grupo.',
+  tourNoUpcoming:
+    'Nenhum encontro marcado. Marque o encontro do torneio na aba Encontros ou escolha um que já aconteceu.',
+  tourPastEvent: '{title} · {date} (já aconteceu)',
   tourEvent: 'Encontro',
   tourName: 'Nome do torneio',
   tourFormat: 'Formato',
@@ -1981,6 +1984,9 @@ const en: Messages = {
   tourStatusRunning: 'In progress',
   tourStatusFinished: 'Finished',
   tourNoEvents: 'Create a meetup first: the tournament happens at one of the group’s meetups.',
+  tourNoUpcoming:
+    'No meetup scheduled. Schedule the tournament meetup in the Meetups tab or pick one that already happened.',
+  tourPastEvent: '{title} · {date} (already happened)',
   tourEvent: 'Meetup',
   tourName: 'Tournament name',
   tourFormat: 'Format',

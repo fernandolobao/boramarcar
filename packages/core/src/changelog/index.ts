@@ -82,6 +82,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'When you add a card with a single edition to your collection, it comes already picked.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Ao criar um torneio, o encontro já vem como o próximo marcado; sem nenhum, dá para marcar o encontro ali mesmo, e os que já aconteceram aparecem identificados.',
+    en: 'When creating a tournament, the meetup defaults to the next scheduled one; with none, you can schedule it right there, and past meetups are labeled.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Ao publicar um rascunho, a lista "Edição da coleção" abre e dá para escolher a edição; antes ela abria escondida atrás da janela.',
     en: 'When publishing a draft, the "Collection printing" list opens and lets you choose the printing; before, it opened hidden behind the window.',
