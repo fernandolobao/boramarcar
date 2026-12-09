@@ -58,7 +58,9 @@ describe('Bracket Arcana: Scryfall lento não trava a aba', () => {
       { deckId: deck.id, viewerId: owner.id },
       { fetchFn: hanging, budgetMs: 100 },
     );
-    expect(Date.now() - started).toBeLessThan(3000);
+    // Sem o orçamento, esperaria o tempo máximo do Scryfall (8 s). Folga para o CI com cobertura
+    // (já levou 3,2 s lá, com o PGlite), ainda bem abaixo dos 8 s.
+    expect(Date.now() - started).toBeLessThan(6000);
     expect(view.result.axes).toHaveLength(6);
     expect(hanging).toHaveBeenCalled();
   });
