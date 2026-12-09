@@ -354,6 +354,14 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'No modo Editar, marque quantas cópias de cada carta são proxy. Em "Opções do deck" (no canto do topo), "Imprimir proxies" monta a folha em tamanho real, só com os proxies ou com o deck todo. No mesmo menu ficam copiar e baixar a lista e atualizar o deck.',
             ],
           },
+          {
+            id: 'trocar-comandante',
+            question: 'Como troco o comandante do deck?',
+            intro: [
+              'Na página do deck, toque na carta que vai ser o novo comandante: na janela dela, "Tornar comandante" coloca a carta na zona de comando e o comandante atual volta para o deck principal. O botão só aparece em carta que pode ser comandante no formato (criatura lendária no Commander; planeswalker no Oathbreaker, por exemplo).',
+              'Se as duas cartas formam par (Partner, Background e afins), "Adicionar como 2º comandante" mantém o atual e junta a nova.',
+            ],
+          },
         ],
       },
       {
@@ -829,6 +837,14 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'How do I mark and print proxies?',
             intro: [
               'In Edit mode, mark how many copies of each card are proxies. In "Deck options" (top corner), "Print proxies" builds the real-size sheet with only the proxies or the whole deck. The same menu has copying and downloading the list and updating the deck.',
+            ],
+          },
+          {
+            id: 'trocar-comandante',
+            question: 'How do I change the deck’s commander?',
+            intro: [
+              'On the deck page, tap the card that will be the new commander: in its window, "Make commander" puts the card in the command zone and the current commander goes back to the main deck. The button only shows on cards that can be commander in the format (a legendary creature in Commander; a planeswalker in Oathbreaker, for example).',
+              'If both cards can pair (Partner, Background and the like), "Add as 2nd commander" keeps the current one and adds the new card.',
             ],
           },
         ],

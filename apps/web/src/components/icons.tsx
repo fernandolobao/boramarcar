@@ -162,6 +162,8 @@ export const Icons = {
   join: UserPlus,
   switchGroup: ArrowLeftRight,
   swap: ArrowLeftRight,
+  /** Tornar a carta comandante do deck. */
+  makeCommander: Crown,
   done: Check,
   /** Deck em rascunho (11.2). */
   draft: NotebookPen,

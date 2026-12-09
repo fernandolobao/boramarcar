@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  canBeCommander,
+  canPairCommanders,
   DECK_BOARDS,
   groupEntriesByType,
   linePriceUsd,
@@ -51,6 +53,8 @@ export interface DeckLineView {
     collectorNumber?: string | null;
     backImageUri?: string | null;
     backName?: string | null;
+    /** Texto de regras (para saber se pode ser comandante, ex.: "can be your commander"). */
+    oracleText?: string | null;
     /** Identidade de cor (para o aviso de fora da identidade do comandante). */
     colorIdentity?: string[];
   } | null;
@@ -147,8 +151,11 @@ export function DeckCards({
   identity = null,
   commanderLabel = '',
   canScan = false,
+  deckFormat = null,
 }: {
   deckId: string;
+  /** Formato do deck: decide se a carta pode virar comandante ("Tornar comandante"). */
+  deckFormat?: string | null;
   lines: DeckLineView[];
   /** Leitura pela câmera liberada (flag `card-scanner`). */
   canScan?: boolean;
@@ -505,7 +512,15 @@ export function DeckCards({
           ) : undefined;
         })()}
       >
-        {isOwner && current && <LineEditor key={current.key} deckId={deckId} tile={current} />}
+        {isOwner && current && (
+          <LineEditor
+            key={current.key}
+            deckId={deckId}
+            tile={current}
+            format={deckFormat}
+            commanders={lines.filter((l) => l.board === 'commander')}
+          />
+        )}
       </CardDialog>
     </section>
   );
@@ -520,7 +535,18 @@ export function DeckCards({
 /** Espera depois da última mudança nos números antes de gravar (junta os toques no −/+). */
 const SAVE_DELAY_MS = 700;
 
-function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
+function LineEditor({
+  deckId,
+  tile,
+  format,
+  commanders,
+}: {
+  deckId: string;
+  tile: DeckTile;
+  format: string | null;
+  /** Linhas da zona de comando agora (para trocar ou formar par). */
+  commanders: DeckLineView[];
+}) {
   const t = useTranslations('decks');
   const { run, error, pending } = useApiAction();
   const confirmUnlink = useConfirmUnlink();
@@ -603,6 +629,33 @@ function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
     timer.current = setTimeout(() => flush.current(), SAVE_DELAY_MS);
   };
   useEffect(() => () => flush.current(), []);
+  /** "Tornar comandante": `replace` troca o atual (que volta ao deck principal); `add` forma par. */
+  const makeCommander = (mode: 'replace' | 'add') =>
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/commander`, {
+            method: 'POST',
+            body: { name: tile.name, from: tile.board, mode },
+          }),
+        () => setStatus(t('commanderSaved', { name: tile.name })),
+      );
+    });
+  const commanderNames = [...new Set(commanders.map((c) => c.name))];
+  const eligible =
+    format !== null &&
+    tile.board !== 'commander' &&
+    tile.card !== null &&
+    canBeCommander({ typeLine: tile.card.typeLine, oracleText: tile.card.oracleText }, format);
+  const only = commanderNames.length === 1 ? commanders[0] : undefined;
+  const pairable =
+    eligible &&
+    only?.card != null &&
+    canPairCommanders(
+      { name: only.name, typeLine: only.card.typeLine, oracleText: only.card.oracleText ?? null },
+      { name: tile.name, typeLine: tile.card!.typeLine, oracleText: tile.card!.oracleText ?? null },
+    );
   /** Passa `n` cópias reais desta carta para o outro acabamento. */
   const moveFinish = (n: number) => {
     const f = isFoil ? groupFoils - n : groupFoils + n;
@@ -656,6 +709,30 @@ function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {tile.card && <PrintPicker deckId={deckId} line={{ ...tile, foil: isFoil }} />}
+        {eligible && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={() => makeCommander('replace')}
+          >
+            <Icon name="makeCommander" />
+            {commanderNames.length === 0
+              ? t('makeCommander')
+              : t('swapCommander', { current: commanderNames.join(' + ') })}
+          </button>
+        )}
+        {pairable && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={() => makeCommander('add')}
+          >
+            <Icon name="add" />
+            {t('addCommander')}
+          </button>
+        )}
         {real >= 2 && (
           <button
             type="button"

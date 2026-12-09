@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import axe from 'axe-core';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import messages from '../../messages/pt-BR.json';
@@ -535,5 +535,67 @@ describe('foilTiming', () => {
       expect(delay).toBeLessThanOrEqual(0);
       expect(-delay).toBeLessThanOrEqual(dur);
     }
+  });
+});
+
+describe('tornar comandante', () => {
+  const legend = (
+    key: string,
+    name: string,
+    board: 'commander' | 'mainboard',
+    oracleText = '',
+  ) => ({
+    key,
+    name,
+    quantity: 1,
+    proxies: 0,
+    board,
+    scryfallId: key,
+    card: { ...card('Legendary Creature — Human'), oracleText },
+  });
+  const deck = [
+    legend('c', 'Thrasios, Triton Hero', 'commander', 'Partner'),
+    legend('t', 'Tymna the Weaver', 'mainboard', 'Partner'),
+    { ...lines[1]! },
+  ];
+
+  it('carta lendária: trocar ou formar par; carta comum e formato sem comandante não mostram', async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : undefined });
+        return Response.json({ commander: 'Tymna the Weaver', replaced: [] });
+      }),
+    );
+    const { container, unmount } = wrap(
+      <DeckCards deckId="d" lines={deck} isOwner deckFormat="commander" />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Tymna the Weaver' }));
+    let dialog = screen.getByRole('dialog', { name: 'Tymna the Weaver' });
+    expect(
+      within(dialog).getByRole('button', {
+        name: 'Tornar comandante no lugar de Thrasios, Triton Hero',
+      }),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar como 2º comandante' }));
+    });
+    expect(calls.at(-1)).toEqual({
+      url: '/api/v1/decks/d/commander',
+      body: { name: 'Tymna the Weaver', from: 'mainboard', mode: 'add' },
+    });
+    expect(await audit(container)).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Elvish Mystic' }));
+    dialog = screen.getByRole('dialog', { name: 'Elvish Mystic' });
+    expect(within(dialog).queryByRole('button', { name: /Tornar comandante/ })).toBeNull();
+    unmount();
+
+    wrap(<DeckCards deckId="d" lines={deck} isOwner deckFormat="modern" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Tymna the Weaver' }));
+    dialog = screen.getByRole('dialog', { name: 'Tymna the Weaver' });
+    expect(within(dialog).queryByRole('button', { name: /comandante/ })).toBeNull();
   });
 });
