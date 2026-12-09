@@ -31,6 +31,7 @@ export * from './services/activity';
 export * from './services/achievements';
 export * from './services/privacy';
 export * from './services/external';
+export * from './services/card-names';
 export * from './services/collection';
 export * from './services/integration';
 export * from './services/tournaments';

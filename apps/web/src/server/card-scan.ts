@@ -9,7 +9,7 @@ import {
   type FetchLike,
   type ScanLine,
 } from '@boramarcar/core';
-import { upsertCards, type Database } from '@boramarcar/db';
+import { lookupCardNames, saveCardNames, upsertCards, type Database } from '@boramarcar/db';
 import { resolveCardByName } from './deck-import';
 
 export interface ScanMatch {
@@ -67,6 +67,20 @@ export async function lookupScannedCard(
     }
   }
 
+  // Dicionário de nomes em português (no banco, sem chamar o Scryfall): exato pela chave.
+  if (!match && reading.candidates.length) {
+    const translated = await safe(() => lookupCardNames(db, reading.candidates.slice(0, 4)));
+    for (const candidate of reading.candidates.slice(0, 4)) {
+      const english = translated?.get(candidate);
+      if (!english) continue;
+      const card = await safe(() => resolveCardByName(db, english, fetchFn));
+      if (card) {
+        match = { card, printedName: candidate, how: 'printed' };
+        break;
+      }
+    }
+  }
+
   for (const candidate of reading.candidates.slice(0, 4)) {
     if (match) break;
     const card = await safe(() => fetchScryfallFuzzy(candidate, opts));
@@ -82,7 +96,13 @@ export async function lookupScannedCard(
     const hit = printed?.find((p) => nameSimilarity(candidate, p.printedName) >= 0.7);
     if (hit) {
       const card = await safe(() => resolveCardByName(db, hit.name, fetchFn));
-      if (card) match = { card, printedName: hit.printedName, how: 'printed' };
+      if (card) {
+        match = { card, printedName: hit.printedName, how: 'printed' };
+        // Aprende: a próxima leitura desta carta resolve pelo dicionário.
+        await saveCardNames(db, [{ printed: hit.printedName, name: hit.name }]).catch(
+          () => undefined,
+        );
+      }
     }
   }
 

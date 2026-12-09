@@ -60,7 +60,9 @@ describe('cron do cache do Scryfall', () => {
     const requested: string[][] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
+      vi.fn(async (url: string, init?: RequestInit) => {
+        // Dicionário de nomes em português: uma página só, vazia.
+        if (url.includes('/cards/search')) return Response.json({ data: [], has_more: false });
         const ids = (
           JSON.parse(String(init?.body)) as { identifiers: { id: string }[] }
         ).identifiers.map((i) => i.id);
@@ -87,6 +89,7 @@ describe('cron do cache do Scryfall', () => {
       purged: { cache: 0, rateLimits: 0 },
       oldActivity: 0,
       oldNotifications: 0,
+      cardNames: { pages: 1, names: 0, completed: true },
     });
     expect(requested[0]!.sort()).toEqual(['gone', 'sol']);
     const all = await db.select().from(schema.cards);

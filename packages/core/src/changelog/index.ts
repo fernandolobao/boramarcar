@@ -147,6 +147,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Cartas com nome em português (listas da LigaMagic, câmera, coleção) agora são reconhecidas, com ou sem acento.',
+    en: 'Cards with Portuguese names (LigaMagic lists, camera, collection) are now recognized, with or without accents.',
+  },
+  {
     date: '2026-12-02',
     pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
     en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',
