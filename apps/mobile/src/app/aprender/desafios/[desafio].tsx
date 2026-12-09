@@ -14,6 +14,7 @@ import {
   ExampleCards,
   learnContent,
   learnLocale,
+  LEVEL_LABEL,
   useLearnProgress,
 } from '@/components/learn';
 import { ManaText } from '@/components/mana';
@@ -79,7 +80,7 @@ export default function ChallengeScreen() {
     <ScrollView contentContainerStyle={[layout.readableStyle, { gap: 16 }]}>
       <Stack.Screen options={{ title: text.title }} />
       <AppText muted>
-        {t(challengeLevel(challenge) === 'basic' ? 'learnLevelBasic' : 'learnLevelIntermediate')} ·{' '}
+        {t(LEVEL_LABEL[challengeLevel(challenge)])} ·{' '}
         {t('learnChallengeOf', { n: index + 1, total: level.length })}
       </AppText>
       <AppText accessibilityRole="header" style={styles.title}>

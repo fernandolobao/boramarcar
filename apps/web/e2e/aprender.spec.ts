@@ -101,7 +101,7 @@ test.describe('aprender a jogar (12.1)', () => {
         'true',
       );
       await page.goto('/aprender');
-      await expect(page.getByText(/de 17 lições concluídas/)).toBeVisible();
+      await expect(page.getByText(/de 21 lições concluídas/)).toBeVisible();
       await expect(page.getByRole('link', { name: /A pilha e as respostas/ })).toContainText(
         'Concluída',
       );

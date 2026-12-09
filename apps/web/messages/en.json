@@ -3203,7 +3203,8 @@
       "review": "Review the lesson: {lesson}",
       "levels": {
         "basic": "Basics",
-        "intermediate": "Beyond the basics"
+        "intermediate": "Beyond the basics",
+        "battle": "Battle scenarios"
       }
     },
     "practice": {

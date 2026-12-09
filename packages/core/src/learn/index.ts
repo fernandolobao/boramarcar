@@ -14,6 +14,7 @@ export type LearnLocale = 'pt-BR' | 'en';
 export * from './glossary';
 export * from './challenges';
 import { CHALLENGE_IDS } from './challenges';
+import { BATTLE_LESSONS, BATTLE_TRACK } from './battle';
 import { INTERMEDIATE_LESSONS, INTERMEDIATE_TRACK } from './intermediate';
 
 export interface LessonSection {
@@ -67,18 +68,22 @@ export const LEARN_TRACKS = {
     'vantagem-de-cartas',
     'commander-a-fundo',
   ],
+  /** Cenários de batalha: decisões de mesa (`battle.ts`). */
+  battle: ['ler-a-mesa', 'atacar-ou-segurar', 'truques-de-combate', 'remocao-e-limpa-mesa'],
 } as const;
 export type TrackId = keyof typeof LEARN_TRACKS;
 export const TRACK_IDS = [
   'basics',
   'commander',
   'intermediate',
+  'battle',
 ] as const satisfies readonly TrackId[];
 
 export const LESSON_IDS = [
   ...LEARN_TRACKS.basics,
   ...LEARN_TRACKS.commander,
   ...LEARN_TRACKS.intermediate,
+  ...LEARN_TRACKS.battle,
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -123,6 +128,7 @@ export const LEARN: Record<LearnLocale, LearnContent> = {
           'O formato mais jogado em grupo: comandante, identidade de cor, a mesa com várias pessoas e a conversa antes do jogo.',
       },
       intermediate: INTERMEDIATE_TRACK['pt-BR'],
+      battle: BATTLE_TRACK['pt-BR'],
     },
     lessons: [
       {
@@ -550,6 +556,7 @@ export const LEARN: Record<LearnLocale, LearnContent> = {
         ],
       },
       ...INTERMEDIATE_LESSONS['pt-BR'],
+      ...BATTLE_LESSONS['pt-BR'],
     ],
   },
   en: {
@@ -573,6 +580,7 @@ export const LEARN: Record<LearnLocale, LearnContent> = {
           'The format most played in groups: the commander, color identity, the multiplayer table and the talk before the game.',
       },
       intermediate: INTERMEDIATE_TRACK.en,
+      battle: BATTLE_TRACK.en,
     },
     lessons: [
       {
@@ -1000,6 +1008,7 @@ export const LEARN: Record<LearnLocale, LearnContent> = {
         ],
       },
       ...INTERMEDIATE_LESSONS.en,
+      ...BATTLE_LESSONS.en,
     ],
   },
 };

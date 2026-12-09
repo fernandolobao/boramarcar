@@ -477,6 +477,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'New "Learn to play" path (in the footer): seven short lessons for anyone new to Magic, with progress saved to your account and three achievements for completing it.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Nova trilha "Cenários de batalha" em Aprender a jogar: ler a mesa, atacar ou segurar, truques de combate, remoção e limpa-mesa, com cinco desafios de situações de mesa.',
+    en: 'New "Battle scenarios" path in Learn to play: reading the board, attacking or holding back, combat tricks, removal and board wipes, with five table-situation challenges.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Novo bloco "Commander para iniciantes" em "Aprender a jogar": comandante, identidade de cor, a mesa com várias pessoas, Rule 0 e brackets, com uma conquista para quem concluir.',
     en: 'New "Commander for beginners" part in "Learn to play": the commander, color identity, the multiplayer table, Rule 0 and brackets, with an achievement for completing it.',

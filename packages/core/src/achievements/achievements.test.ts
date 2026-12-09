@@ -407,7 +407,12 @@ describe('conquistas da trilha "Aprender a jogar" (12.1)', () => {
     });
     expect(find(list, 'learn_challenges')).toMatchObject({ unlocked: false, progress: 0 });
     // Mestre: todas as lições e todos os desafios; a data é a do último item.
-    const everything = [...LESSON_IDS, ...basicChallenges, ...hardChallenges];
+    const everything = [
+      ...LESSON_IDS,
+      ...basicChallenges,
+      ...hardChallenges,
+      ...challengeIdsOf('battle'),
+    ];
     list = computeAchievements('me', [], [], { lessons: lessons(everything) });
     expect(find(list, 'learn_master')).toMatchObject({
       unlocked: true,

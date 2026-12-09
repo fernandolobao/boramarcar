@@ -1,14 +1,21 @@
-import { CHALLENGES, LEARN, type LearnLocale } from '@boramarcar/core/learn';
+import { CHALLENGES, LEARN, type ChallengeLevel, type LearnLocale } from '@boramarcar/core/learn';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import { AppText } from '@/components/ui';
 import { api } from '@/lib/api';
-import { locale } from '@/lib/i18n';
+import { locale, type MessageKey } from '@/lib/i18n';
 
 /** Conteúdo da trilha no idioma do app (o mesmo do site, vindo do núcleo). */
 export const learnLocale: LearnLocale = locale === 'en' ? 'en' : 'pt-BR';
 export const learnContent = LEARN[learnLocale];
 export { CHALLENGES };
+
+/** Nome de cada nível de desafio (básico, além do básico, cenários de batalha). */
+export const LEVEL_LABEL: Record<ChallengeLevel, MessageKey> = {
+  basic: 'learnLevelBasic',
+  intermediate: 'learnLevelIntermediate',
+  battle: 'learnLevelBattle',
+};
 
 /** Lições e desafios concluídos (servidor). Enquanto carrega ou sem rede, nenhum. */
 export function useLearnProgress() {
