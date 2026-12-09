@@ -11,7 +11,7 @@ import { TitleWithTip } from '@/components/tip';
 import { getDb } from '@/server/db';
 import { navMetadata } from '@/server/metadata';
 import { requireUserAndGroup } from '@/server/require-group';
-import { PlayerLink, PlayerLinks } from '@/components/player-link';
+import { PlayerLink, PlayerLinks, PERSON_LINK_CLASS } from '@/components/player-link';
 import { CardNames } from '@/components/card-dialog';
 import { StackSections } from '@/components/stack-sections';
 import { EmptyState } from '@/components/empty-state';
@@ -198,7 +198,7 @@ export default async function RankingPage({ searchParams }: Props) {
                       <th scope="row" className="py-2 pr-2 text-left font-[inherit]">
                         <Link
                           href={s.userId === user.id ? '/perfil' : `/jogadores/${s.userId}`}
-                          className="underline-offset-2 hover:underline"
+                          className={PERSON_LINK_CLASS}
                         >
                           {s.name}
                         </Link>

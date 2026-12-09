@@ -663,12 +663,13 @@ function LineEditor({
   };
 
   return (
-    <fieldset className="space-y-3 rounded-xl border border-line px-3 pt-1 pb-3">
-      <legend className="px-1 text-sm font-semibold">
+    // Mesma caixa das janelas da coleção: título dentro, mesma borda e espaçamento.
+    <fieldset className="space-y-3 rounded-xl border border-line p-3">
+      <legend className="float-left mb-3 w-full text-sm font-semibold">
         {isFoil ? t('editLineFoil') : t('editLine')}
       </legend>
       {/* Linha 1: as cópias (quantidade, proxies e acabamento). Linha 2: as ações. */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <div className="clear-both flex flex-wrap items-end gap-x-4 gap-y-3">
         <div>
           <NumberField
             id={`${id}-q`}

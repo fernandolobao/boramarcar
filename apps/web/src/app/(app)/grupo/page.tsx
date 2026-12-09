@@ -1,3 +1,4 @@
+import { PERSON_LINK_CLASS } from '@/components/player-link';
 import { isGameFormat } from '@boramarcar/core';
 import {
   getGroupAttendance,
@@ -195,7 +196,7 @@ export default async function GroupPage() {
                           <span className="min-w-0">
                             <Link
                               href={m.userId === user.id ? '/perfil' : `/jogadores/${m.userId}`}
-                              className="font-medium underline-offset-2 hover:underline"
+                              className={`font-medium ${PERSON_LINK_CLASS}`}
                             >
                               {m.name}
                             </Link>
