@@ -357,6 +357,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In the store and event search, "Use my location" now works on the website: events are sorted by distance from where you are (your position is not stored).',
   },
   {
+    date: '2026-12-09',
+    pt: 'Na coleção, a janela da carta também passa para a anterior e a próxima (setas, teclado ou deslizando), na ordem e nos filtros da página.',
+    en: 'In the collection, the card window also moves to the previous and next card (arrows, keyboard or swiping), in the page order and filters.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Na coleção, alterar uma carta que está em decks (edição, foil, quantidade ou remover) pede confirmação, dizendo quais decks e o que acontece com eles.',
     en: 'In your collection, changing a card that is in decks (printing, foil, quantity or removing) asks for confirmation, saying which decks and what happens to them.',

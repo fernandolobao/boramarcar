@@ -25,7 +25,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import { CardDialog } from './card-dialog';
+import { CardDialog, type CardNavigation } from './card-dialog';
 import { CardSearch } from './card-search';
 import { CardScanButton } from './card-scanner';
 import { Icon } from './icons';
@@ -113,6 +113,21 @@ export function CollectionView({
   const shownTotals = useMemo(() => collectionTotals(visible), [visible]);
   const page = visible.slice(0, limit);
   const current = openId ? (entries.find((e) => e.id === openId) ?? null) : null;
+  /** Carrossel na janela da carta: a ordem e os filtros da página (todas as linhas visíveis). */
+  const navigationFor = (id: string): CardNavigation | undefined => {
+    const index = visible.findIndex((e) => e.id === id);
+    if (index < 0) return undefined;
+    const prev = visible[index - 1] ?? null;
+    const next = visible[index + 1] ?? null;
+    return {
+      index: index + 1,
+      total: visible.length,
+      prev: prev?.name ?? null,
+      next: next?.name ?? null,
+      onPrev: () => prev && setOpenId(prev.id),
+      onNext: () => next && setOpenId(next.id),
+    };
+  };
 
   const update = (patch: Partial<CollectionFilters>) => {
     setFilters((f) => ({ ...f, ...patch }));
@@ -254,6 +269,7 @@ export function CollectionView({
         <EntryDialog
           entry={current}
           money={money}
+          navigation={navigationFor(current.id)}
           onClose={() => {
             setOpenId(null);
             opener.current?.focus();
@@ -991,10 +1007,13 @@ function EntryDialog({
   entry,
   money,
   onClose,
+  navigation,
 }: {
   entry: CollectionViewEntry;
   money: (usd: number) => string;
   onClose: () => void;
+  /** Carrossel: a anterior e a próxima na ordem e nos filtros da página. */
+  navigation?: CardNavigation;
 }) {
   const t = useTranslations('collection');
   const id = useId();
@@ -1003,6 +1022,16 @@ function EntryDialog({
   const [quantity, setQuantity] = useState<number | null>(entry.quantity);
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // Carrossel: outra carta na mesma janela. Os campos recomeçam com os dados dela (ajuste de
+  // estado na renderização, sem efeito).
+  const [shownId, setShownId] = useState(entry.id);
+  if (shownId !== entry.id) {
+    setShownId(entry.id);
+    setQuantity(entry.quantity);
+    setBack(false);
+    setConfirming(false);
+    setMessage(null);
+  }
   const price = unitPriceUsd(entry);
   const confirm = useInDecksConfirm(entry);
   const remove = () =>
@@ -1051,6 +1080,20 @@ function EntryDialog({
 
   return (
     <CardDialog
+      navigation={
+        navigation && {
+          ...navigation,
+          // Grava a quantidade pendente desta carta antes de passar para outra.
+          onPrev: () => {
+            flush.current();
+            navigation.onPrev();
+          },
+          onNext: () => {
+            flush.current();
+            navigation.onNext();
+          },
+        }
+      }
       open
       name={entry.name}
       card={entry.card ? { ...entry.card, name: entry.name } : null}
