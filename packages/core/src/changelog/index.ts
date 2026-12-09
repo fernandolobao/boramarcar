@@ -257,6 +257,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Deck history: in the "History" tab, each version shows what changed in the cards plus the score, bracket and curve at that moment, and you can go back to an earlier version.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Importar decks e buscar cartas falha menos nos horários de movimento: quando o banco de cartas pede uma pausa, o ArcanaKin espera um instante e tenta de novo.',
+    en: 'Importing decks and searching cards fails less at busy times: when the card database asks for a pause, ArcanaKin waits a moment and tries again.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Imprimir proxies agora está liberado para todo mundo: na página do deck, abra a folha para imprimir (cartas em tamanho real) ou baixe o PDF.',
     en: 'Printing proxies is now open to everyone: on the deck page, open the print sheet (real-size cards) or download the PDF.',
