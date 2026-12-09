@@ -382,6 +382,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In a card window (deck, collection and card names), its rules text appears written next to the image, with power/toughness and the visible face on double-faced cards.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Na janela de uma carta do deck, passe para a anterior e a próxima (setas, teclado ou deslizando no celular), na ordem escolhida: número de coleção, nome ou valor de mana.',
+    en: 'In a deck card window, move to the previous and next card (arrows, keyboard or swiping on a phone), in the chosen order: collector number, name or mana value.',
+  },
+  {
     date: '2026-11-26',
     pt: 'Na mesa de testes, "Ver carta" explica as palavras-chave da carta e leva ao glossário e à lição; a trilha "Aprender a jogar" termina com um convite para praticar sozinho.',
     en: 'On the playtest table, "View card" explains the card’s keywords and links to the glossary and the lesson; the "Learn to play" path ends with an invitation to practice on your own.',

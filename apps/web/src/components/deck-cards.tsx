@@ -62,6 +62,24 @@ export interface DeckLineView {
 
 type View = 'visual' | 'list';
 
+/** Ordem das cartas (na grade e no carrossel da janela da carta); padrão: número de coleção. */
+export const CARD_ORDERS = ['number', 'name', 'mana'] as const;
+export type CardOrder = (typeof CARD_ORDERS)[number];
+
+/** Número de coleção para ordenar ("12a" → 12; sem número fica no fim). */
+const collectorOf = (tile: DeckLineView) => {
+  const n = Number.parseInt(tile.card?.collectorNumber ?? '', 10);
+  return Number.isFinite(n) ? n : Number.MAX_SAFE_INTEGER;
+};
+
+/** Ordena as cartas de um grupo: número de coleção (padrão), nome ou valor de mana; empate pelo nome. */
+export function sortTiles<T extends DeckLineView>(tiles: readonly T[], order: CardOrder): T[] {
+  const byName = (a: T, b: T) => a.name.localeCompare(b.name);
+  const key = (tile: T) =>
+    order === 'number' ? collectorOf(tile) : order === 'mana' ? (tile.card?.cmc ?? 0) : 0;
+  return [...tiles].sort((a, b) => key(a) - key(b) || byName(a, b));
+}
+
 /** Selo de proxy: "Proxy" quando todas as cópias são proxy; senão "3 proxies". */
 function ProxyBadge({ line }: { line: DeckLineView }) {
   const t = useTranslations('decks');
@@ -175,6 +193,7 @@ export function DeckCards({
   const t = useTranslations('decks');
   const format = useFormatter();
   const [view, setView] = useState<View>('visual');
+  const [order, setOrder] = useState<CardOrder>('number');
   const [zoomed, setZoomed] = useState<DeckTile | null>(null);
   const tiles = lines.flatMap(tilesOf);
   /** Cores fora da identidade do comandante (só no deck principal e na reserva). */
@@ -214,17 +233,22 @@ export function DeckCards({
           key: `${board}-${g.group}`,
           title: t(`types.${g.group}`),
           count: g.count,
-          lines: g.entries,
+          lines: sortTiles(g.entries, order),
         }))
       : [
           {
             key: board,
             title: t(`boards.${board}`),
             count: own.reduce((s, l) => s + l.quantity, 0),
-            lines: own,
+            lines: sortTiles(own, order),
           },
         ];
   });
+
+  /** A ordem do carrossel: a mesma da grade (grupo a grupo). */
+  const sequence = groups.flatMap((g) => g.lines);
+  const position = current ? sequence.findIndex((l) => l.key === current.key) : -1;
+  const neighbour = (delta: number) => sequence[position + delta] ?? null;
 
   const openZoom = (line: DeckTile, button: HTMLButtonElement) => {
     opener.current = button;
@@ -237,19 +261,27 @@ export function DeckCards({
         <h2 id="deck-cards-title" className="section-title mb-0">
           {t('cardsTitle')}
         </h2>
-        <div role="group" aria-label={t('view')} className="flex flex-wrap gap-2">
-          {views.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              className={view === v ? 'btn-primary' : 'btn-secondary'}
-              onClick={() => setView(v)}
-            >
-              <Icon name={v === 'visual' ? 'gallery' : 'list'} />
-              {t(`views.${v}`)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-end gap-2">
+          <Select
+            label={t('sortLabel')}
+            value={order}
+            onChange={(v) => setOrder(v)}
+            options={CARD_ORDERS.map((o) => ({ value: o, label: t(`sort.${o}`) }))}
+          />
+          <div role="group" aria-label={t('view')} className="flex flex-wrap gap-2">
+            {views.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                className={view === v ? 'btn-primary' : 'btn-secondary'}
+                onClick={() => setView(v)}
+              >
+                <Icon name={v === 'visual' ? 'gallery' : 'list'} />
+                {t(`views.${v}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -477,6 +509,18 @@ export function DeckCards({
       ))}
 
       <CardDialog
+        navigation={
+          position >= 0
+            ? {
+                index: position + 1,
+                total: sequence.length,
+                prev: neighbour(-1)?.name ?? null,
+                next: neighbour(1)?.name ?? null,
+                onPrev: () => setZoomed(neighbour(-1)),
+                onNext: () => setZoomed(neighbour(1)),
+              }
+            : undefined
+        }
         open={zoomed !== null && current !== null}
         name={current?.name ?? ''}
         card={current?.card ? { ...current.card, name: current.name } : null}

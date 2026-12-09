@@ -632,3 +632,58 @@ describe('tirar do comando', () => {
     ).toBeNull();
   });
 });
+
+describe('carrossel na janela da carta', () => {
+  const tile = (key: string, name: string, collectorNumber: string, cmc: number) => ({
+    key,
+    name,
+    quantity: 1,
+    proxies: 0,
+    board: 'mainboard' as const,
+    scryfallId: key,
+    card: { ...card('Creature — Elf', null, cmc), collectorNumber },
+  });
+  const deck = [
+    tile('b', 'Birds of Paradise', '30', 1),
+    tile('a', 'Avenger of Zendikar', '200', 7),
+    tile('c', 'Craterhoof Behemoth', '5', 8),
+  ];
+
+  it('passa para a próxima e a anterior na ordem da grade (número de coleção), também pelas setas', () => {
+    wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar Craterhoof Behemoth' }));
+    let dialog = screen.getByRole('dialog', { name: 'Craterhoof Behemoth' });
+    expect(within(dialog).getByText('1 de 3')).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('button', { name: /Carta anterior \(esta é a primeira\)/ }),
+    ).toBeDisabled();
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Próxima carta: Birds of Paradise' }),
+    );
+    dialog = screen.getByRole('dialog', { name: 'Birds of Paradise' });
+    expect(within(dialog).getByText('2 de 3')).toBeInTheDocument();
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    dialog = screen.getByRole('dialog', { name: 'Avenger of Zendikar' });
+    expect(
+      within(dialog).getByRole('button', { name: /Próxima carta \(esta é a última\)/ }),
+    ).toBeDisabled();
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+    expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
+  });
+
+  it('ordem por nome ou por valor de mana muda a grade e o carrossel', () => {
+    wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
+    const names = () =>
+      screen.getAllByRole('button', { name: /^Ampliar / }).map((b) =>
+        b
+          .getAttribute('aria-label')!
+          .replace('Ampliar ', '')
+          .replace(/ \(.*$/, ''),
+      );
+    expect(names()).toEqual(['Craterhoof Behemoth', 'Birds of Paradise', 'Avenger of Zendikar']);
+    pick('Ordem', 'Nome');
+    expect(names()).toEqual(['Avenger of Zendikar', 'Birds of Paradise', 'Craterhoof Behemoth']);
+    pick('Ordem', 'Valor de mana');
+    expect(names()).toEqual(['Birds of Paradise', 'Avenger of Zendikar', 'Craterhoof Behemoth']);
+  });
+});

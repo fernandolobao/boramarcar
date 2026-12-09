@@ -9,6 +9,7 @@ import {
   Fragment,
   useContext,
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -111,6 +112,27 @@ function CardText({ card, back }: { card: DialogCard; back: boolean }) {
   return <FaceText text={card.oracleText} power={card.power} toughness={card.toughness} />;
 }
 
+export interface CardNavigation {
+  /** Posição na ordem atual (1 em diante) e o total. */
+  index: number;
+  total: number;
+  /** Nome da carta anterior/próxima (para o nome dos botões); `null` = não há. */
+  prev: string | null;
+  next: string | null;
+  onPrev: () => void;
+  onNext: () => void;
+}
+
+/** O foco está num campo de texto (setas do teclado são do campo, não do carrossel)? */
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
+    target.closest('[role="spinbutton"],[role="slider"],[role="listbox"]') !== null);
+
+/** Quanto a carta anda e gira ao trocar (como o giro do mouse sobre a carta). */
+const SLIDE = (dir: number) => `translateX(${dir * 55}%) rotateY(${-dir * 28}deg)`;
+
 /**
  * Diálogo da carta (o mesmo do deck): imagem grande, frente e verso, tipo, custo, edição, preço
  * e link para a LigaMagic. Esc fecha e o foco volta para quem abriu.
@@ -127,6 +149,7 @@ export function CardDialog({
   price,
   children,
   foil = false,
+  navigation,
 }: {
   open: boolean;
   name: string;
@@ -144,6 +167,11 @@ export function CardDialog({
   children?: ReactNode;
   /** Carta foil: brilho na imagem (decorativo). */
   foil?: boolean;
+  /**
+   * Passar para a carta anterior/próxima sem fechar (carrossel do deck): botões, setas do teclado
+   * e deslizar a imagem para o lado. Sem valor, a janela mostra uma carta só.
+   */
+  navigation?: CardNavigation;
 }) {
   const t = useTranslations('decks');
   const tc = useTranslations('common');
@@ -153,6 +181,68 @@ export function CardDialog({
   const imageRef = useRef<HTMLDivElement>(null);
   const originRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
+  /** A área da carta que desliza no carrossel (imagem ou "sem imagem"). */
+  const slideRef = useRef<HTMLDivElement>(null);
+  /** Direção da troca em andamento (para a entrada da próxima carta) e a animação de saída. */
+  const slideDir = useRef(0);
+  const slideOut = useRef<Animation | null>(null);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const go = (dir: 1 | -1) => {
+    if (!navigation) return;
+    const target = dir > 0 ? navigation.next : navigation.prev;
+    if (target === null) return;
+    const change = dir > 0 ? navigation.onNext : navigation.onPrev;
+    const el = slideRef.current;
+    const still =
+      typeof window === 'undefined' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      !el?.animate;
+    if (still || !el) return change();
+    slideDir.current = dir;
+    slideOut.current?.cancel();
+    const out = el.animate(
+      [
+        { transform: 'none', opacity: 1 },
+        { transform: SLIDE(-dir), opacity: 0 },
+      ],
+      { duration: 150, easing: 'ease-in', fill: 'forwards' },
+    );
+    slideOut.current = out;
+    void out.finished.then(change, () => undefined);
+  };
+  // Setas do teclado trocam de carta (menos quando o foco está num campo, como a quantidade).
+  const goRef = useRef(go);
+  useLayoutEffect(() => {
+    goRef.current = go;
+  });
+  useEffect(() => {
+    const d = ref.current;
+    if (!d || !navigation) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (typing(e.target)) return;
+      if (e.key === 'ArrowRight') goRef.current(1);
+      else if (e.key === 'ArrowLeft') goRef.current(-1);
+      else return;
+      e.preventDefault();
+    };
+    d.addEventListener('keydown', onKey);
+    return () => d.removeEventListener('keydown', onKey);
+  }, [navigation]);
+  // A carta nova entra do outro lado (depois de a página trocar a carta).
+  useLayoutEffect(() => {
+    const dir = slideDir.current;
+    if (!dir) return;
+    slideDir.current = 0;
+    slideOut.current?.cancel();
+    slideOut.current = null;
+    slideRef.current?.animate(
+      [
+        { transform: SLIDE(dir), opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 200, easing: 'ease-out' },
+    );
+  }, [name]);
 
   /** Fecha com o zoom de volta para a carta de origem (botão, Esc e clique no fundo). */
   const dismiss = () => {
@@ -205,28 +295,45 @@ export function CardDialog({
         // logo abaixo). A partir de sm: carta à esquerda, informações e edição à direita.
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-6">
           <div className="mx-auto w-full max-w-[min(15rem,38dvh)] space-y-2 sm:max-w-none">
-            {status === 'ready' &&
-              (image ? (
-                <div
-                  ref={imageRef}
-                  className="holo relative aspect-[488/680] w-full overflow-hidden rounded-[4.5%/3.2%] shadow-md"
-                >
-                  <Image
-                    src={image}
-                    alt={alt}
-                    fill
-                    unoptimized
-                    sizes="(min-width: 640px) 20rem, 15rem"
-                    className="object-cover"
-                  />
-                  {foil && <span aria-hidden="true" className="foil-sheen" />}
-                  <HoloLayers foil={foil} />
-                </div>
-              ) : (
-                <p className="muted grid aspect-[488/680] w-full place-items-center rounded-[4.5%/3.2%] bg-surface-muted p-2 text-center text-sm">
-                  {t('noImage')}
-                </p>
-              ))}
+            {/* Deslizar para o lado troca de carta (celular); a rolagem vertical continua normal. */}
+            <div
+              ref={slideRef}
+              className="touch-pan-y [perspective:900px]"
+              onPointerDown={(e) => {
+                swipeStart.current = { x: e.clientX, y: e.clientY };
+              }}
+              onPointerUp={(e) => {
+                const start = swipeStart.current;
+                swipeStart.current = null;
+                if (!start || !navigation) return;
+                const dx = e.clientX - start.x;
+                const dy = e.clientY - start.y;
+                if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+              }}
+            >
+              {status === 'ready' &&
+                (image ? (
+                  <div
+                    ref={imageRef}
+                    className="holo relative aspect-[488/680] w-full overflow-hidden rounded-[4.5%/3.2%] shadow-md"
+                  >
+                    <Image
+                      src={image}
+                      alt={alt}
+                      fill
+                      unoptimized
+                      sizes="(min-width: 640px) 20rem, 15rem"
+                      className="object-cover"
+                    />
+                    {foil && <span aria-hidden="true" className="foil-sheen" />}
+                    <HoloLayers foil={foil} />
+                  </div>
+                ) : (
+                  <p className="muted grid aspect-[488/680] w-full place-items-center rounded-[4.5%/3.2%] bg-surface-muted p-2 text-center text-sm">
+                    {t('noImage')}
+                  </p>
+                ))}
+            </div>
             {card?.backImageUri && (
               <div role="group" aria-label={t('faces')} className="flex flex-wrap gap-2">
                 {(['front', 'back'] as const).map((face) => {
@@ -250,6 +357,42 @@ export function CardDialog({
                     </button>
                   );
                 })}
+              </div>
+            )}
+            {navigation && (
+              // Carrossel: anterior, posição e próxima (também pelas setas do teclado e deslizando).
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary px-3"
+                  disabled={navigation.prev === null}
+                  aria-label={
+                    navigation.prev === null
+                      ? t('carouselPrevNone')
+                      : t('carouselPrev', { name: navigation.prev })
+                  }
+                  title={t('carouselHint')}
+                  onClick={() => go(-1)}
+                >
+                  <Icon name="previous" />
+                </button>
+                <p className="muted text-sm tabular-nums" aria-live="polite">
+                  {t('carouselPosition', { index: navigation.index, total: navigation.total })}
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary px-3"
+                  disabled={navigation.next === null}
+                  aria-label={
+                    navigation.next === null
+                      ? t('carouselNextNone')
+                      : t('carouselNext', { name: navigation.next })
+                  }
+                  title={t('carouselHint')}
+                  onClick={() => go(1)}
+                >
+                  <Icon name="next" />
+                </button>
               </div>
             )}
           </div>
