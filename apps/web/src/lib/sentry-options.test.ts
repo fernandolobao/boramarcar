@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ErrorEvent } from '@sentry/nextjs';
-import { sentryOptions, withoutIp } from './sentry-options';
+import { IGNORED_ERRORS, sentryOptions, withoutIp } from './sentry-options';
 
 describe('sentryOptions', () => {
   it('sem DSN, o Sentry fica desligado', () => {
@@ -30,5 +30,25 @@ describe('withoutIp', () => {
   it('rastreamento completo só em desenvolvimento', () => {
     expect(sentryOptions({}).tracesSampleRate).toBe(1);
     expect(sentryOptions({ VERCEL_ENV: 'production' }).tracesSampleRate).toBe(0.1);
+  });
+});
+
+describe('erros ignorados (ruído do navegador)', () => {
+  const ignored = (message: string) =>
+    IGNORED_ERRORS.some((p) => (typeof p === 'string' ? message.includes(p) : p.test(message)));
+  it('ignora a transição de página interrompida e o postMessage de extensão', () => {
+    expect(ignored('TimeoutError: Transition was aborted because of timeout in DOM update')).toBe(
+      true,
+    );
+    expect(
+      ignored(
+        'InvalidStateError: Transition was aborted because of invalid state. Document hidden',
+      ),
+    ).toBe(true);
+    expect(ignored("TypeError: Cannot read properties of null (reading 'postMessage')")).toBe(true);
+  });
+  it('não esconde erros do app', () => {
+    expect(ignored('Error: Failed to get session')).toBe(false);
+    expect(ignored('TypeError: Cannot read properties of undefined (reading "name")')).toBe(false);
   });
 });
