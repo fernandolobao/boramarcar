@@ -742,9 +742,7 @@ function LineEditor({
             onClick={() => makeCommander('replace')}
           >
             <Icon name="makeCommander" />
-            {commanderNames.length === 0
-              ? t('makeCommander')
-              : t('swapCommander', { current: commanderNames.join(' + ') })}
+            {commanderNames.length === 0 ? t('makeCommander') : t('swapCommander')}
           </button>
         )}
         {pairable && (

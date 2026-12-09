@@ -562,7 +562,7 @@
     "foilOf": "Foil ({name})",
     "cardText": "Card text",
     "makeCommander": "Make commander",
-    "swapCommander": "Make commander instead of {current}",
+    "swapCommander": "Replace commander",
     "addCommander": "Add as 2nd commander",
     "removeCommander": "Remove from command zone (stays in deck)",
     "commanderRemoved": "{name} left the command zone and stays in the main deck.",
