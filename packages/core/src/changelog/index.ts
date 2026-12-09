@@ -52,6 +52,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Searching cards in Portuguese now finds double-faced cards too.',
   },
   {
+    date: '2026-12-09',
+    pt: 'A janela de conquistas novas fica em duas colunas quando chegam muitas de uma vez.',
+    en: 'The new achievements window uses two columns when many arrive at once.',
+  },
+  {
     date: '2026-11-19',
     pt: 'A página do deck ficou mais limpa: nome, tipo de jogo, visibilidade e remover agora ficam em "Editar deck", no topo.',
     en: 'The deck page is cleaner: name, game type, visibility and delete now live under "Edit deck", at the top.',
