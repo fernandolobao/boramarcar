@@ -48,11 +48,16 @@ export function NewAchievements({
     setDone(true);
   };
 
+  /** Muitas conquistas de uma vez: janela mais larga e duas colunas (a partir do tablet). */
+  const many = achievements.length > 4;
+
   return (
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto max-h-[90dvh] w-[min(94vw,30rem)] overflow-y-auto rounded-2xl bg-surface p-5 text-fg shadow-2xl backdrop:bg-noite/70"
+      className={`m-auto max-h-[90dvh] overflow-y-auto rounded-2xl bg-surface p-5 text-fg shadow-2xl backdrop:bg-noite/70 ${
+        many ? 'w-[min(94vw,52rem)]' : 'w-[min(94vw,30rem)]'
+      }`}
       onClose={(e) => {
         if (isOwnEvent(e)) markSeen();
       }}
@@ -69,7 +74,7 @@ export function NewAchievements({
             <p className="muted">{t('intro')}</p>
           </div>
         </div>
-        <ul className="space-y-3">
+        <ul className={many ? 'grid gap-3 sm:grid-cols-2' : 'space-y-3'}>
           {achievements.map((a) => (
             <li key={a.id} className="flex items-start gap-3 rounded-xl bg-surface-muted p-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
