@@ -660,6 +660,24 @@ export const externalCache = pgTable(
   (t) => [index('external_cache_expires_idx').on(t.expiresAt)],
 );
 
+/**
+ * Dicionário de nomes impressos em outros idiomas (português, por enquanto) para o nome em inglês
+ * que o app guarda: importar uma lista da LigaMagic ou ler uma carta pela câmera vira uma consulta
+ * aqui, sem chamar o Scryfall. A chave é o nome normalizado (`cardNameKey`: sem acentos, minúsculas,
+ * sem pontuação). Preenchido pelo cron do Scryfall em lotes e aprendido nas importações.
+ */
+export const cardNames = pgTable(
+  'card_names',
+  {
+    lang: text('lang').notNull(),
+    nameKey: text('name_key').notNull(),
+    /** Nome em inglês (o do Oracle, que o app guarda). */
+    nameEn: text('name_en').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.lang, t.nameKey] })],
+);
+
 /** Contadores de limite de uso (janela fixa) por chave, ex.: `import:<usuário>`. */
 export const rateLimits = pgTable(
   'rate_limits',
