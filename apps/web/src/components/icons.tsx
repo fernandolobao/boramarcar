@@ -107,6 +107,9 @@ import {
   Compass,
   Info,
   NotebookPen,
+  Sparkles,
+  Palette,
+  GalleryVerticalEnd,
   ArrowDownToLine,
   Bold,
   Italic,
@@ -125,6 +128,10 @@ import {
 export type { LucideIcon };
 
 export const Icons = {
+  // Conquistas de coleção.
+  foil: Sparkles,
+  manaColors: Palette,
+  editions: GalleryVerticalEnd,
   // Editor de texto rico (avisos do /admin).
   textBold: Bold,
   textItalic: Italic,

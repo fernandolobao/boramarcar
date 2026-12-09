@@ -3,7 +3,10 @@ import type { Database } from '../client';
 import { createTestDb } from '../testing';
 import { seedGroup } from '../test/helpers';
 import { listNewAchievements, markAchievementsSeen } from './achievements';
+import { mapScryfallCard } from '@boramarcar/core';
+import { addCollectionCard } from './collection';
 import { createEvent, recordGame } from './events';
+import { getUserAchievements } from './profiles';
 
 let db: Database;
 let close: () => Promise<void>;
@@ -51,5 +54,32 @@ describe('conquistas novas (janela no painel e no perfil)', () => {
     ]);
     await markAchievementsSeen(db, { userId: owner.id, ids: ['streak_3'] });
     expect(await listNewAchievements(db, { userId: owner.id })).toEqual([]);
+  });
+});
+
+describe('conquistas de coleção (dados do banco)', () => {
+  it('a coleção chega às conquistas: 100 cópias, edição e cor da carta', async () => {
+    const { owner } = await seedGroup(db, 1);
+    await addCollectionCard(db, {
+      userId: owner.id,
+      card: mapScryfallCard({
+        id: 'forest-col',
+        name: 'Forest',
+        cmc: 0,
+        type_line: 'Basic Land — Forest',
+        colors: [],
+        color_identity: ['G'],
+        set: 'm21',
+        collector_number: '274',
+      }),
+      quantity: 100,
+      foil: false,
+    });
+    const list = await getUserAchievements(db, owner.id);
+    expect(list.find((a) => a.id === 'collection_100')).toMatchObject({ unlocked: true });
+    expect(list.find((a) => a.id === 'collection_sets_10')).toMatchObject({
+      unlocked: false,
+      progress: 1,
+    });
   });
 });
