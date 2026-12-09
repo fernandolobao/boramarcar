@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { DEFAULT_FLOW, normalizeFlow, sampleFlow, type FlowStop } from '@boramarcar/tokens/flow';
 
 /* ---------- Paleta da página ----------
@@ -275,11 +276,12 @@ const isDark = () => {
 };
 
 /**
- * Fluxo de mana: fios iridescentes que descem a página em curvas, como mana fluindo. Cores da
- * página (`ManaFlowColors`) ou o espectro padrão. Só decoração (`aria-hidden`), atrás do
- * conteúdo; com "reduzir movimento" fica parado; pausa fora da tela e com a aba escondida.
+ * Fluxo de mana em canvas 2D (o clássico): fios iridescentes que descem a página em curvas, como
+ * mana fluindo. Cores da página (`ManaFlowColors`) ou o espectro padrão. Só decoração
+ * (`aria-hidden`), atrás do conteúdo; com "reduzir movimento" fica parado; pausa fora da tela e
+ * com a aba escondida. Fica para quem não tem WebGL2 (ou pede `?aura=classica`).
  */
-export function ManaFlow() {
+function ManaFlowClassic() {
   const ref = useRef<HTMLCanvasElement>(null);
   const stops = useSyncExternalStore(
     subscribe,
@@ -389,4 +391,71 @@ export function ManaFlow() {
   }, []);
 
   return <canvas ref={ref} className="mana-flow" aria-hidden="true" />;
+}
+
+/** A aura em WebGL só carrega quando vai aparecer (three.js e os efeitos não vão no pacote da página). */
+const AuraGL = dynamic(() => import('./aura/aura-gl'), { ssr: false });
+
+/** WebGL2 disponível (e sem economia de dados): aura nova; senão, a clássica. */
+function canUseWebGL() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('aura') === 'classica') return false;
+  // `?aura=gl` força o WebGL mesmo sem placa de vídeo (para comparar e testar).
+  const forced = params.get('aura') === 'gl';
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData) return false;
+  try {
+    // Só com placa de vídeo de verdade: sem ela o navegador desenha o shader no processador
+    // (SwiftShader), o que esquenta a máquina e trava a página; aí fica a clássica, que é leve.
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: !forced });
+    if (!gl) return false;
+    if (forced) return true;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Fluxo de mana (fundo das telas do app). Protótipo: a aura em WebGL (shader + Bloom), com a
+ * clássica (canvas 2D) para quem não tem WebGL2, economiza dados ou pede `?aura=classica`.
+ */
+export function ManaFlow() {
+  const [mode, setMode] = useState<'gl' | 'classic' | null>(null);
+  const [dark, setDark] = useState(false);
+  const [still, setStill] = useState(false);
+  const stops = useSyncExternalStore(
+    subscribe,
+    () => pageFlow,
+    () => null,
+  );
+  const palette = useMemo(() => normalizeFlow(stops ?? DEFAULT_FLOW), [stops]);
+  useEffect(() => {
+    // Decidido no navegador (depende de WebGL, do endereço e do tema).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(canUseWebGL() ? 'gl' : 'classic');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const dark = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => {
+      setDark(isDark());
+      setStill(reduce.matches);
+    };
+    update();
+    const themeObserver = new MutationObserver(update);
+    themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    reduce.addEventListener('change', update);
+    dark.addEventListener('change', update);
+    return () => {
+      themeObserver.disconnect();
+      reduce.removeEventListener('change', update);
+      dark.removeEventListener('change', update);
+    };
+  }, []);
+  if (mode === 'gl') return <AuraGL palette={palette} dark={dark} still={still} />;
+  if (mode === 'classic') return <ManaFlowClassic />;
+  return null;
 }
