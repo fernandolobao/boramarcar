@@ -1755,6 +1755,10 @@
     "howToGet": "Como chegar"
   },
   "table": {
+    "layoutTitle": "Disposição da mesa",
+    "layoutHint": "Escolha onde cada um está sentado; a mesa muda na hora (também no app).",
+    "layoutOption": "Disposição {number}: {sides}",
+    "sides": { "top": "em cima", "right": "à direita", "bottom": "embaixo", "left": "à esquerda" },
     "title": "Modo mesa",
     "intro": "Contador de vida para o celular deitado no meio da mesa: cada jogador lê a sua área. No fim, o resultado vai para o encontro.",
     "open": "Abrir modo mesa",
