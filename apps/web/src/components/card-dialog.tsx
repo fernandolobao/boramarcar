@@ -278,7 +278,13 @@ export function CardDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto max-h-[94dvh] w-[min(96vw,52rem)] overflow-y-auto rounded-2xl bg-surface p-3 text-fg shadow-2xl backdrop:bg-noite/70 sm:p-5"
+      // Com o carrossel, em telas estreitas a janela fica mais baixa e a barra fixa das setas ocupa
+      // o espaço embaixo dela (sem cobrir nada); em telas largas as setas ficam dos lados.
+      className={`mx-auto w-[min(96vw,52rem)] overflow-y-auto rounded-2xl bg-surface p-3 text-fg shadow-2xl backdrop:bg-noite/70 sm:p-5 ${
+        navigation
+          ? 'mt-3 mb-[5rem] max-h-[calc(100dvh-6rem)] lg:my-auto lg:max-h-[94dvh]'
+          : 'my-auto max-h-[94dvh]'
+      }`}
       onClose={(e) => {
         if (isOwnEvent(e)) onClose();
       }}
@@ -359,48 +365,21 @@ export function CardDialog({
                 })}
               </div>
             )}
-            {navigation && (
-              // Carrossel: anterior, posição e próxima (também pelas setas do teclado e deslizando).
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary px-3"
-                  disabled={navigation.prev === null}
-                  aria-label={
-                    navigation.prev === null
-                      ? t('carouselPrevNone')
-                      : t('carouselPrev', { name: navigation.prev })
-                  }
-                  title={t('carouselHint')}
-                  onClick={() => go(-1)}
-                >
-                  <Icon name="previous" />
-                </button>
-                <p className="muted text-sm tabular-nums" aria-live="polite">
-                  {t('carouselPosition', { index: navigation.index, total: navigation.total })}
-                </p>
-                <button
-                  type="button"
-                  className="btn-secondary px-3"
-                  disabled={navigation.next === null}
-                  aria-label={
-                    navigation.next === null
-                      ? t('carouselNextNone')
-                      : t('carouselNext', { name: navigation.next })
-                  }
-                  title={t('carouselHint')}
-                  onClick={() => go(1)}
-                >
-                  <Icon name="next" />
-                </button>
-              </div>
-            )}
           </div>
           <div className="min-w-0 space-y-3">
             <div className="flex items-start justify-between gap-2">
               <h2 id={titleId} className="text-lg leading-tight font-semibold">
                 {card?.name ?? name}
               </h2>
+              {navigation && (
+                // Telas largas: a posição fica no topo (as setas estão dos lados da janela).
+                <p
+                  className="muted ms-auto hidden self-center text-sm tabular-nums lg:block"
+                  aria-live="polite"
+                >
+                  {t('carouselPosition', { index: navigation.index, total: navigation.total })}
+                </p>
+              )}
               <button
                 type="button"
                 className="btn-secondary shrink-0 px-2 sm:px-3"
@@ -467,6 +446,7 @@ export function CardDialog({
           </div>
         </div>
       )}
+      {open && navigation && <CarouselControls navigation={navigation} onGo={go} />}
     </dialog>
   );
 }
@@ -578,6 +558,57 @@ export function CardNames({
           <CardName name={name} />
         </Fragment>
       ))}
+    </>
+  );
+}
+
+/**
+ * Controles do carrossel fora da caixa da carta, sobre o fundo escurecido, para não mudarem de
+ * lugar conforme a altura de cada carta: setas dos lados da janela em telas largas; em telas
+ * estreitas (sem espaço ao lado), uma barra fixa embaixo com as setas e a posição.
+ */
+function CarouselControls({
+  navigation,
+  onGo,
+}: {
+  navigation: CardNavigation;
+  onGo: (dir: 1 | -1) => void;
+}) {
+  const t = useTranslations('decks');
+  const arrow = (dir: 1 | -1, className: string) => {
+    const target = dir > 0 ? navigation.next : navigation.prev;
+    const label =
+      target === null
+        ? t(dir > 0 ? 'carouselNextNone' : 'carouselPrevNone')
+        : t(dir > 0 ? 'carouselNext' : 'carouselPrev', { name: target });
+    return (
+      <button
+        type="button"
+        className={`btn-secondary size-12 rounded-full p-0 shadow-lg disabled:opacity-40 ${className}`}
+        disabled={target === null}
+        aria-label={label}
+        title={t('carouselHint')}
+        onClick={() => onGo(dir)}
+      >
+        <Icon name={dir > 0 ? 'next' : 'previous'} />
+      </button>
+    );
+  };
+  return (
+    <>
+      {/* Telas largas: setas dos lados, no meio da altura da tela. */}
+      {arrow(-1, 'fixed top-1/2 left-4 z-10 hidden -translate-y-1/2 lg:inline-flex xl:left-8')}
+      {arrow(1, 'fixed top-1/2 right-4 z-10 hidden -translate-y-1/2 lg:inline-flex xl:right-8')}
+      {/* Telas estreitas: barra fixa embaixo, com as setas e a posição. */}
+      <div className="fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 flex justify-center lg:hidden">
+        <div className="flex items-center gap-3 rounded-full bg-surface/95 px-2 py-1.5 text-fg shadow-xl">
+          {arrow(-1, '')}
+          <p className="min-w-16 px-1 text-center text-sm tabular-nums" aria-live="polite">
+            {t('carouselPosition', { index: navigation.index, total: navigation.total })}
+          </p>
+          {arrow(1, '')}
+        </div>
+      </div>
     </>
   );
 }

@@ -649,23 +649,25 @@ describe('carrossel na janela da carta', () => {
     tile('c', 'Craterhoof Behemoth', '5', 8),
   ];
 
+  // jsdom não aplica o CSS: os controles largos (lados) e estreitos (barra embaixo) existem os
+  // dois aqui; no navegador, só um aparece (e só ele chega ao leitor de tela).
   it('passa para a próxima e a anterior na ordem da grade (número de coleção), também pelas setas', () => {
     wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Ampliar Craterhoof Behemoth' }));
     let dialog = screen.getByRole('dialog', { name: 'Craterhoof Behemoth' });
-    expect(within(dialog).getByText('1 de 3')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('1 de 3')[0]).toBeInTheDocument();
     expect(
-      within(dialog).getByRole('button', { name: /Carta anterior \(esta é a primeira\)/ }),
+      within(dialog).getAllByRole('button', { name: /Carta anterior \(esta é a primeira\)/ })[0]!,
     ).toBeDisabled();
     fireEvent.click(
-      within(dialog).getByRole('button', { name: 'Próxima carta: Birds of Paradise' }),
+      within(dialog).getAllByRole('button', { name: 'Próxima carta: Birds of Paradise' })[0]!,
     );
     dialog = screen.getByRole('dialog', { name: 'Birds of Paradise' });
-    expect(within(dialog).getByText('2 de 3')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('2 de 3')[0]).toBeInTheDocument();
     fireEvent.keyDown(dialog, { key: 'ArrowRight' });
     dialog = screen.getByRole('dialog', { name: 'Avenger of Zendikar' });
     expect(
-      within(dialog).getByRole('button', { name: /Próxima carta \(esta é a última\)/ }),
+      within(dialog).getAllByRole('button', { name: /Próxima carta \(esta é a última\)/ })[0]!,
     ).toBeDisabled();
     fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
     expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
