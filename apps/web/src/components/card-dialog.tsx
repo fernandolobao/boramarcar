@@ -18,7 +18,8 @@ import {
 import { createPortal } from 'react-dom';
 import { api } from '@/lib/api';
 import { Icon } from './icons';
-import { ManaCost, ManaText } from './mana';
+import { GlossaryText } from './glossary-text';
+import { ManaCost } from './mana';
 import { printLabel } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
 import { flipCard } from './card-flip';
@@ -67,7 +68,8 @@ function FaceText({
     <>
       {text && (
         <div className="space-y-1 text-sm whitespace-pre-line">
-          <ManaText text={text} />
+          {/* Palavras-chave e termos com a definição ao passar o mouse, focar ou tocar. */}
+          <GlossaryText text={text} />
         </div>
       )}
       {power != null && toughness != null && (

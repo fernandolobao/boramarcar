@@ -358,6 +358,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-09',
+    pt: 'Na janela da carta, palavras-chave e termos do texto (voar, atropelar, grimório…) mostram a definição ao passar o mouse ou tocar.',
+    en: 'In the card window, keywords and terms in the text (flying, trample, library…) show their definition on hover or tap.',
+  },
+  {
+    date: '2026-12-09',
     pt: 'Na janela de uma carta (deck, coleção e nomes de carta), o texto dela aparece escrito ao lado da imagem, com poder/resistência e a face à mostra nas cartas de duas faces.',
     en: 'In a card window (deck, collection and card names), its rules text appears written next to the image, with power/toughness and the visible face on double-faced cards.',
   },

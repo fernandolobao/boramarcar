@@ -545,3 +545,44 @@ export function glossaryKeywordsIn(text: string, locale: LearnLocale) {
     .sort((a, b) => a.index - b.index)
     .map(({ entry }) => ({ id: entry.id, lesson: entry.lesson, ...entry[locale] }));
 }
+
+/**
+ * Termos que não marcamos no texto da carta: "Counter" também é "anular" ("counter target spell"),
+ * e a definição do glossário (marcador) estaria errada ali.
+ */
+const AMBIGUOUS_IN_CARD_TEXT = new Set(['counter']);
+
+export type GlossarySegment =
+  { text: string } | { text: string; id: string; term: string; definition: string };
+
+/**
+ * O texto da carta em trechos, marcando a **primeira** vez que aparece cada palavra-chave ou termo
+ * do glossário (em inglês, como o Scryfall manda, ou em português), como palavra inteira e sem
+ * diferenciar maiúsculas. Sem sobreposição: quando dois termos começam no mesmo lugar, vale o mais
+ * longo. Cada trecho marcado traz o termo e a definição no idioma pedido (janela da carta).
+ */
+export function glossarySegments(text: string, locale: LearnLocale): GlossarySegment[] {
+  if (!text) return [];
+  const hits: { start: number; end: number; entry: GlossaryEntry }[] = [];
+  for (const entry of GLOSSARY) {
+    if (AMBIGUOUS_IN_CARD_TEXT.has(entry.en.term.toLowerCase())) continue;
+    let best: RegExpExecArray | null = null;
+    for (const term of [entry.en.term, entry['pt-BR'].term]) {
+      const match = new RegExp(`(?<!\\p{L})${escapeRegExp(term)}(?!\\p{L})`, 'iu').exec(text);
+      if (match && (!best || match.index < best.index)) best = match;
+    }
+    if (best) hits.push({ start: best.index, end: best.index + best[0].length, entry });
+  }
+  hits.sort((a, b) => a.start - b.start || b.end - a.end);
+  const segments: GlossarySegment[] = [];
+  let cursor = 0;
+  for (const hit of hits) {
+    if (hit.start < cursor) continue;
+    if (hit.start > cursor) segments.push({ text: text.slice(cursor, hit.start) });
+    const { term, text: definition } = hit.entry[locale];
+    segments.push({ text: text.slice(hit.start, hit.end), id: hit.entry.id, term, definition });
+    cursor = hit.end;
+  }
+  if (cursor < text.length) segments.push({ text: text.slice(cursor) });
+  return segments;
+}
