@@ -572,6 +572,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Group invites now offer "Learn to play", and whoever completes the basics and hasn’t played yet shows up in the group as ready for the first table.',
   },
   {
+    date: '2026-12-09',
+    pt: 'O fundo com a faixa de luz ficou mais bonito: agora ele é desenhado pela placa de vídeo, com brilho de verdade no tema escuro.',
+    en: 'The background light ribbon looks better: it is now drawn by the graphics card, with a real glow in the dark theme.',
+  },
+  {
     date: '2026-11-27',
     pt: 'O glossário de palavras-chave chegou ao app: em "Aprender a jogar" e no botão do centro do modo mesa, sem sair da partida.',
     en: 'The keyword glossary is now in the app: in "Learn to play" and in table mode’s center button, without leaving the game.',
