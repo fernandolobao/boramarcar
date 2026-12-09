@@ -537,6 +537,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'The keyword glossary is now in the app: in "Learn to play" and in table mode’s center button, without leaving the game.',
   },
   {
+    date: '2026-12-09',
+    pt: 'O glossário ganhou 24 mecânicas que aparecem muito nos decks: proeza, reforço, reciclar, convocar, tempestade, infectar, veneno, tesouro, monarca, descobrir, explorar, parceiro e outras.',
+    en: 'The glossary has 24 new mechanics common in decks: prowess, kicker, cycling, convoke, storm, infect, poison, treasure, monarch, discover, explore, partner and more.',
+  },
+  {
     date: '2026-11-20',
     pt: 'O link da retrospectiva do mês agora abre só aquele mês: quem recebe o de outubro não vê os outros meses do grupo. Na loja, quem não é da equipe vê só o primeiro nome de quem joga o torneio.',
     en: 'The monthly recap link now opens only that month: whoever gets October’s can’t see the group’s other months. In stores, people outside the staff see only the first name of tournament players.',
