@@ -429,3 +429,66 @@ describe('conquistas da trilha "Aprender a jogar" (12.1)', () => {
     expect(find(list, 'learn_path')).toMatchObject({ unlocked: false, progress: 6 });
   });
 });
+
+describe('conquistas de coleção', () => {
+  const find = (list: Achievement[], id: AchievementId) => list.find((a) => a.id === id)!;
+  const day = (d: number) => new Date(Date.UTC(2026, 10, d, 12));
+  const line = (
+    name: string,
+    d: number,
+    extra: Partial<{
+      quantity: number;
+      foil: boolean;
+      setCode: string;
+      colors: string[];
+      typeLine: string;
+    }> = {},
+  ) => ({
+    name,
+    addedAt: day(d),
+    quantity: extra.quantity ?? 1,
+    foil: extra.foil ?? false,
+    setCode: extra.setCode ?? 'cmm',
+    colors: extra.colors ?? [],
+    typeLine: extra.typeLine ?? 'Artifact',
+  });
+  const get = (collection: ReturnType<typeof line>[]) =>
+    computeAchievements('me', [], [], { collection });
+
+  it('cópias, foils e edições: marca o dia em que a meta passou', () => {
+    const list = get([
+      line('Forest', 1, { quantity: 60 }),
+      line('Island', 3, { quantity: 45, foil: true }),
+      ...Array.from({ length: 10 }, (_, i) => line(`Carta ${i}`, 5 + i, { setCode: `s${i}` })),
+    ]);
+    expect(find(list, 'collection_100')).toMatchObject({ unlocked: true, unlockedAt: day(3) });
+    expect(find(list, 'collection_foils_10')).toMatchObject({ unlocked: true, unlockedAt: day(3) });
+    expect(find(list, 'collection_500')).toMatchObject({ unlocked: false, progress: 115 });
+    // cmm (Forest/Island) + s0…s8 = 10 edições no dia 13.
+    expect(find(list, 'collection_sets_10')).toMatchObject({ unlocked: true, unlockedAt: day(13) });
+  });
+
+  it('cinco cores (uma carta de cada cor), a mesma carta em 3 edições e 20 lendárias', () => {
+    const colors = ['W', 'U', 'B', 'R'].map((c, i) => line(`Mono ${c}`, i + 1, { colors: [c] }));
+    let list = get([...colors, line('Multicor', 9, { colors: ['G', 'W'] })]);
+    expect(find(list, 'collection_colors_5')).toMatchObject({ unlocked: false, progress: 4 });
+    list = get([...colors, line('Llanowar Elves', 10, { colors: ['G'] })]);
+    expect(find(list, 'collection_colors_5')).toMatchObject({
+      unlocked: true,
+      unlockedAt: day(10),
+    });
+
+    list = get(['a', 'b', 'c'].map((set, i) => line('Sol Ring', i + 1, { setCode: set })));
+    expect(find(list, 'collection_prints_3')).toMatchObject({ unlocked: true, unlockedAt: day(3) });
+
+    list = get(
+      Array.from({ length: 20 }, (_, i) =>
+        line(`Lenda ${i}`, i + 1, { typeLine: 'Legendary Creature — Elf' }),
+      ),
+    );
+    expect(find(list, 'collection_legends_20')).toMatchObject({
+      unlocked: true,
+      unlockedAt: day(20),
+    });
+  });
+});

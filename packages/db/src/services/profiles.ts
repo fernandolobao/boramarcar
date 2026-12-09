@@ -8,6 +8,8 @@ import {
 import { and, eq, inArray, lte } from 'drizzle-orm';
 import type { Database } from '../client';
 import {
+  cards,
+  collectionCards,
   deckCards,
   events,
   gamePlayers,
@@ -140,7 +142,7 @@ async function listTournamentResults(db: Database, userId: string) {
  * encontros desses grupos que tiveram partida (para "4 encontros seguidos") e o fuso dele.
  */
 async function achievementContext(db: Database, userId: string): Promise<AchievementContext> {
-  const [mine, [person], cups, lessons] = await Promise.all([
+  const [mine, [person], cups, lessons, collection] = await Promise.all([
     db
       .select({ groupId: groupMembers.groupId })
       .from(groupMembers)
@@ -151,10 +153,34 @@ async function achievementContext(db: Database, userId: string): Promise<Achieve
       .select({ lessonId: learnProgress.lessonId, completedAt: learnProgress.completedAt })
       .from(learnProgress)
       .where(eq(learnProgress.userId, userId)),
+    // Coleção (conquistas de coleção): só o que as metas usam, sem preços nem imagens.
+    db
+      .select({
+        name: collectionCards.cardName,
+        quantity: collectionCards.quantity,
+        foil: collectionCards.isFoil,
+        addedAt: collectionCards.createdAt,
+        setCode: cards.setCode,
+        colors: cards.colors,
+        typeLine: cards.typeLine,
+      })
+      .from(collectionCards)
+      .leftJoin(cards, eq(cards.scryfallId, collectionCards.scryfallId))
+      .where(eq(collectionCards.userId, userId)),
   ]);
+  const owned = collection.map((c) => ({
+    ...c,
+    colors: c.colors ?? [],
+    typeLine: c.typeLine ?? '',
+  }));
   const groupIds = mine.map((m) => m.groupId);
   if (!groupIds.length) {
-    return { timeZone: person?.timeZone ?? undefined, tournaments: cups, lessons };
+    return {
+      timeZone: person?.timeZone ?? undefined,
+      tournaments: cups,
+      lessons,
+      collection: owned,
+    };
   }
   const [members, held] = await Promise.all([
     db
@@ -182,6 +208,7 @@ async function achievementContext(db: Database, userId: string): Promise<Achieve
     timeZone: person?.timeZone ?? undefined,
     tournaments: cups,
     lessons,
+    collection: owned,
   };
 }
 

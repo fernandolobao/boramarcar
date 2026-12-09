@@ -41,4 +41,12 @@ export const ACHIEVEMENT_ICON: Record<AchievementId, IconName> = {
   events_streak_4: 'eventStreak',
   months_12: 'allYear',
   enturmado: 'join',
+  collection_100: 'collection',
+  collection_500: 'collection',
+  collection_sets_10: 'editions',
+  collection_sets_25: 'editions',
+  collection_foils_10: 'foil',
+  collection_colors_5: 'manaColors',
+  collection_prints_3: 'editions',
+  collection_legends_20: 'monarch',
 };

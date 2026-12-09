@@ -107,11 +107,18 @@ import {
   Compass,
   Info,
   NotebookPen,
+  Sparkles,
+  Palette,
+  GalleryVerticalEnd,
 } from 'lucide-react';
 
 export type { LucideIcon };
 
 export const Icons = {
+  // Conquistas de coleção.
+  foil: Sparkles,
+  manaColors: Palette,
+  editions: GalleryVerticalEnd,
   // Ações genéricas
   add: Plus,
   edit: Pencil,

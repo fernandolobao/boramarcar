@@ -1368,6 +1368,38 @@
       "learn_master": {
         "name": "Mestre da trilha",
         "description": "Concluir todas as lições e acertar todos os desafios de \"Aprender a jogar\"."
+      },
+      "collection_100": {
+        "name": "Estante cheia",
+        "description": "Ter 100 cópias de cartas na coleção."
+      },
+      "collection_500": {
+        "name": "Colecionador",
+        "description": "Ter 500 cópias de cartas na coleção."
+      },
+      "collection_sets_10": {
+        "name": "Turista do multiverso",
+        "description": "Ter cartas de 10 edições diferentes na coleção."
+      },
+      "collection_sets_25": {
+        "name": "Viajante dos planos",
+        "description": "Ter cartas de 25 edições diferentes na coleção."
+      },
+      "collection_foils_10": {
+        "name": "Tudo que reluz",
+        "description": "Ter 10 cartas foil na coleção."
+      },
+      "collection_colors_5": {
+        "name": "Cinco cores",
+        "description": "Ter na coleção pelo menos uma carta de cada cor (branca, azul, preta, vermelha e verde)."
+      },
+      "collection_prints_3": {
+        "name": "Variações sobre um tema",
+        "description": "Ter a mesma carta em 3 edições diferentes."
+      },
+      "collection_legends_20": {
+        "name": "Panteão",
+        "description": "Ter 20 cartas lendárias diferentes na coleção."
       }
     },
     "tabsLabel": "Conquistas",

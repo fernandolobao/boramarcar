@@ -1368,6 +1368,38 @@
       "learn_master": {
         "name": "Path master",
         "description": "Complete every lesson and get every challenge right in \"Learn to play\"."
+      },
+      "collection_100": {
+        "name": "Full shelf",
+        "description": "Have 100 card copies in your collection."
+      },
+      "collection_500": {
+        "name": "Collector",
+        "description": "Have 500 card copies in your collection."
+      },
+      "collection_sets_10": {
+        "name": "Multiverse tourist",
+        "description": "Have cards from 10 different sets in your collection."
+      },
+      "collection_sets_25": {
+        "name": "Planeswalker",
+        "description": "Have cards from 25 different sets in your collection."
+      },
+      "collection_foils_10": {
+        "name": "All that glitters",
+        "description": "Have 10 foil cards in your collection."
+      },
+      "collection_colors_5": {
+        "name": "Five colors",
+        "description": "Have at least one card of each color in your collection (white, blue, black, red and green)."
+      },
+      "collection_prints_3": {
+        "name": "Variations on a theme",
+        "description": "Have the same card in 3 different sets."
+      },
+      "collection_legends_20": {
+        "name": "Pantheon",
+        "description": "Have 20 different legendary cards in your collection."
       }
     },
     "tabsLabel": "Achievements",

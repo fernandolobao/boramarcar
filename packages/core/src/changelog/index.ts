@@ -537,6 +537,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Oito conquistas novas de coleção: 100 e 500 cópias, cartas de 10 e 25 edições, 10 foils, as cinco cores, a mesma carta em 3 edições e 20 lendárias.',
+    en: 'Eight new collection achievements: 100 and 500 copies, cards from 10 and 25 sets, 10 foils, all five colors, the same card in 3 sets and 20 legendaries.',
+  },
+  {
     date: '2026-11-27',
     pt: 'Página do grupo em abas: "Grupo" e "Locais". Criar um grupo novo ou entrar em outro agora fica em Configurações → Grupos.',
     en: 'The group page now has tabs: "Group" and "Places". Creating a new group or joining another one is now under Settings → Groups.',

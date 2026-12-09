@@ -235,6 +235,14 @@ export const ACHIEVEMENT_IDS = [
   'learn_intermediate',
   'learn_challenges_intermediate',
   'learn_master',
+  'collection_100',
+  'collection_500',
+  'collection_sets_10',
+  'collection_sets_25',
+  'collection_foils_10',
+  'collection_colors_5',
+  'collection_prints_3',
+  'collection_legends_20',
 ] as const;
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];
 
