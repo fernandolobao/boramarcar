@@ -92,7 +92,11 @@ function createAuth() {
                 ?.retryAfterSeconds;
               return { allowed: false, retryAfter: retry ?? rule.window };
             }
-            throw error;
+            // O banco falhou ao contar (instável por um instante): deixa entrar em vez de
+            // derrubar o login de todo mundo (visto no Sentry em 12/2026). O limite volta a valer
+            // no próximo pedido.
+            console.warn('[auth] limite de tentativas indisponível; liberando', error);
+            return { allowed: true, retryAfter: null };
           }
         },
       },
