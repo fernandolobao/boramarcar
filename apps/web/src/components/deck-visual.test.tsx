@@ -599,3 +599,36 @@ describe('tornar comandante', () => {
     expect(within(dialog).queryByRole('button', { name: /comandante/ })).toBeNull();
   });
 });
+
+describe('tirar do comando', () => {
+  it('o comandante sai da zona de comando para o deck principal, sem sair do deck', async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : undefined });
+        return Response.json({ moved: 1 });
+      }),
+    );
+    wrap(<DeckCards deckId="d" lines={lines} isOwner deckFormat="commander" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Omnath, Locus of Mana' }));
+    const dialog = screen.getByRole('dialog', { name: 'Omnath, Locus of Mana' });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Tirar do comando (fica no deck)' }),
+      );
+    });
+    expect(calls.at(-1)).toEqual({
+      url: '/api/v1/decks/d/lines/move',
+      body: { name: 'Omnath, Locus of Mana', from: 'commander', to: 'mainboard' },
+    });
+    // Carta fora do comando não mostra o botão.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Elvish Mystic' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Elvish Mystic' })).queryByRole('button', {
+        name: /Tirar do comando/,
+      }),
+    ).toBeNull();
+  });
+});

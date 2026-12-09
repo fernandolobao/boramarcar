@@ -564,6 +564,8 @@
     "makeCommander": "Tornar comandante",
     "swapCommander": "Tornar comandante no lugar de {current}",
     "addCommander": "Adicionar como 2º comandante",
+    "removeCommander": "Tirar do comando (fica no deck)",
+    "commanderRemoved": "{name} saiu do comando e continua no deck principal.",
     "commanderSaved": "{name} agora é comandante.",
     "cardLoading": "Carregando a carta…",
     "cardMissing": "Carta não encontrada no Scryfall.",

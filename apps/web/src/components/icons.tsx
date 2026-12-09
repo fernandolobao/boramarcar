@@ -107,6 +107,7 @@ import {
   Compass,
   Info,
   NotebookPen,
+  ArrowDownToLine,
 } from 'lucide-react';
 
 export type { LucideIcon };
@@ -164,6 +165,8 @@ export const Icons = {
   swap: ArrowLeftRight,
   /** Tornar a carta comandante do deck. */
   makeCommander: Crown,
+  /** Tirar a carta da zona de comando (ela volta ao deck principal). */
+  removeCommander: ArrowDownToLine,
   done: Check,
   /** Deck em rascunho (11.2). */
   draft: NotebookPen,

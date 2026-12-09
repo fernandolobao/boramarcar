@@ -207,6 +207,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Inviting people is simpler: "Copy link" next to the link and "Download QR code" right below the QR code.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Dá para tirar uma carta da zona de comando sem tirá-la do deck: na janela do comandante, "Tirar do comando" a leva para o deck principal.',
+    en: 'You can take a card out of the command zone without removing it from the deck: in the commander window, "Remove from command zone" moves it to the main deck.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Deck em rascunho agora é sempre privado. Ao publicar, você escolhe quem vê: só você, o grupo ou qualquer pessoa com o link.',
     en: 'Draft decks are now always private. When you publish, you choose who sees it: only you, the group or anyone with the link.',
