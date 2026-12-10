@@ -387,6 +387,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Table mode: when you draw who goes first, the menu closes and that player’s area glows like a foil card. Commander damage and counters are bigger and show just the commander’s name.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Na análise do deck, "Melhore com o que você já tem" mostra, para cada função em falta, as cartas da sua coleção que cabem no deck e, se quiser, as mais baratas para comprar, em reais.',
+    en: 'In the deck analysis, "Improve with what you already have" shows, for each missing role, the cards in your collection that fit the deck and, if you like, the cheapest ones to buy, priced in reais.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Na análise do deck, em "Mão inicial", o botão "Sortear mão inicial" abre o teste da mão: compre 7, faça mulligan escolhendo as cartas do fundo e veja as próximas compras.',
     en: 'In the deck analysis, under "Opening hand", the "Draw a sample hand" button opens the hand test: draw 7, mulligan by choosing the bottom cards and see the next draws.',

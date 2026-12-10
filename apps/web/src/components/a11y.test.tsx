@@ -29,6 +29,7 @@ import { ManaOrb } from './mana-orb';
 import { BracketCard, HandOdds, ManaBaseTable } from './deck-analysis';
 import { OpeningHand } from './opening-hand';
 import { DeckRoles, RefreshAnalysis } from './deck-roles';
+import { DeckUpgrades } from './deck-upgrades';
 import { DeckComparisonCard } from './deck-comparison';
 import { openingHandOdds } from '@boramarcar/core';
 import { EventManage, EventStatusBadge } from './event-manage';
@@ -477,6 +478,7 @@ const cases: [string, ReactElement][] = [
     />,
   ],
   ['RefreshAnalysis', <RefreshAnalysis key="ra" deckId="d" stale />],
+  ['DeckUpgrades', <DeckUpgrades key="du" deckId="d" />],
   [
     'DeckRoles',
     <DeckRoles
