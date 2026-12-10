@@ -21,7 +21,7 @@ import { isLocale, LOCALE_COOKIE } from '@/i18n/config';
 import { Icon } from '@/components/icons';
 import { BrandOrb } from '@/components/brand-orb';
 import { FloatingOrb } from '@/components/floating-orb';
-import { ORB_FOOTER_ID, ORB_HEADER_ID } from '@/components/floating-orb-ids';
+import { ORB_HEADER_ID } from '@/components/floating-orb-ids';
 import { Logo } from '@/components/logo';
 import { UserMenu } from '@/components/user-menu';
 import { TIME_ZONE_COOKIE } from '@/i18n/config';
@@ -147,7 +147,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <div className="space-y-6">{children}</div>
         </ViewTransition>
       </main>
-      <footer id={ORB_FOOTER_ID} className="mx-auto max-w-5xl px-4 pb-8 text-sm print:hidden">
+      {/* pb-28: respiro do tamanho do orbe flutuante (80px + margem), para ele não cobrir o fim. */}
+      <footer className="mx-auto max-w-5xl px-4 pb-28 text-sm print:hidden">
         <FooterLinks signedIn />
       </footer>
       {/* Cabeçalho fora da tela: o orbe flutua no canto e abre a navegação e o rodapé. */}

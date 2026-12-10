@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { BrandOrb } from './brand-orb';
-import { ORB_FOOTER_ID, ORB_HEADER_ID } from './floating-orb-ids';
+import { ORB_HEADER_ID } from './floating-orb-ids';
 import { Icon, type IconName } from './icons';
 
 export interface OrbLink {
@@ -17,36 +17,32 @@ export interface OrbLink {
 /**
  * Orbe flutuante: quando o cabeçalho sai da tela pela rolagem, o orbe da marca aparece no canto
  * inferior direito e abre um painel com a navegação principal e os links do rodapé (e "Voltar ao
- * topo"). Some quando o cabeçalho ou o rodapé estão à vista (aí os links já estão na tela), então
- * nunca cobre o fim da página. Esc ou um clique fora fecham, e o foco volta para o orbe.
+ * topo"). Some só enquanto o cabeçalho está à vista; no fim da página continua (o rodapé tem um
+ * respiro embaixo do tamanho do orbe, para o último link nunca ficar por trás dele). Esc ou um clique fora fecham, e o foco volta para o orbe.
  */
 export function FloatingOrb({ main, more }: { main: OrbLink[]; more: OrbLink[] }) {
   const t = useTranslations('nav');
   const pathname = usePathname();
   const id = useId();
   const [headerVisible, setHeaderVisible] = useState(true);
-  const [footerVisible, setFooterVisible] = useState(false);
   // Aberto na página onde foi aberto: trocar de página fecha sem precisar de efeito.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const shown = !headerVisible && !footerVisible;
-  // O orbe sumir (cabeçalho ou rodapé à vista) também fecha.
+  const shown = !headerVisible;
+  // O orbe sumir (cabeçalho à vista) também fecha.
   const open = shown && openOn === pathname;
   const setOpen = (value: boolean) => setOpenOn(value ? pathname : null);
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
     const header = document.getElementById(ORB_HEADER_ID);
-    const footer = document.getElementById(ORB_FOOTER_ID);
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (entry.target === header) setHeaderVisible(entry.isIntersecting);
-        if (entry.target === footer) setFooterVisible(entry.isIntersecting);
       }
     });
     if (header) observer.observe(header);
-    if (footer) observer.observe(footer);
     return () => observer.disconnect();
   }, []);
 
@@ -80,7 +76,7 @@ export function FloatingOrb({ main, more }: { main: OrbLink[]; more: OrbLink[] }
 
   return (
     <div
-      // Fora da tela (e inerte) enquanto o cabeçalho ou o rodapé estão à vista.
+      // Fora da tela (e inerte) enquanto o cabeçalho está à vista.
       inert={!shown}
       aria-hidden={!shown || undefined}
       className={`fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 flex flex-col items-end gap-3 transition duration-200 motion-reduce:transition-none print:hidden ${
@@ -145,9 +141,11 @@ export function FloatingOrb({ main, more }: { main: OrbLink[]; more: OrbLink[] }
         aria-label={open ? t('orbClose') : t('orbOpen')}
         title={open ? t('orbClose') : t('orbOpen')}
         onClick={() => setOpen(!open)}
-        className="grid size-14 cursor-pointer place-items-center rounded-full border border-line-strong bg-surface/90 shadow-xl backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        // Sem fundo nem borda: só o orbe, grande, com uma sombra que segue a forma dele (para se
+        // destacar sobre cartões e imagens).
+        className="grid size-20 cursor-pointer place-items-center rounded-full drop-shadow-[0_6px_14px_color-mix(in_srgb,var(--color-noite)_45%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
-        <BrandOrb size={40} />
+        <BrandOrb size={80} />
       </button>
     </div>
   );
