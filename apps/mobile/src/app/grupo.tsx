@@ -6,6 +6,7 @@ import { previousMonth } from '@boramarcar/core/integration';
 import { Avatar } from '@/components/avatar';
 import { ConfirmButton } from '@/components/confirm-button';
 import { AttendanceCard } from '@/components/attendance-card';
+import { Icon } from '@/components/icons';
 import { GroupSettingsCard, SeasonsCard } from '@/components/group-settings';
 import { TextField } from '@/components/fields';
 import { NoGroup } from '@/components/no-group';
@@ -75,7 +76,7 @@ function MemberRow({
         {/* Foto, nome e papel: tocar abre o perfil (como no site). */}
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={`${t('profileOpen', { name: member.name })}${isSelf ? ` (${t('groupYou')})` : ''}, ${t(ROLE_LABEL[member.role])}`}
+          accessibilityLabel={`${t('profileOpen', { name: member.name })}${isSelf ? ` (${t('groupYou')})` : ''}, ${t(ROLE_LABEL[member.role])}${member.readyForFirstTable ? `, ${t('groupReadyForFirstTable')}` : ''}`}
           onPress={() =>
             router.push({ pathname: '/jogadores/[id]', params: { id: member.userId } })
           }
@@ -97,6 +98,29 @@ function MemberRow({
             <AppText muted style={{ fontSize: 13 }}>
               {t(ROLE_LABEL[member.role])}
             </AppText>
+            {member.readyForFirstTable ? (
+              // Mesmo selo do site (grupo/page.tsx): borda, ícone de lições e o texto.
+              <View
+                style={{
+                  marginTop: 4,
+                  alignSelf: 'flex-start',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surface,
+                }}
+              >
+                <Icon name="lessons" size={14} color={colors.text} />
+                <AppText style={{ fontSize: 12, fontWeight: '600' }}>
+                  {t('groupReadyForFirstTable')}
+                </AppText>
+              </View>
+            ) : null}
           </View>
         </Pressable>
         {hasActions && (
