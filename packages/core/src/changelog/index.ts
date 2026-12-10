@@ -517,6 +517,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In Commander, "Add card" search shows only cards in the commander’s identity, and ArcanaKin warns before adding a card outside it, with the colors that break the rule.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No editor de deck do app, a busca mostra só cartas da identidade de cor do comandante, avisa quando uma carta fica fora dela e ajuda a mover ou remover essas cartas.',
+    en: 'In the app’s deck editor, the search shows only cards in the commander’s color identity, warns when a card falls outside it and helps move or remove those cards.',
+  },
+  {
     date: '2026-11-18',
     pt: 'No editor de deck, vários toques no − ou + agora viram uma gravação só, sem travar o campo.',
     en: 'In the deck editor, several taps on − or + now save once, without locking the field.',

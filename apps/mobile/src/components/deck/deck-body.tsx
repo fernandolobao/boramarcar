@@ -12,6 +12,8 @@ import { CardGrid, CardTile } from '@/components/card-tile';
 import { Choices } from '@/components/ds/choices';
 import { CardViewer } from './card-viewer';
 import { AddCardForm, LineEditor, usePrintPicker } from './deck-edit';
+import { colorNames, commanderIdentity, IdentityFix, OutsideIdentityBadge } from './identity';
+import { outsideIdentity } from '@boramarcar/core/analysis';
 import { ManaCost, manaCostLabel } from '@/components/mana';
 import { formatLabel } from '@/components/table/labels';
 import { StackSection } from '@/components/stack';
@@ -62,8 +64,19 @@ function Section({
   );
 }
 
-/** Uma linha de carta: toque abre a carta grande (imagem, verso, edição e texto). */
-function LineRow({ line, onOpen }: { line: DeckLine; onOpen: () => void }) {
+/**
+ * Uma linha de carta: toque abre a carta grande (imagem, verso, edição e texto). `outside`: as
+ * cores fora da identidade do comandante (11.5), com o selo.
+ */
+function LineRow({
+  line,
+  outside = [],
+  onOpen,
+}: {
+  line: DeckLine;
+  outside?: readonly string[];
+  onOpen: () => void;
+}) {
   const colors = useColors();
   const set = line.card?.setCode?.toUpperCase();
   return (
@@ -74,6 +87,7 @@ function LineRow({ line, onOpen }: { line: DeckLine; onOpen: () => void }) {
         manaCostLabel(line.card?.manaCost),
         set,
         line.proxies ? t('deckProxiesOf', { count: line.proxies }) : '',
+        outside.length ? t('deckIdentityBadgeLabel', { colors: colorNames(outside) }) : '',
       ]
         .filter(Boolean)
         .join(', ')}
@@ -91,9 +105,10 @@ function LineRow({ line, onOpen }: { line: DeckLine; onOpen: () => void }) {
       <AppText style={{ minWidth: 28, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
         {line.quantity}
       </AppText>
-      <AppText style={{ flex: 1 }} numberOfLines={2}>
-        {line.name}
-      </AppText>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText numberOfLines={2}>{line.name}</AppText>
+        <OutsideIdentityBadge colors={outside} />
+      </View>
       <ManaCost cost={line.card?.manaCost} size={14} />
       {line.proxies > 0 && (
         <AppText
@@ -145,6 +160,8 @@ export function DeckBody({
     await onChanged?.();
   };
   const printPicker = usePrintPicker(deck.id, changed);
+  /** Identidade de cor do comandante (11.5): selo, aviso ao adicionar e busca filtrada. */
+  const identity = commanderIdentity(deck);
   const tile = (line: DeckLine) => (
     <CardTile
       name={line.name}
@@ -176,7 +193,16 @@ export function DeckBody({
         onPickPrint={printPicker.open}
       />
     ) : (
-      <LineRow key={line.key} line={line} onOpen={() => setOpen(line)} />
+      <LineRow
+        key={line.key}
+        line={line}
+        outside={
+          identity && line.card && (line.board === 'mainboard' || line.board === 'sideboard')
+            ? outsideIdentity(line.card.colorIdentity ?? [], identity.colors)
+            : []
+        }
+        onOpen={() => setOpen(line)}
+      />
     );
   const a = deck.analysis;
   // Comparação com outros decks do mesmo comandante (só com comandante; carrega depois).
@@ -277,13 +303,24 @@ export function DeckBody({
           </View>
         ) : (
           a.validation.map((issue, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-              <View style={{ paddingTop: 3 }}>
-                <Icon name="warning" color={colors.danger} />
+            <View key={i} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                <View style={{ paddingTop: 3 }}>
+                  <Icon name="warning" color={colors.danger} />
+                </View>
+                <AppText style={{ color: colors.danger, flex: 1 }}>
+                  {tKey('deckIssue', issue.code, issue as Record<string, string | number>)}
+                </AppText>
               </View>
-              <AppText style={{ color: colors.danger, flex: 1 }}>
-                {tKey('deckIssue', issue.code, issue as Record<string, string | number>)}
-              </AppText>
+              {/* Fora da identidade (11.5): as cores e, para o dono, mover ou remover. */}
+              {issue.code === 'color_identity' && (
+                <IdentityFix
+                  deck={deck}
+                  name={String((issue as { name?: string }).name ?? '')}
+                  colors={(issue as { colors?: string[] }).colors ?? []}
+                  onChanged={onChanged}
+                />
+              )}
             </View>
           ))
         )}
@@ -412,7 +449,7 @@ export function DeckBody({
           <AppText muted accessibilityLiveRegion="polite">
             {editMessage}
           </AppText>
-          {editing && <AddCardForm deckId={deck.id} onChanged={changed} />}
+          {editing && <AddCardForm deckId={deck.id} identity={identity} onChanged={changed} />}
         </View>
       )}
       {!editing && (

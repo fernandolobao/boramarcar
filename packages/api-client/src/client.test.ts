@@ -1168,6 +1168,26 @@ describe('cliente da API', () => {
     ]);
   });
 
+  it('busca de cartas na identidade do comandante e identidade da carta pelo nome (11.5)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ names: ['Llanowar Elves'] }))
+      .mockResolvedValueOnce(
+        json({ card: { name: 'Lightning Bolt', imageUri: null, colorIdentity: ['R'] } }),
+      );
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await api.cards.autocomplete('ll', 'GU')).toEqual([
+      { name: 'Llanowar Elves', printedName: null },
+    ]);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/cards/autocomplete?q=ll&identity=GU',
+    );
+    expect((await api.cards.named('Lightning Bolt'))?.colorIdentity).toEqual(['R']);
+  });
+
   it('configurações do grupo e temporadas', async () => {
     const settings = {
       tableSize: 4,

@@ -9,20 +9,23 @@ export interface CardSuggestion {
   printedName: string | null;
 }
 
-/** Sugestões de nome de carta enquanto se digita (a partir de 2 letras, com uma pausa de 400 ms). */
-export function useCardSuggestions(query: string) {
+/**
+ * Sugestões de nome de carta enquanto se digita (a partir de 2 letras, com uma pausa de 400 ms).
+ * `identity` (ex.: `WU`; `C` = incolor): só cartas da identidade do comandante (11.5).
+ */
+export function useCardSuggestions(query: string, identity?: string) {
   const [suggestions, setSuggestions] = useState<CardSuggestion[]>([]);
   useEffect(() => {
     const text = query.trim();
     if (text.length < 2) return setSuggestions([]);
     const timer = setTimeout(() => {
       api.cards
-        .autocomplete(text)
+        .autocomplete(text, identity)
         .then((found) => setSuggestions(found.filter((s) => s.name !== text).slice(0, 6)))
         .catch(() => setSuggestions([]));
     }, 400);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, identity]);
   return [suggestions, setSuggestions] as const;
 }
 
