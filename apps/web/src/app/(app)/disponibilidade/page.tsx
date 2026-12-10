@@ -133,22 +133,24 @@ export default async function AvailabilityPage({ searchParams }: Props) {
               {windows.map((w) => (
                 <li
                   key={`${w.start.toISOString()}-${w.locationId}`}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  className="flex flex-col items-start gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{range(w.start, w.end)}</p>
                     <p className="muted">
                       {w.locationName ?? tc('locationTbd')} · <PlayerLinks players={w.players} />
                     </p>
                   </div>
-                  <CreateEventFromWindowButton
-                    groupId={group.id}
-                    title={te('defaultTitle')}
-                    startsAt={w.start.toISOString()}
-                    endsAt={w.end.toISOString()}
-                    locationId={w.locationId}
-                    participantIds={w.userIds}
-                  />
+                  <div className="shrink-0">
+                    <CreateEventFromWindowButton
+                      groupId={group.id}
+                      title={te('defaultTitle')}
+                      startsAt={w.start.toISOString()}
+                      endsAt={w.end.toISOString()}
+                      locationId={w.locationId}
+                      participantIds={w.userIds}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>

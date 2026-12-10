@@ -562,9 +562,9 @@ export default async function DashboardPage() {
               {windows.slice(0, 3).map((w) => (
                 <li
                   key={`${w.start.toISOString()}-${w.locationId}`}
-                  className="flex flex-wrap items-center justify-between gap-3 border-s-4 border-accent ps-3"
+                  className="flex flex-col items-start gap-3 border-s-4 border-accent ps-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">
                       {format.dateTimeRange(w.start, w.end, {
                         weekday: 'short',
@@ -578,14 +578,16 @@ export default async function DashboardPage() {
                       {w.locationName ?? tc('locationTbd')} · <PlayerLinks players={w.players} />
                     </p>
                   </div>
-                  <CreateEventFromWindowButton
-                    groupId={group.id}
-                    title={te('defaultTitle')}
-                    startsAt={w.start.toISOString()}
-                    endsAt={w.end.toISOString()}
-                    locationId={w.locationId}
-                    participantIds={w.userIds}
-                  />
+                  <div className="shrink-0">
+                    <CreateEventFromWindowButton
+                      groupId={group.id}
+                      title={te('defaultTitle')}
+                      startsAt={w.start.toISOString()}
+                      endsAt={w.end.toISOString()}
+                      locationId={w.locationId}
+                      participantIds={w.userIds}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>

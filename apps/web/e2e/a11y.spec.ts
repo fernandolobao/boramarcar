@@ -150,3 +150,43 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+/**
+ * Tablet (iPad em pé, a menor largura de tablet): as telas principais, sem violações e sem
+ * rolagem horizontal. Só no projeto de computador (o `mobile` já é um celular).
+ */
+const TABLET = { width: 768, height: 1024 };
+const TABLET_PAGES = [
+  '/painel',
+  '/disponibilidade',
+  `/eventos/${E2E_IDS.upcomingEvent}`,
+  `/mesa/${E2E_IDS.upcomingEvent}`,
+  '/ranking',
+  '/decks',
+  `/decks/${E2E_IDS.deck}`,
+  '/colecao',
+  '/grupo',
+  `/torneios/${E2E_IDS.tournament}`,
+  '/perfil',
+  `/lojas/${E2E_IDS.store}`,
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`acessibilidade no tablet (${scheme}) @a11y`, () => {
+    test.skip(!hasDb, 'requer banco (E2E_DATABASE_URL)');
+    test.skip(({ isMobile }) => isMobile, 'só no projeto de computador');
+    test.use({ colorScheme: scheme, viewport: TABLET, hasTouch: true, storageState: AUTH_STATE });
+    for (const path of TABLET_PAGES) {
+      test(path, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator('main')).toBeVisible();
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, 'rolagem horizontal no tablet').toBeLessThanOrEqual(0);
+        await expectNoViolations(page);
+      });
+    }
+  });
+}
