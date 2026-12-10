@@ -25,6 +25,7 @@ export * from './services/inbox';
 export * from './services/records';
 export * from './services/admin-access';
 export * from './services/monthly';
+export * from './services/personal-recap';
 export * from './services/announcements';
 export * from './services/costs';
 export * from './services/activity';

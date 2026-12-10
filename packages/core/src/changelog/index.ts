@@ -712,6 +712,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Group records: fastest win, longest game, longest streak and more, plus the group’s identity (colors and commanders).',
   },
   {
+    date: '2026-12-10',
+    pt: 'Retrospectiva de cada pessoa ("O seu ano"): as suas partidas, o deck e as cores do ano e o seu rival em todos os grupos, com uma imagem para compartilhar.',
+    en: 'Each person’s year in review ("Your year"): your games, the deck and colors of the year and your rival across all groups, with an image to share.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Retrospectiva do mês: todo dia 1, o seu grupo recebe o resumo do mês que passou, com o destaque, as estreias, os recordes que caíram e o duelo do mês, pronto para compartilhar.',
     en: 'Monthly recap: on the 1st of each month, your group gets a recap of the month before, with the player of the month, first-timers, records that fell and the duel of the month, ready to share.',

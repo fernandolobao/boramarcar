@@ -1,6 +1,6 @@
 import type { GameWindow, GroupStats, PartnerHint } from '@boramarcar/api-client';
 import { isNewMember, recapYear, rivalriesFor } from '@boramarcar/core/integration';
-import { openMonthlyRecap } from '@/lib/monthly';
+import { openMonthlyRecap, openYearRecap } from '@/lib/monthly';
 import { router } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Aura } from '@/components/aura';
@@ -187,12 +187,20 @@ function YearRecap({ groupId, hasGames }: { groupId: string; hasGames: boolean }
         {t('yearlyLink', { year })}
       </AppText>
       <AppText muted>{t(current ? 'yearlyPanelTextPartial' : 'yearlyPanelText')}</AppText>
-      <Button
-        label={t('yearlyPanelCta')}
-        icon="events"
-        onPress={() => void openMonthlyRecap(groupId, year)}
-        style={{ alignSelf: 'flex-start' }}
-      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Button
+          label={t('yearlyPanelCta')}
+          icon="events"
+          onPress={() => void openMonthlyRecap(groupId, year)}
+        />
+        {/* O ano de cada pessoa, em todos os grupos dela (página do site). */}
+        <Button
+          label={t('yearlyMine')}
+          icon="profile"
+          variant="secondary"
+          onPress={() => void openYearRecap(year)}
+        />
+      </View>
     </Card>
   );
 }
