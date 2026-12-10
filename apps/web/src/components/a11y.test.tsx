@@ -30,6 +30,7 @@ import { BracketCard, HandOdds, ManaBaseTable } from './deck-analysis';
 import { OpeningHand } from './opening-hand';
 import { DeckRoles, RefreshAnalysis } from './deck-roles';
 import { DeckUpgrades } from './deck-upgrades';
+import { WantsPanel } from './wants-panel';
 import { DeckComparisonCard } from './deck-comparison';
 import { openingHandOdds } from '@boramarcar/core';
 import { EventManage, EventStatusBadge } from './event-manage';
@@ -479,6 +480,24 @@ const cases: [string, ReactElement][] = [
   ],
   ['RefreshAnalysis', <RefreshAnalysis key="ra" deckId="d" stale />],
   ['DeckUpgrades', <DeckUpgrades key="du" deckId="d" />],
+  [
+    'WantsPanel',
+    <WantsPanel
+      key="wp"
+      view={{
+        sharing: false,
+        wants: [
+          {
+            id: 'w1',
+            name: 'Sol Ring',
+            quantity: 1,
+            haves: [{ userId: 'b', name: 'Bia', free: 2 }],
+          },
+        ],
+        iHave: [{ name: 'Cultivate', free: 1, wantedBy: [{ userId: 'c', name: 'Caio' }] }],
+      }}
+    />,
+  ],
   [
     'DeckRoles',
     <DeckRoles

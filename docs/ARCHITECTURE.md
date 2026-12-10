@@ -308,6 +308,12 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - **Dados**: a lista e as cartas de cada deck vêm do **MTGJSON** (`core/precons`: `fetchCommanderPrecons`, `fetchPrecon`; sem as edições de colecionador, que repetem as cartas); as cartas, do Scryfall (`fetchScryfallCollection`). Lista e guia ficam no `external_cache` por **1 dia** (`server/precon-guides.ts`), então um buscador abrindo todos os guias não passa de algumas consultas por deck por dia.
 - **O guia** (`preconUpgradeGuide`, puro e testado): as funções da nota abaixo da meta do Commander (a maior falta primeiro); para cada uma, até 3 cartas baratas entre as 30 mais jogadas da função (a mesma busca das alternativas, `buildReplacementQuery`), no lugar das cartas sem função de ramp, compra, remoção ou varredura, das menos jogadas para as mais (terrenos e comandante nunca saem); no máximo 10 trocas. Preço em reais pela PTAX na hora de mostrar.
 
+## Procuro / Tenho (17.5)
+
+- **O que é**: cada pessoa marca as cartas que procura (`card_wants`, por nome, sem edição; até 200) e vê, para cada uma, quem dos grupos dela tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, vê "o grupo procura e você tem" (a própria coleção: aparece sempre).
+- **Privacidade**: a coleção continua privada. Só quem liga `user.share_wanted_cards` (desligado por padrão) aparece como "tem", e só nas cartas que alguém dos grupos dela procura, nunca a coleção inteira. Entra na exportação de dados e é apagado com a conta; a Política de Privacidade diz isso.
+- **Código**: `db/services/wants.ts` (`getWantsView`, `addWant`, `removeWant`, `setWantSharing`); API `GET/POST /me/wants`, `DELETE /me/wants/:id`, `PUT /me/wants/sharing` (o nome é conferido no Scryfall). Telas: seção na Coleção, no site (`WantsPanel`) e no app.
+
 ## Metadados e prévias de link
 
 - **Toda página** usa `server/seo.ts` (`pageMetadata`, `navMetadata`): título, descrição (`messages` → `meta.<seção>`), `canonical`, Open Graph e Twitter com imagem 1200×630. Só a home e a privacidade são indexáveis (`robots.ts`, `sitemap.ts`); o resto leva `noindex`.

@@ -1222,6 +1222,38 @@ describe('cliente da API', () => {
     );
   });
 
+  it('procuro / tenho (17.5)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          sharing: false,
+          wants: [{ id: 'w1', name: 'Sol Ring', quantity: 1, haves: [] }],
+          iHave: [],
+        }),
+      )
+      .mockResolvedValueOnce(json({ want: { id: 'w2' } }, 201))
+      .mockResolvedValueOnce(json({ sharing: true }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect((await api.me.wants()).wants[0]).toMatchObject({ name: 'Sol Ring' });
+    await api.me.addWant('Cultivate');
+    expect(await api.me.setWantSharing(true)).toEqual({ sharing: true });
+    await api.me.removeWant('w1');
+    const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(
+      (c) => `${c[1].method ?? 'GET'} ${c[0].replace('https://www.arcanakin.com.br/api/v1', '')}`,
+    );
+    expect(calls).toEqual([
+      'GET /me/wants',
+      'POST /me/wants',
+      'PUT /me/wants/sharing',
+      'DELETE /me/wants/w1',
+    ]);
+  });
+
   it('configurações do grupo e temporadas', async () => {
     const settings = {
       tableSize: 4,

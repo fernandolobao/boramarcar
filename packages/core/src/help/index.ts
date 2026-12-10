@@ -328,6 +328,14 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'procuro-tenho',
+            question: 'Como acho alguém do grupo que tenha a carta que eu procuro?',
+            intro: [
+              'Na Coleção, em "Procuro / Tenho", marque as cartas que você procura. Para cada uma, aparece quem dos seus grupos tem uma cópia livre (fora dos decks). Em "O grupo procura e você tem", você vê o que dá para trocar ou emprestar.',
+              'A sua coleção é privada. Só se você ligar "Mostrar ao grupo as cartas que eu tenho e alguém procura", o grupo vê, das cartas que alguém procura, quantas cópias livres você tem; nunca a coleção inteira.',
+            ],
+          },
+          {
             id: 'bracket-arcana',
             question: 'O que é o Bracket Arcana?',
             intro: [
@@ -843,6 +851,14 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'I bought a precon deck. How do I upgrade it?',
             intro: [
               'Under "Deck guides" (in the footer of every page, no account needed), pick the deck. The guide shows what it lacks (ramp, draw, removal and board wipes, compared with Commander targets) and the cheapest swaps: what goes out, what comes in, the role and the price in reais. It’s a starting point: swap what fits your play style.',
+            ],
+          },
+          {
+            id: 'procuro-tenho',
+            question: 'How do I find someone in my group who has the card I want?',
+            intro: [
+              'In Collection, under "Wanted / Have", mark the cards you’re looking for. For each one, you see who in your groups has a free copy (outside their decks). Under "Your group wants and you have", you see what you could trade or lend.',
+              'Your collection is private. Only if you turn on "Show my group the cards I have that someone wants" does your group see, among the cards someone wants, how many free copies you have; never your whole collection.',
             ],
           },
           {

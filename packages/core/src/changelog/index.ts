@@ -722,6 +722,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'A new home page: it shows the real app and answers common questions. The analysis methodology has its own page.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Procuro / Tenho: marque as cartas que você procura e veja quem do grupo tem uma cópia livre; quem quiser pode mostrar ao grupo as cartas que tem e alguém procura. Na Coleção, no site e no app.',
+    en: 'Wanted / Have: mark the cards you’re looking for and see who in your group has a free copy; anyone can choose to show the group the cards they have that someone wants. In Collection, on the website and in the app.',
+  },
+  {
     date: '2026-11-18',
     pt: 'Quando alguém chama você para o próximo encontro, o convite também aparece no sino de notificações.',
     en: 'When someone invites you to the next meetup, the invite also shows up in the notifications bell.',

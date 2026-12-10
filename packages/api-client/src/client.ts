@@ -162,6 +162,47 @@ export function createApiClient(options: ApiClientOptions) {
 
   return {
     me: {
+      /**
+       * Procuro / Tenho (17.5): o que a pessoa procura (com quem dos grupos tem cópia livre, entre
+       * quem compartilha), o que o grupo procura e ela tem, e se ela compartilha.
+       */
+      wants: async () =>
+        request(
+          'GET',
+          '/me/wants',
+          z.object({
+            sharing: z.boolean(),
+            wants: z.array(
+              z.object({
+                id: z.string(),
+                name: z.string(),
+                quantity: z.number(),
+                haves: z.array(
+                  z.object({ userId: z.string(), name: z.string(), free: z.number() }),
+                ),
+              }),
+            ),
+            iHave: z.array(
+              z.object({
+                name: z.string(),
+                free: z.number(),
+                wantedBy: z.array(z.object({ userId: z.string(), name: z.string() })),
+              }),
+            ),
+          }),
+        ),
+      /** Marca uma carta como procurada (o servidor confere o nome no Scryfall). */
+      addWant: (name: string, quantity?: number) =>
+        request('POST', '/me/wants', z.object({ want: z.object({ id: z.string() }).loose() }), {
+          name,
+          ...(quantity ? { quantity } : {}),
+        }),
+      /** Tira uma carta da lista de procuradas. */
+      removeWant: (wantId: string) =>
+        request('DELETE', `/me/wants/${encodeURIComponent(wantId)}`, z.unknown()),
+      /** Liga ou desliga mostrar ao grupo as cartas que tenho e alguém procura. */
+      setWantSharing: (enabled: boolean) =>
+        request('PUT', '/me/wants/sharing', z.object({ sharing: z.boolean() }), { enabled }),
       /** Envia a foto do perfil (FormData com o campo `file`); devolve a URL nova. */
       setAvatar: async (form: FormData) =>
         (await request('PUT', '/me/avatar', z.object({ image: z.string() }), form)).image,

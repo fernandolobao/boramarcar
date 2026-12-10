@@ -6618,6 +6618,149 @@
         }
       }
     },
+    "/me/wants": {
+      "get": {
+        "operationId": "getMeWants",
+        "tags": [
+          "me"
+        ],
+        "summary": "Procuro / Tenho (17.5): o que a pessoa procura (com quem dos grupos dela tem cópia livre, entre quem compartilha), o que o grupo procura e ela tem, e se ela compartilha.",
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postMeWants",
+        "tags": [
+          "me"
+        ],
+        "summary": "Marca uma carta como procurada (o nome é conferido no Scryfall).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/me/wants/{wantId}": {
+      "delete": {
+        "operationId": "deleteMeWantsWantId",
+        "tags": [
+          "me"
+        ],
+        "summary": "Tira uma carta da lista de procuradas (só a própria pessoa).",
+        "parameters": [
+          {
+            "name": "wantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/me/wants/sharing": {
+      "put": {
+        "operationId": "putMeWantsSharing",
+        "tags": [
+          "me"
+        ],
+        "summary": "Liga ou desliga mostrar ao grupo as cartas que a pessoa tem livres e alguém procura (17.5). Só essas cartas, nunca a coleção inteira; desligado por padrão.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/me/year-recap-link": {
       "get": {
         "operationId": "getMeYearRecapLink",
