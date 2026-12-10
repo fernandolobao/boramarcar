@@ -311,6 +311,13 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'guias-precons',
+            question: 'Comprei um deck pré-montado. Como melhoro?',
+            intro: [
+              'Em "Guias de decks" (no rodapé de todas as páginas, sem precisar de conta), escolha o deck. O guia mostra o que falta nele (ramp, compra, remoção e board wipes, comparados com as metas de Commander) e as trocas mais baratas: o que sai, o que entra, a função e o preço em reais. É um ponto de partida: troque o que combinar com o seu jeito de jogar.',
+            ],
+          },
+          {
             id: 'bracket-arcana',
             question: 'O que é o Bracket Arcana?',
             intro: [
@@ -809,6 +816,13 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions), "Bracket" and, in Commander, "Arcana Bracket".',
+            ],
+          },
+          {
+            id: 'guias-precons',
+            question: 'I bought a precon deck. How do I upgrade it?',
+            intro: [
+              'Under "Deck guides" (in the footer of every page, no account needed), pick the deck. The guide shows what it lacks (ramp, draw, removal and board wipes, compared with Commander targets) and the cheapest swaps: what goes out, what comes in, the role and the price in reais. It’s a starting point: swap what fits your play style.',
             ],
           },
           {

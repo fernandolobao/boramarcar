@@ -26,6 +26,7 @@
     "./mana": "./src/mana/index.ts",
     "./notifications": "./src/notifications/index.ts",
     "./places": "./src/places/index.ts",
+    "./precons": "./src/precons/index.ts",
     "./push": "./src/push/index.ts",
     "./ranking": "./src/ranking/index.ts",
     "./stats": "./src/stats/index.ts",

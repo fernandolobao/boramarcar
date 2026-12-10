@@ -1959,6 +1959,7 @@
     "feedback": "Feedback",
     "stores": "Stores and events",
     "learn": "Learn to play",
+    "guides": "Deck guides",
     "methodology": "Methodology",
     "contactLabel": "Contact"
   },
@@ -2560,6 +2561,10 @@
       "title": "Learn to play",
       "description": "Short lessons to learn Magic: The Gathering from scratch: cards, mana, the turn, combat, the stack and Commander."
     },
+    "guides": {
+      "title": "Guides to upgrade precon decks",
+      "description": "The cheapest swaps to upgrade Commander precon decks: ramp, draw, removal and board wipes, priced in reais."
+    },
     "deckPlaytest": {
       "title": "Playtest table",
       "description": "Play fake turns with your deck, with no automatic rules."
@@ -2774,6 +2779,38 @@
     "metaGames": "{count, plural, =1 {1 game} other {# games}}",
     "link": "Records and group identity",
     "and": " and "
+  },
+  "guides": {
+    "title": "Guides to upgrade precon decks",
+    "intro": "Bought a Commander precon? For each one released in the last two years, the cheapest swaps to give it what it lacks: ramp, card draw, removal and board wipes, priced in reais.",
+    "listTitle": "Decks from the last two years",
+    "released": "Released on {date}",
+    "unavailable": "Couldn’t load the deck list right now. Try again in a moment.",
+    "back": "All guides",
+    "guideTitle": "How to upgrade {name}",
+    "guideMeta": "Commander precon · {code} · released on {date}",
+    "commander": "Commander: {names}",
+    "missingTitle": "What’s missing",
+    "missingIntro": "Compared with Commander reference targets (a guide, not a rule):",
+    "missing": "{role}: {have} of {target}",
+    "nothingMissing": "The deck already meets the ramp, draw, removal and board wipe targets. No swap suggested.",
+    "swapsTitle": "The swaps",
+    "swapsCaption": "Cards going out and in for {name}",
+    "out": "Out",
+    "in": "In",
+    "role": "Role",
+    "price": "Price",
+    "noPrice": "no price",
+    "total": "The {count, plural, =1 {1 swap costs} other {# swaps cost}} about {price}.",
+    "why": "Why these cards",
+    "whyIn": "In go cheap cards among the most played for each missing role, within the commander’s colors.",
+    "whyOut": "Out go cards that do no ramp, draw, removal or board wipe, from the least played up. Lands and the commander stay.",
+    "whyNote": "It’s a starting point computed by ArcanaKin: swap what fits your play style.",
+    "priceNote": "Scryfall prices in dollars, converted with the Central Bank PTAX rate; these aren’t Brazilian store prices.",
+    "cta": "Import the deck into ArcanaKin to see the full analysis, test the opening hand and track your games.",
+    "ctaButton": "Import a deck",
+    "guideUnavailable": "Couldn’t build the guide right now. Try again in a moment.",
+    "link": "Deck guides"
   },
   "monthly": {
     "eyebrow": "Monthly recap",
