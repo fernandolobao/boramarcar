@@ -25,6 +25,7 @@ import { TimeField } from './ds/time-field';
 import { TableSuggestions } from './table-suggestions';
 import { DeckCreateForm, DeckImportForm, PublishDeck } from './deck-forms';
 import { EmptyState } from './empty-state';
+import { ManaOrb } from './mana-orb';
 import { BracketCard, HandOdds, ManaBaseTable } from './deck-analysis';
 import { OpeningHand } from './opening-hand';
 import { DeckRoles, RefreshAnalysis } from './deck-roles';
@@ -193,6 +194,12 @@ const cases: [string, ReactElement][] = [
     />,
   ],
   ['EmptyState', <EmptyState key="empty">Nenhum encontro marcado.</EmptyState>],
+  [
+    'ManaOrb',
+    <p key="orb" role="status">
+      <ManaOrb state="working" size={32} /> Calculando…
+    </p>,
+  ],
   [
     'EventManage',
     <EventManage

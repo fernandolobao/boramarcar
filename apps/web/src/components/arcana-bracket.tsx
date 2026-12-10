@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from 'react';
 import { api } from '@/lib/api';
 import { CardNames } from './card-dialog';
 import { Icon } from './icons';
+import { ManaOrb } from './mana-orb';
 import { FormError, useApiAction } from './use-api-action';
 
 type Axis = 'speed' | 'power' | 'interaction' | 'protection' | 'resilience' | 'consistency';
@@ -136,27 +137,6 @@ function Hexagon({ axes, label }: { axes: { name: string; score: number }[]; lab
           </g>
         );
       })}
-    </svg>
-  );
-}
-
-/** Calculando: o hexágono se preenche em ciclo (decorativo; o texto ao lado diz o que acontece). */
-function HexagonLoading() {
-  const size = 120;
-  const c = size / 2;
-  const r = 52;
-  const points = Array.from({ length: 6 }, (_, i) => {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 3;
-    return `${c + r * Math.cos(angle)},${c + r * Math.sin(angle)}`;
-  }).join(' ');
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="size-16 shrink-0" aria-hidden="true">
-      <polygon points={points} className="fill-none stroke-line" strokeWidth={2} />
-      <polygon
-        points={points}
-        className="arcana-loading-fill fill-primary/60 stroke-primary"
-        strokeWidth={2}
-      />
     </svg>
   );
 }
@@ -426,7 +406,7 @@ export function ArcanaBracket({ deckId, duel = false }: { deckId: string; duel?:
   if (!view)
     return (
       <div className="flex items-center gap-4 py-2">
-        <HexagonLoading />
+        <ManaOrb state="working" size={64} />
         <p className="muted" role="status">
           {t('loading')}
         </p>

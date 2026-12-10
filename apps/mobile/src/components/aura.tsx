@@ -6,7 +6,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { useColors } from '@/lib/theme';
-import { useReduceMotion } from './stack';
+import { useReduceMotion } from '@/lib/reduce-motion';
 
 /** O shader do site, compilado uma vez no Skia (o mesmo desenho da web). */
 const effect = Skia.RuntimeEffect.Make(auraSksl);

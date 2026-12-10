@@ -2,7 +2,7 @@ import { palette } from '@boramarcar/tokens';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { useReduceMotion } from '@/components/stack';
+import { useReduceMotion } from '@/lib/reduce-motion';
 import { gridColumns } from '@/lib/layout';
 import { AppText } from '@/components/ui';
 import { t } from '@/lib/i18n';

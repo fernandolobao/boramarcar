@@ -1,4 +1,12 @@
-import { DEFAULT_FLOW, normalizeFlow, type FlowStop } from './flow';
+import {
+  fullscreenVertexGlsl,
+  glslHeader,
+  noiseGlsl,
+  paletteGlsl,
+  paletteStops,
+  SHADER_MAX_STOPS,
+  shaderColor,
+} from './shader-kit';
 
 /**
  * Shader da aura (véu de luz do fluxo de mana), escrito uma vez e usado no site (WebGL2) e no app
@@ -11,7 +19,7 @@ import { DEFAULT_FLOW, normalizeFlow, type FlowStop } from './flow';
  */
 
 /** Paradas de cor que o shader aceita (a paleta do fluxo tem no máximo isso). */
-export const AURA_MAX_STOPS = 12;
+export const AURA_MAX_STOPS = SHADER_MAX_STOPS;
 
 const core = /* glsl */ `
 uniform float uTime;
@@ -21,53 +29,9 @@ uniform float uDark;
 uniform float uMobile;
 uniform float2 uSize;
 uniform float3 uBg;
-uniform float uStopCount;
-uniform float4 uStops[12];
-
-const float PI = 3.14159265;
-const float TAU = 6.28318531;
+${paletteGlsl}
+${noiseGlsl}
 const int SPARKS = 24;
-
-float hash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
-float hash2(float2 p) { return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-
-// Cor do fluxo na posição h (0 a 1, dá a volta): as paradas são rgb + início (a).
-float3 pal(float h) {
-  float x = fract(h);
-  float4 prev = uStops[0];
-  float3 col = prev.rgb;
-  for (int i = 1; i < 12; i++) {
-    if (float(i) >= uStopCount) break;
-    float4 s = uStops[i];
-    if (x >= prev.a && x < s.a) col = mix(prev.rgb, s.rgb, (x - prev.a) / max(0.000001, s.a - prev.a));
-    prev = s;
-  }
-  if (x >= prev.a) col = mix(prev.rgb, uStops[0].rgb, (x - prev.a) / max(0.000001, 1.0 - prev.a));
-  return col;
-}
-
-// Ruído suave (valor) e fbm de 3 oitavas: os filamentos de luz que correm pela faixa.
-float noise(float2 p) {
-  float2 i = floor(p);
-  float2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(hash2(i), hash2(i + float2(1.0, 0.0)), f.x),
-    mix(hash2(i + float2(0.0, 1.0)), hash2(i + float2(1.0, 1.0)), f.x),
-    f.y
-  );
-}
-float fbm(float2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 3; i++) {
-    v += a * noise(p);
-    p = p * 2.03 + float2(1.7, 9.2);
-    a *= 0.5;
-  }
-  return v;
-}
-float sq(float x) { return x * x; }
 
 // Forma da faixa: centro, vaivém e largura (mais larga em telas estreitas).
 float amplitude() { return mix(0.41, 0.47, uMobile); }
@@ -175,12 +139,7 @@ float4 aura(float2 px) {
 `;
 
 /** Fragment shader do site (WebGL2 / GLSL ES 3.00): origem embaixo, convertida para o alto. */
-export const auraGlsl = `#version 300 es
-precision highp float;
-#define float2 vec2
-#define float3 vec3
-#define float4 vec4
-${core}
+export const auraGlsl = `${glslHeader}${core}
 uniform float uDpr;
 out vec4 fragColor;
 void main() {
@@ -189,12 +148,7 @@ void main() {
 `;
 
 /** Vertex shader do site: um triângulo que cobre a tela, sem buffers. */
-export const auraVertexGlsl = `#version 300 es
-void main() {
-  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
-}
-`;
+export const auraVertexGlsl = fullscreenVertexGlsl;
 
 /** Shader do app (SkSL, Skia): a coordenada já vem em dp, com a origem no alto. */
 export const auraSksl = `${core}
@@ -203,24 +157,8 @@ half4 main(float2 fragCoord) {
 }
 `;
 
-const channel = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16) / 255;
-
-/**
- * Paradas da paleta para o uniform `uStops` (rgb de 0 a 1 + início), sempre com 12 entradas
- * (as que sobram repetem a última e ficam fora de `uStopCount`).
- */
-export function auraStops(stops: readonly FlowStop[] = DEFAULT_FLOW) {
-  const normalized = normalizeFlow(stops).slice(0, AURA_MAX_STOPS);
-  const list = normalized.map(
-    (s) => [channel(s.color, 1), channel(s.color, 3), channel(s.color, 5), s.at] as const,
-  );
-  const padded = Array.from({ length: AURA_MAX_STOPS }, (_, i) => [...(list[i] ?? list.at(-1)!)]);
-  return { count: list.length, stops: padded as [number, number, number, number][] };
-}
+/** Paradas da paleta para o uniform `uStops` (ver `paletteStops`). */
+export const auraStops = paletteStops;
 
 /** Cor de fundo `#rrggbb` (ou `rgb(r, g, b)`) para o uniform `uBg`, de 0 a 1. */
-export function auraBackground(color: string): [number, number, number] {
-  if (color.startsWith('#')) return [channel(color, 1), channel(color, 3), channel(color, 5)];
-  const [r = 0, g = 0, b = 0] = (color.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-  return [r / 255, g / 255, b / 255];
-}
+export const auraBackground = shaderColor;

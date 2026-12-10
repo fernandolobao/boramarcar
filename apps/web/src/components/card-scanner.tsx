@@ -7,6 +7,7 @@ import { readCardText } from '@boramarcar/core';
 import { api } from '@/lib/api';
 import { Checkbox } from './ds/checkbox';
 import { Icon } from './icons';
+import { ManaOrb } from './mana-orb';
 import { PrintPicker } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
 import { isOwnEvent } from '@/lib/own-close';
@@ -468,9 +469,19 @@ function ScannerPanel({
               }`}
               style={{ bottom: `calc(50% - ${guide.gh / 2}px + 0.75rem)` }}
             >
-              <Icon
-                name={phase === 'found' ? 'done' : phase === 'reading' ? 'camera' : 'info'}
-                className="size-4 shrink-0"
+              {/* O orbe mostra a etapa (lendo, achei, não achei); o texto diz o mesmo. */}
+              <ManaOrb
+                size={24}
+                className="-my-1 -ml-2"
+                state={
+                  phase === 'reading'
+                    ? 'working'
+                    : phase === 'found'
+                      ? 'done'
+                      : phase === 'miss'
+                        ? 'error'
+                        : 'idle'
+                }
               />
               <span className="truncate">{label}</span>
             </p>

@@ -629,35 +629,6 @@ button[aria-busy='true']::before {
   }
 }
 
-/* Bracket Arcana calculando: o hexágono se preenche do centro às bordas, em ciclo (não há
-   progresso real para mostrar). Com "reduzir movimento", fica parado e meio preenchido. */
-.arcana-loading-fill {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: arcana-fill 1.8s ease-in-out infinite;
-}
-@keyframes arcana-fill {
-  0% {
-    transform: scale(0.05);
-    opacity: 0.35;
-  }
-  70% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .arcana-loading-fill {
-    animation: none;
-    transform: scale(0.5);
-    opacity: 0.6;
-  }
-}
-
 /* Barra no topo durante ações e mudanças de página (indeterminada). */
 .activity-bar {
   position: fixed;
@@ -864,4 +835,94 @@ button[aria-busy='true']::before {
   max-width: 100%;
   height: auto;
   border-radius: 0.75rem;
+}
+
+/* Orbe de mana (components/mana-orb.tsx). Sem placa de vídeo, a versão em CSS: a nebulosa
+   (cores da marca) gira por baixo de um vidro parado (reflexo e borda), mais rápido quando
+   trabalha; o erro vira brasa e o "pronto" dá um clarão. */
+.mana-orb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.mana-orb > canvas {
+  display: block;
+}
+.mana-orb-fallback {
+  position: absolute;
+  inset: 13%;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-noite);
+  box-shadow:
+    0 0 0.6em color-mix(in oklab, var(--color-brand-400) 40%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-pergaminho) 30%, transparent);
+}
+.mana-orb-fallback::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in oklab, var(--color-eter) 70%, transparent),
+      transparent 40%
+    ),
+    conic-gradient(
+      from 0deg,
+      var(--color-mana),
+      var(--color-dourado),
+      var(--color-teal-400),
+      var(--color-brand-400),
+      var(--color-arcano),
+      var(--color-mana)
+    );
+  filter: blur(3px) saturate(1.2);
+  opacity: 0.85;
+  animation: mana-orb-spin 9s linear infinite;
+}
+.mana-orb-fallback::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 34% 28%,
+    color-mix(in oklab, var(--color-pergaminho) 75%, transparent),
+    transparent 24%
+  );
+  box-shadow: inset 0 -0.3em 0.7em color-mix(in oklab, var(--color-noite) 70%, transparent);
+}
+.mana-orb[data-state='working'] .mana-orb-fallback::before {
+  animation-duration: 2.4s;
+}
+.mana-orb[data-state='error'] .mana-orb-fallback::before {
+  filter: blur(3px) sepia(0.8) saturate(2) hue-rotate(-30deg) brightness(0.6);
+}
+.mana-orb[data-state='done'] .mana-orb-fallback {
+  animation: mana-orb-flash 0.9s ease-out 1;
+}
+@keyframes mana-orb-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes mana-orb-flash {
+  from {
+    box-shadow:
+      0 0 0 0 color-mix(in oklab, var(--color-pergaminho) 85%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-pergaminho) 30%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 0.5em transparent,
+      inset 0 0 0 1px color-mix(in oklab, var(--color-pergaminho) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mana-orb-fallback,
+  .mana-orb-fallback::before {
+    animation: none;
+  }
 }
