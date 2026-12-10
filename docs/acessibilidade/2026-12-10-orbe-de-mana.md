@@ -13,9 +13,10 @@ O orbe de mana aparece:
 - **Decorativo.** O orbe é `aria-hidden` no site e `accessibilityElementsHidden` /
   `importantForAccessibility="no-hide-descendants"` no app. Quem diz o estado é o texto ao lado
   (região `role="status"` no site) ou o rótulo da tela de carregamento ("Carregando…") no app.
-- **Análise do deck.** Enquanto atualiza, o botão já diz "Atualizando…" e a linha de status mostra
-  só o orbe (sem repetir o texto). Quando o resultado chega, o status anuncia o resultado
-  ("Análise atualizada" ou quais serviços faltaram).
+- **Análise do deck.** O orbe fica dentro do botão, no lugar do ícone de atualizar: canaliza
+  enquanto atualiza (o botão diz "Atualizando…") e, no fim, dá o clarão ou vira brasa por 1,5 s
+  antes de o ícone voltar. O resultado é anunciado em texto na região de status ("Análise
+  atualizada" ou quais serviços faltaram).
 - **Conquistas novas.** O selo do cabeçalho era decorativo e continua sendo: o título e a lista
   dizem tudo.
 - **Cor não é a única pista.** Erro em brasa, "pronto" com clarão: o texto ao lado sempre diz a

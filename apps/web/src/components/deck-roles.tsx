@@ -3,7 +3,7 @@
 import type { CardRole } from '@boramarcar/core';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { Icon } from './icons';
 import { ManaCost } from './mana';
@@ -22,6 +22,9 @@ interface Alternative {
   gameChanger: boolean;
 }
 
+/** Quanto tempo o orbe do resultado fica no botão antes de o ícone voltar. */
+const RESULT_ORB_MS = 1500;
+
 /** Botão "Atualizar análise" (Tagger + Spellbook) com o resultado anunciado. */
 export function RefreshAnalysis({
   deckId,
@@ -38,8 +41,18 @@ export function RefreshAnalysis({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [outcome, setOutcome] = useState<'done' | 'partial' | null>(null);
-  // O orbe canaliza enquanto atualiza e dá o clarão (ou vira brasa) quando o resultado chega.
-  const orb = busy ? 'working' : error || outcome === 'partial' ? 'error' : outcome ? 'done' : null;
+  // Depois do resultado, o orbe fica um instante no botão (clarão ou brasa) e o ícone volta.
+  const [lingering, setLingering] = useState(false);
+  const linger = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(linger.current), []);
+  // No lugar do ícone: o orbe canaliza enquanto atualiza e dá o clarão (ou vira brasa) no fim.
+  const orb = busy
+    ? 'working'
+    : lingering
+      ? error || outcome === 'partial'
+        ? 'error'
+        : 'done'
+      : null;
   return (
     <div className="space-y-2">
       {stale && !message && <p className="muted text-sm">{t('stale')}</p>}
@@ -51,6 +64,8 @@ export function RefreshAnalysis({
           setBusy(true);
           setMessage('');
           setOutcome(null);
+          clearTimeout(linger.current);
+          setLingering(false);
           void run(
             () => api<{ errors: string[] }>(`/api/v1/decks/${deckId}/analysis`, { method: 'POST' }),
             (r) => {
@@ -61,14 +76,22 @@ export function RefreshAnalysis({
                   : t('refreshed'),
               );
             },
-          ).finally(() => setBusy(false));
+          ).finally(() => {
+            setBusy(false);
+            setLingering(true);
+            linger.current = setTimeout(() => setLingering(false), RESULT_ORB_MS);
+          });
         }}
       >
-        <Icon name="refresh" className="size-4 shrink-0" />
+        {orb ? (
+          // Do tamanho do ícone (o halo passa por fora, sem mudar a altura do botão).
+          <ManaOrb state={orb} size={26} stops={stops} className="-m-[5px]" />
+        ) : (
+          <Icon name="refresh" className="size-4 shrink-0" />
+        )}
         {busy ? t('refreshing') : t('refresh')}
       </button>
-      <p role="status" className="flex items-center gap-2 text-sm">
-        {orb && <ManaOrb state={orb} size={32} stops={stops} />}
+      <p role="status" className="text-sm">
         {!busy && !error && message}
       </p>
       <FormError message={error} />
