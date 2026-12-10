@@ -237,6 +237,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tapping a new-achievement notification opens your profile on the "Completed" tab, on the site and in the app.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Coleção mais arrumada: o resumo fica ao lado do Procuro / Tenho, os filtros abrem numa janela e a busca, a ordem e o modo de ver ficam numa linha só.',
+    en: 'A tidier Collection: the summary sits next to Wanted / Have, filters open in a window, and search, sort and view share a single row.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Conquista nova, "Enturmado": jogue ao menos uma partida com cada pessoa do seu grupo.',
     en: 'New achievement, "One of the gang": play at least one game with each person in your group.',
@@ -695,6 +700,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-10',
     pt: 'O modo mesa ganhou o portal: ao começar a partida, a mesa escurece e um túnel de cartas se abre nas cores dos jogadores; quando sobra um só, ele explode da área do vencedor.',
     en: "Table mode got the portal: when the game starts, the table dims and a tunnel of cards opens in the players' colors; when one player is left, it bursts from the winner's area.",
+  },
+  {
+    date: '2026-12-10',
+    pt: 'O orbe agora acompanha a rolagem: quando o menu do topo sai da tela, ele aparece no canto e abre o menu e os links do rodapé.',
+    en: 'The orb now follows you as you scroll: when the top menu leaves the screen, it shows up in the corner and opens the menu and the footer links.',
   },
   {
     date: '2026-12-10',

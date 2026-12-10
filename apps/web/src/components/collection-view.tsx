@@ -23,7 +23,15 @@ import { HoloLayers } from './holo-effects';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { api } from '@/lib/api';
 import { CardDialog, type CardNavigation } from './card-dialog';
 import { CardSearch } from './card-search';
@@ -33,6 +41,7 @@ import { ManaSymbol, useColorName } from './mana';
 import { fetchPrints, printLabel, PrintPicker } from './print-picker';
 import { FormError, useApiAction } from './use-api-action';
 import { EmptyState } from './empty-state';
+import { Modal, ModalButton } from './modal-button';
 import { CollectionImport } from './collection-import';
 import { NumberField } from './ds/number-field';
 import { Choices } from './ds/choices';
@@ -84,8 +93,11 @@ export function CollectionView({
   brlRate,
   rateDate,
   canScan = false,
+  aside,
 }: {
   entries: CollectionViewEntry[];
+  /** Ao lado do resumo em telas largas (o cartão do Procuro / Tenho). */
+  aside?: ReactNode;
   /** Leitura pela câmera liberada (flag `card-scanner`). */
   canScan?: boolean;
   /** Cotação USD→BRL; sem ela, só dólar. */
@@ -113,6 +125,12 @@ export function CollectionView({
   );
   const shownTotals = useMemo(() => collectionTotals(visible), [visible]);
   const page = visible.slice(0, limit);
+  const resultsText = t('results', {
+    shown: visible.length,
+    total: entries.length,
+    copies: shownTotals.copies,
+    value: money(shownTotals.valueUsd),
+  });
   const current = openId ? (entries.find((e) => e.id === openId) ?? null) : null;
   /** Carrossel na janela da carta: a ordem e os filtros da página (todas as linhas visíveis). */
   const navigationFor = (id: string): CardNavigation | undefined => {
@@ -141,66 +159,75 @@ export function CollectionView({
 
   return (
     <div className="space-y-6">
-      {/* Totais numa faixa só: as cartas (o conteúdo) sobem para a primeira tela. */}
-      <section
-        aria-labelledby="colecao-totais"
-        className="card flex flex-wrap gap-x-10 gap-y-3 py-4"
-      >
-        <h2 id="colecao-totais" className="sr-only">
-          {t('value')}
-        </h2>
-        <div>
-          <p className="text-2xl font-bold tabular-nums">{t('copies', { count: totals.copies })}</p>
-          <p className="muted text-sm">{t('unique', { count: totals.unique })}</p>
-        </div>
-        <div className="min-w-0 flex-1 basis-64">
-          <p className="muted text-sm">{t('value')}</p>
-          <p className="text-2xl font-bold tabular-nums" data-testid="collection-value">
-            {brlRate ? brl(totals.valueUsd * brlRate) : usd(totals.valueUsd)}
-            {brlRate && (
-              <span className="muted ms-2 text-base font-medium">{usd(totals.valueUsd)}</span>
-            )}
-          </p>
-          <p className="muted text-xs">
-            {t('valueHint', {
-              brl: brlRate ? 'yes' : 'none',
-              date: rateDate
-                ? format.dateTime(new Date(`${rateDate}T12:00:00Z`), { dateStyle: 'short' })
-                : '',
-            })}
-            {totals.unpriced > 0 && ` ${t('unpriced', { count: totals.unpriced })}`}
-          </p>
-        </div>
-      </section>
+      {/* Resumo (cópias, valor e "Adicionar cartas") ao lado do Procuro / Tenho em telas largas;
+          a lista começa logo abaixo. */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section
+          aria-labelledby="colecao-totais"
+          className={`card flex flex-col gap-4 ${aside ? 'lg:col-span-5' : 'lg:col-span-12'}`}
+        >
+          <h2 id="colecao-totais" className="sr-only">
+            {t('value')}
+          </h2>
+          <div>
+            <p className="font-display text-3xl font-semibold tabular-nums">
+              {t('copies', { count: totals.copies })}
+            </p>
+            <p className="muted text-sm">{t('unique', { count: totals.unique })}</p>
+          </div>
+          <div>
+            <p className="muted text-sm">{t('value')}</p>
+            <p className="text-2xl font-bold tabular-nums" data-testid="collection-value">
+              {brlRate ? brl(totals.valueUsd * brlRate) : usd(totals.valueUsd)}
+              {brlRate && (
+                <span className="muted ms-2 text-base font-medium">{usd(totals.valueUsd)}</span>
+              )}
+            </p>
+            <p className="muted text-xs">
+              {t('valueHint', {
+                brl: brlRate ? 'yes' : 'none',
+                date: rateDate
+                  ? format.dateTime(new Date(`${rateDate}T12:00:00Z`), { dateStyle: 'short' })
+                  : '',
+              })}
+              {totals.unpriced > 0 && ` ${t('unpriced', { count: totals.unpriced })}`}
+            </p>
+          </div>
+          {entries.length > 0 && (
+            <div className="mt-auto flex flex-wrap gap-2">
+              <ModalButton label={t('addTitle')} icon="add" variant="primary">
+                <AddToCollection canScan={canScan} />
+              </ModalButton>
+              {/* A lista inteira de uma vez (planilha ou texto), ao lado de adicionar uma a uma. */}
+              <ModalButton label={t('importTitle')} icon="upload">
+                <CollectionImport />
+              </ModalButton>
+            </div>
+          )}
+        </section>
+        {aside && <div className="lg:col-span-7">{aside}</div>}
+      </div>
 
-      <AddToCollection empty={entries.length === 0} canScan={canScan} />
-      {/* A lista inteira de uma vez (planilha ou texto), ao lado de adicionar uma a uma. */}
-      <details className="card">
-        <summary className="cursor-pointer font-semibold">
-          <Icon name="upload" className="me-1 inline size-4 align-[-2px]" />
-          {t('importTitle')}
-        </summary>
-        <div className="mt-4">
-          <CollectionImport />
-        </div>
-      </details>
+      {entries.length === 0 && (
+        <section className="card space-y-4" aria-labelledby="colecao-adicionar">
+          <h2 id="colecao-adicionar" className="section-title mb-0">
+            {t('addTitle')}
+          </h2>
+          <AddToCollection canScan={canScan} />
+          {/* Coleção vazia: a lista inteira de uma vez também (planilha ou texto). */}
+          <ModalButton label={t('importTitle')} icon="upload">
+            <CollectionImport />
+          </ModalButton>
+        </section>
+      )}
 
       {entries.length === 0 ? (
         <EmptyState sigil="collection">{t('empty')}</EmptyState>
       ) : (
         <>
-          <Filters
-            filters={filters}
-            update={update}
-            reset={() => {
-              setFilters(EMPTY);
-              setLimit(PAGE);
-            }}
-            facets={facets}
-          />
-
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div className="w-full sm:w-72">
+          {/* Uma linha só: busca, filtros (numa janela), ordem e o modo de ver. */}
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1 basis-60">
               <label className="label" htmlFor="colecao-busca">
                 {t('search')}
               </label>
@@ -212,44 +239,61 @@ export function CollectionView({
                 onChange={(e) => update({ text: e.target.value })}
               />
             </div>
-            <p role="status" className="text-sm font-medium sm:order-last sm:w-full">
-              {t('results', {
-                shown: visible.length,
-                total: entries.length,
-                copies: shownTotals.copies,
-                value: money(shownTotals.valueUsd),
-              })}
-            </p>
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
-                <Select
-                  label={t('sort')}
-                  id="colecao-ordem"
-                  value={String(sort)}
-                  onChange={(v) => setSort(v as CollectionSort)}
-                  options={[
-                    ...COLLECTION_SORTS.map((s) => ({
-                      value: String(s),
-                      label: t(`sorts.${s}`),
-                    })),
-                  ]}
-                />
-              </div>
-              <div role="group" aria-label={t('view')} className="flex gap-1">
-                {(['gallery', 'list'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={view === v}
-                    className={view === v ? 'btn-primary' : 'btn-secondary'}
-                    onClick={() => setView(v)}
-                  >
-                    <Icon name={v} />
-                    {t(v)}
-                  </button>
-                ))}
-              </div>
+            <Filters
+              filters={filters}
+              update={update}
+              reset={() => {
+                setFilters(EMPTY);
+                setLimit(PAGE);
+              }}
+              facets={facets}
+              results={resultsText}
+            />
+            <div>
+              <Select
+                label={t('sort')}
+                id="colecao-ordem"
+                value={String(sort)}
+                onChange={(v) => setSort(v as CollectionSort)}
+                options={[
+                  ...COLLECTION_SORTS.map((s) => ({
+                    value: String(s),
+                    label: t(`sorts.${s}`),
+                  })),
+                ]}
+              />
             </div>
+            <div role="group" aria-label={t('view')} className="flex gap-1">
+              {(['gallery', 'list'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  className={view === v ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() => setView(v)}
+                >
+                  <Icon name={v} />
+                  {t(v)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p role="status" className="text-sm font-medium">
+              {resultsText}
+            </p>
+            {activeCount(filters) > 0 && (
+              <button
+                type="button"
+                className="text-sm font-medium text-link underline underline-offset-2"
+                onClick={() => {
+                  setFilters(EMPTY);
+                  setLimit(PAGE);
+                }}
+              >
+                {t('clearFilters', { count: activeCount(filters) })}
+              </button>
+            )}
           </div>
 
           {view === 'gallery' ? (
@@ -445,185 +489,219 @@ function Filters({
   update,
   reset,
   facets,
+  results,
 }: {
   filters: CollectionFilters;
   update: (patch: Partial<CollectionFilters>) => void;
   reset: () => void;
   facets: ReturnType<typeof collectionFacets>;
+  /** "N de M cartas…": o efeito dos filtros aparece na própria janela. */
+  results: string;
 }) {
   const t = useTranslations('collection');
   const colorName = useColorName();
   const id = useId();
   const active = activeCount(filters);
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   return (
-    <details className="card">
-      <summary className="cursor-pointer font-semibold">
-        <Icon name="filter" className="me-1 inline size-4 align-[-2px]" />
-        {t('filtersTitle')}{' '}
-        <span className="muted font-normal">({t('activeFilters', { count: active })})</span>
-      </summary>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <div>
-          <label className="label" htmlFor={`${id}-artist`}>
-            {t('artist')}
-          </label>
-          <input
-            id={`${id}-artist`}
-            type="search"
-            className="input"
-            list={`${id}-artists`}
-            value={filters.artist ?? ''}
-            onChange={(e) => update({ artist: e.target.value })}
-          />
-          <datalist id={`${id}-artists`}>
-            {facets.artists.map((a) => (
-              <option key={a} value={a} />
-            ))}
-          </datalist>
+    <>
+      <button
+        ref={opener}
+        type="button"
+        className="btn-secondary"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <Icon name="filter" />
+        {t('filtersTitle')}
+        {active > 0 && (
+          <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-bold text-on-primary tabular-nums">
+            <span aria-hidden="true">{active}</span>
+            <span className="sr-only">({t('activeFilters', { count: active })})</span>
+          </span>
+        )}
+      </button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={t('filtersTitle')}
+        returnFocus={opener}
+      >
+        {/* Na janela, um grupo embaixo do outro: textos numa linha, botões que quebram linha. */}
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+            <div>
+              <label className="label" htmlFor={`${id}-artist`}>
+                {t('artist')}
+              </label>
+              <input
+                id={`${id}-artist`}
+                type="search"
+                className="input"
+                list={`${id}-artists`}
+                value={filters.artist ?? ''}
+                onChange={(e) => update({ artist: e.target.value })}
+              />
+              <datalist id={`${id}-artists`}>
+                {facets.artists.map((a) => (
+                  <option key={a} value={a} />
+                ))}
+              </datalist>
+            </div>
+            <div className="contents">
+              <div>
+                <Select
+                  label={t('set')}
+                  id={`${id}-set`}
+                  value={String(filters.set ?? '')}
+                  onChange={(v) => update({ set: v || undefined })}
+                  options={[
+                    { value: '', label: t('any') },
+                    ...facets.sets.map((s) => ({
+                      value: String(s.code),
+                      label: `${s.name} (${s.code.toUpperCase()})`,
+                    })),
+                  ]}
+                />
+              </div>
+              <div>
+                <Select
+                  label={t('year')}
+                  id={`${id}-year`}
+                  value={String(filters.year ?? '')}
+                  onChange={(v) => update({ year: v ? Number(v) : undefined })}
+                  options={[
+                    { value: '', label: t('any') },
+                    ...facets.years.map((y) => ({ value: String(y), label: String(y) })),
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="label">{t('colors')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {COLLECTION_COLORS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={Boolean(filters.colors?.includes(c))}
+                  className={`${filters.colors?.includes(c) ? 'btn-primary' : 'btn-secondary'} px-2`}
+                  onClick={() => update({ colors: toggle<CollectionColor>(filters.colors, c) })}
+                >
+                  <ManaSymbol symbol={c} />
+                  <span className="text-xs">{colorName(c)}</span>
+                </button>
+              ))}
+            </div>
+            <Choices
+              label={t('colorMode')}
+              hideLabel
+              value={filters.colorMode ?? 'any'}
+              onChange={(mode) => update({ colorMode: mode })}
+              options={[
+                { value: 'any', label: t('colorModeAny') },
+                { value: 'exact', label: t('colorModeExact') },
+              ]}
+            />
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="label">{t('cost')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {COLLECTION_CMCS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={Boolean(filters.cmcs?.includes(n))}
+                  className={`${filters.cmcs?.includes(n) ? 'btn-primary' : 'btn-secondary'} min-w-10 px-2 tabular-nums`}
+                  onClick={() => update({ cmcs: toggle(filters.cmcs, n) })}
+                >
+                  {n === 7 ? t('cmcPlus') : n}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
+            <legend className="label">{t('types')}</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {COLLECTION_TYPES.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={Boolean(filters.types?.includes(type))}
+                  className={`${filters.types?.includes(type) ? 'btn-primary' : 'btn-secondary'} px-2 text-sm`}
+                  onClick={() => update({ types: toggle<CollectionType>(filters.types, type) })}
+                >
+                  {t(`typesList.${type}`)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <Select
+                label={t('rarity')}
+                id={`${id}-rarity`}
+                value={String(filters.rarity ?? '')}
+                onChange={(v) => update({ rarity: v || undefined })}
+                options={[
+                  { value: '', label: t('any') },
+                  ...COLLECTION_RARITIES.map((r) => ({
+                    value: String(r),
+                    label: t(`rarities.${r}`),
+                  })),
+                ]}
+              />
+            </div>
+            <div>
+              <Select
+                label={t('foil')}
+                id={`${id}-foil`}
+                value={filters.foil ?? 'all'}
+                onChange={(v) => update({ foil: v as CollectionFilters['foil'] })}
+                options={[
+                  { value: 'all', label: t('foilAll') },
+                  { value: 'foil', label: t('foilOnly') },
+                  { value: 'nonfoil', label: t('nonFoil') },
+                ]}
+              />
+            </div>
+            <div>
+              <Select
+                label={t('inDeck')}
+                id={`${id}-deck`}
+                value={filters.inDeck ?? 'all'}
+                onChange={(v) => update({ inDeck: v as CollectionFilters['inDeck'] })}
+                options={[
+                  { value: 'all', label: t('inDeckAll') },
+                  { value: 'yes', label: t('inDeckYes') },
+                  { value: 'no', label: t('inDeckNo') },
+                ]}
+              />
+            </div>
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Select
-              label={t('set')}
-              id={`${id}-set`}
-              value={String(filters.set ?? '')}
-              onChange={(v) => update({ set: v || undefined })}
-              options={[
-                { value: '', label: t('any') },
-                ...facets.sets.map((s) => ({
-                  value: String(s.code),
-                  label: `${s.name} (${s.code.toUpperCase()})`,
-                })),
-              ]}
-            />
-          </div>
-          <div>
-            <Select
-              label={t('year')}
-              id={`${id}-year`}
-              value={String(filters.year ?? '')}
-              onChange={(v) => update({ year: v ? Number(v) : undefined })}
-              options={[
-                { value: '', label: t('any') },
-                ...facets.years.map((y) => ({ value: String(y), label: String(y) })),
-              ]}
-            />
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <p className="text-sm font-medium">{results}</p>
+          <div className="flex flex-wrap gap-2">
+            {active > 0 && (
+              <button type="button" className="btn-secondary" onClick={reset}>
+                <Icon name="close" />
+                {t('clear')}
+              </button>
+            )}
+            <button type="button" className="btn-primary" onClick={() => setOpen(false)}>
+              <Icon name="done" />
+              {t('showResults')}
+            </button>
           </div>
         </div>
-
-        <fieldset className="space-y-2">
-          <legend className="label">{t('colors')}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {COLLECTION_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={Boolean(filters.colors?.includes(c))}
-                className={`${filters.colors?.includes(c) ? 'btn-primary' : 'btn-secondary'} px-2`}
-                onClick={() => update({ colors: toggle<CollectionColor>(filters.colors, c) })}
-              >
-                <ManaSymbol symbol={c} />
-                <span className="text-xs">{colorName(c)}</span>
-              </button>
-            ))}
-          </div>
-          <Choices
-            label={t('colorMode')}
-            hideLabel
-            value={filters.colorMode ?? 'any'}
-            onChange={(mode) => update({ colorMode: mode })}
-            options={[
-              { value: 'any', label: t('colorModeAny') },
-              { value: 'exact', label: t('colorModeExact') },
-            ]}
-          />
-        </fieldset>
-
-        <fieldset className="space-y-2">
-          <legend className="label">{t('cost')}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {COLLECTION_CMCS.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={Boolean(filters.cmcs?.includes(n))}
-                className={`${filters.cmcs?.includes(n) ? 'btn-primary' : 'btn-secondary'} min-w-10 px-2 tabular-nums`}
-                onClick={() => update({ cmcs: toggle(filters.cmcs, n) })}
-              >
-                {n === 7 ? t('cmcPlus') : n}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="space-y-2">
-          <legend className="label">{t('types')}</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {COLLECTION_TYPES.map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={Boolean(filters.types?.includes(type))}
-                className={`${filters.types?.includes(type) ? 'btn-primary' : 'btn-secondary'} px-2 text-sm`}
-                onClick={() => update({ types: toggle<CollectionType>(filters.types, type) })}
-              >
-                {t(`typesList.${type}`)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="grid grid-cols-3 gap-3 md:col-span-2 xl:col-span-3">
-          <div>
-            <Select
-              label={t('rarity')}
-              id={`${id}-rarity`}
-              value={String(filters.rarity ?? '')}
-              onChange={(v) => update({ rarity: v || undefined })}
-              options={[
-                { value: '', label: t('any') },
-                ...COLLECTION_RARITIES.map((r) => ({
-                  value: String(r),
-                  label: t(`rarities.${r}`),
-                })),
-              ]}
-            />
-          </div>
-          <div>
-            <Select
-              label={t('foil')}
-              id={`${id}-foil`}
-              value={filters.foil ?? 'all'}
-              onChange={(v) => update({ foil: v as CollectionFilters['foil'] })}
-              options={[
-                { value: 'all', label: t('foilAll') },
-                { value: 'foil', label: t('foilOnly') },
-                { value: 'nonfoil', label: t('nonFoil') },
-              ]}
-            />
-          </div>
-          <div>
-            <Select
-              label={t('inDeck')}
-              id={`${id}-deck`}
-              value={filters.inDeck ?? 'all'}
-              onChange={(v) => update({ inDeck: v as CollectionFilters['inDeck'] })}
-              options={[
-                { value: 'all', label: t('inDeckAll') },
-                { value: 'yes', label: t('inDeckYes') },
-                { value: 'no', label: t('inDeckNo') },
-              ]}
-            />
-          </div>
-        </div>
-      </div>
-      {active > 0 && (
-        <button type="button" className="btn-secondary mt-4" onClick={reset}>
-          <Icon name="close" />
-          {t('clear')}
-        </button>
-      )}
-    </details>
+      </Modal>
+    </>
   );
 }
 
@@ -664,7 +742,7 @@ function PrintSummary({ print }: { print: ChosenPrint }) {
  * uma pilha), cópias e foil. Sem resposta do Scryfall para as edições, dá para adicionar sem
  * escolher (fica a impressão padrão) e trocar depois.
  */
-function AddToCollection({ empty, canScan }: { empty: boolean; canScan: boolean }) {
+function AddToCollection({ canScan }: { canScan: boolean }) {
   const t = useTranslations('collection');
   const ts = useTranslations('scan');
   const router = useRouter();
@@ -684,13 +762,9 @@ function AddToCollection({ empty, canScan }: { empty: boolean; canScan: boolean 
     currentName.current = trimmed;
   }, [trimmed]);
   return (
-    <details className="card" open={empty}>
-      <summary className="cursor-pointer font-semibold">
-        <Icon name="add" className="me-1 inline size-4 align-[-2px]" />
-        {t('addTitle')}
-      </summary>
+    <div>
       {canScan && (
-        <div className="mt-4">
+        <div>
           <CardScanButton
             onAdd={async (cards) => {
               // Uma por vez: cada carta é uma edição (pilha) da coleção.
@@ -707,7 +781,7 @@ function AddToCollection({ empty, canScan }: { empty: boolean; canScan: boolean 
         </div>
       )}
       <form
-        className="mt-4 space-y-4"
+        className={`${canScan ? 'mt-4 ' : ''}space-y-4`}
         aria-label={t('addTitle')}
         onSubmit={(e) => {
           e.preventDefault();
@@ -844,7 +918,7 @@ function AddToCollection({ empty, canScan }: { empty: boolean; canScan: boolean 
         </p>
         <FormError message={error} />
       </form>
-    </details>
+    </div>
   );
 }
 
