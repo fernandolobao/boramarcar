@@ -86,8 +86,20 @@ de cada deck, que não zera e aparece em "+N / −N" no fim de cada partida. A a
 também para o pódio (resultado parecido), aceitando a dependência da ordem.
 
 **Decisão do dono (10/12/2026):** seguir a sugestão: pódio da temporada pela proposta D e ELO
-(com as travas do E3) como "força" de cada pessoa e de cada deck. Falta responder as perguntas abaixo
-antes de implementar.
+(com as travas do E3) como "força" de cada pessoa e de cada deck. Respostas (10/12/2026):
+
+- **Sem régua de presença.** Na simulação (D0 e E0), o farm continua fora do pódio (18–19%) e a
+  ordem acerta melhor a habilidade (0,68 contra 0,63 com a régua): quem joga bem e vai a metade
+  dos encontros chega ao pódio em 60–67% das temporadas.
+- **Os pontos 3/1/0 continuam como coluna**; a ordem passa a ser a da proposta D (sem a régua).
+- **Começa na próxima temporada**: a atual termina com as regras de hoje.
+
+| Sistema (sem régua de presença)          | Farm (Edu) no pódio | Ana | Bia | Juh | Acerto |
+| ---------------------------------------- | ------------------- | --- | --- | --- | ------ |
+| D0: D sem régua                          | 18%                 | 82% | 76% | 67% | 0,68   |
+| E0: ELO + só encontros com 3+, sem régua | 19%                 | 83% | 76% | 60% | 0,68   |
+
+Pronto para implementar: pódio pela D0 e o ELO (E0) como "força" de cada pessoa e de cada deck.
 
 ## Para decidir
 

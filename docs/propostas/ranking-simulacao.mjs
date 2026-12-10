@@ -146,6 +146,9 @@ const SYSTEMS = {
   'E2: ELO K 16': elo({ K: 16 }),
   'E3: ELO + só encontros 3+ + 40% encontros': elo({ openOnly: true, minNights: 0.4 }),
   'E4: E3 + mesa repetida 1/k': elo({ openOnly: true, minNights: 0.4, decay: true }),
+  // Decisão do dono (10/12/2026): sem régua de presença.
+  'D0: D sem régua de presença': proposal({ power: 1, minNights: 0, openOnly: true }),
+  'E0: ELO + só encontros 3+, sem régua': elo({ openOnly: true }),
   // O farm acontece ao longo da temporada, não todo no fim (no ELO a ordem importa).
   'E1b: ELO puro, farm espalhado': (games, attendance) => elo()(shuffle([...games]), attendance),
 };
