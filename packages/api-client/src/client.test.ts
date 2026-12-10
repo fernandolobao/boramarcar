@@ -1188,6 +1188,40 @@ describe('cliente da API', () => {
     expect((await api.cards.named('Lightning Bolt'))?.colorIdentity).toEqual(['R']);
   });
 
+  it('melhore com o que você já tem (17.2): coleção por função e as mais baratas', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          roles: [
+            {
+              role: 'removal',
+              have: 2,
+              target: 8,
+              cards: [{ name: 'Murder', manaCost: '{1}{B}{B}', free: 1, owned: 2 }],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        json({ query: 'q', cards: [{ name: 'Murder', priceUsd: '0.25', priceBrl: 1.4 }] }),
+      );
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const roles = await api.decks.upgrades('d1');
+    expect(roles[0]).toMatchObject({ role: 'removal', cards: [{ name: 'Murder', free: 1 }] });
+    const cheap = await api.decks.alternatives('d1', 'removal', 4, 'price');
+    expect(cheap.cards[0]).toMatchObject({ priceBrl: 1.4 });
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/decks/d1/upgrades',
+    );
+    expect(fetchMock.mock.calls[1]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/decks/d1/alternatives?role=removal&maxCmc=4&sort=price',
+    );
+  });
+
   it('configurações do grupo e temporadas', async () => {
     const settings = {
       tableSize: 4,

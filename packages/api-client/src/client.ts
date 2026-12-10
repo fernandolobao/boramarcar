@@ -1084,10 +1084,16 @@ export function createApiClient(options: ApiClientOptions) {
           ).catch(() => ({ comparison: null }))
         ).comparison,
       /** Cartas alternativas para uma função do deck (4.6), até o custo `maxCmc`. */
-      alternatives: async (deckId: string, role: string, maxCmc: number) =>
+      /** Alternativas para uma função; `sort: 'price'` traz as mais baratas, com o preço em reais (17.2). */
+      alternatives: async (
+        deckId: string,
+        role: string,
+        maxCmc: number,
+        sort?: 'popular' | 'price',
+      ) =>
         request(
           'GET',
-          `/decks/${encodeURIComponent(deckId)}/alternatives${q({ role, maxCmc: String(maxCmc) })}`,
+          `/decks/${encodeURIComponent(deckId)}/alternatives${q({ role, maxCmc: String(maxCmc), sort })}`,
           z.object({
             query: z.string(),
             cards: z.array(
@@ -1097,11 +1103,43 @@ export function createApiClient(options: ApiClientOptions) {
                   manaCost: z.string().nullable().optional(),
                   typeLine: z.string().nullable().optional(),
                   imageUri: z.string().nullable().optional(),
+                  priceUsd: z.string().nullable().optional(),
+                  priceBrl: z.number().nullable().optional(),
                 })
                 .loose(),
             ),
           }),
         ),
+      /**
+       * "Melhore com o que você já tem" (17.2): para as funções abaixo da meta, as cartas da coleção
+       * do dono que fazem a função e cabem no deck (com as cópias livres). Só o dono.
+       */
+      upgrades: async (deckId: string) =>
+        (
+          await request(
+            'GET',
+            `/decks/${encodeURIComponent(deckId)}/upgrades`,
+            z.object({
+              roles: z.array(
+                z.object({
+                  role: z.string(),
+                  have: z.number(),
+                  target: z.number(),
+                  cards: z.array(
+                    z
+                      .object({
+                        name: z.string(),
+                        manaCost: z.string().nullable(),
+                        free: z.number(),
+                        owned: z.number(),
+                      })
+                      .loose(),
+                  ),
+                }),
+              ),
+            }),
+          )
+        ).roles,
       list: async () =>
         (await request('GET', '/decks', z.object({ decks: z.array(deckSummarySchema) }))).decks,
       /** Importa pelo link (Archidekt) ou por uma lista colada; devolve o deck e as cartas não achadas. */
