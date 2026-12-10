@@ -1,4 +1,5 @@
-import { listCollection, listDismissedTips } from '@boramarcar/db';
+import { getWantsView, listCollection, listDismissedTips } from '@boramarcar/db';
+import { WantsPanel } from '@/components/wants-panel';
 import { getTranslations } from 'next-intl/server';
 import { CollectionView } from '@/components/collection-view';
 import { ManaFlowColors } from '@/components/mana-flow';
@@ -15,10 +16,11 @@ export const generateMetadata = navMetadata('collection');
 /** Coleção pessoal: as cartas que a pessoa tem (sem proxies), com filtros e valor total. */
 export default async function CollectionPage() {
   const user = await requireUser();
-  const [entries, rate, dismissed] = await Promise.all([
+  const [entries, rate, dismissed, wants] = await Promise.all([
     listCollection(getDb(), user.id),
     getUsdBrlRate().catch(() => null),
     listDismissedTips(getDb(), { userId: user.id }),
+    getWantsView(getDb(), user.id),
   ]);
   const t = await getTranslations('collection');
   return (
@@ -33,6 +35,8 @@ export default async function CollectionPage() {
         <h1 className="page-title">{t('title')}</h1>
         <p className="muted max-w-3xl">{t('intro')}</p>
       </TitleWithTip>
+      {/* Procuro / Tenho (17.5): antes da lista, que pode ser longa. */}
+      <WantsPanel view={wants} />
       <CollectionView
         entries={entries.map((e) => ({ ...e, addedAt: e.addedAt.toISOString() }))}
         brlRate={rate?.rate ?? null}

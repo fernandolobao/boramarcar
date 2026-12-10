@@ -21,7 +21,7 @@ export interface PrivacyPolicy {
   sections: PolicySection[];
 }
 
-export const PRIVACY_UPDATED = '2026-11-26';
+export const PRIVACY_UPDATED = '2026-12-10';
 
 export const PRIVACY_POLICY: Record<'pt-BR' | 'en', PrivacyPolicy> = {
   'pt-BR': {
@@ -72,7 +72,7 @@ export const PRIVACY_POLICY: Record<'pt-BR' | 'en', PrivacyPolicy> = {
         id: 'compartilhamento',
         title: '4. Quem mais vê os seus dados',
         paragraphs: [
-          'As pessoas dos seus grupos veem o seu nome, a sua foto, a sua disponibilidade, presenças, partidas e os decks que você deixou visíveis para o grupo ou público. O seu e-mail não aparece para outros jogadores.',
+          'As pessoas dos seus grupos veem o seu nome, a sua foto, a sua disponibilidade, presenças, partidas, os decks que você deixou visíveis para o grupo ou público e as cartas que você marcou em "Procuro". A sua coleção é privada: só se você ligar "Mostrar ao grupo as cartas que eu tenho e alguém procura", o grupo vê, das cartas que alguém dele procura, quantas cópias livres você tem (nunca a coleção inteira). O seu e-mail não aparece para outros jogadores.',
           'O resumo de um encontro finalizado (página "Resumo do encontro", feita para mandar no grupo) pode ser aberto por quem tiver o link: mostra só o título e a data do encontro, o primeiro nome de quem jogou, os comandantes e o placar — nada de local, foto, e-mail ou nome do grupo.',
           'O link público de um torneio que já começou (página "Torneio", feita para quem não é do grupo acompanhar) pode ser aberto por quem tiver o link: mostra o nome do torneio, o formato, a data, as rodadas, as mesas, os resultados e a classificação, com o primeiro nome de cada jogador (e a inicial do sobrenome quando dois têm o mesmo) — nada de nome do grupo, local, e-mail ou foto.',
           'A retrospectiva do mês do grupo também pode ser aberta por quem tiver o link daquele mês (cada mês tem um link próprio, que não abre os outros), com o mesmo cuidado: números do mês, o primeiro nome de quem jogou, títulos dos encontros e comandantes — nada de local, foto, e-mail ou nome do grupo.',
@@ -208,7 +208,7 @@ export const PRIVACY_POLICY: Record<'pt-BR' | 'en', PrivacyPolicy> = {
         id: 'compartilhamento',
         title: '4. Who else sees your data',
         paragraphs: [
-          'People in your groups see your name, photo, availability, RSVPs, games and the decks you made visible to the group or public. Your e-mail isn’t shown to other players.',
+          'People in your groups see your name, photo, availability, RSVPs, games, the decks you made visible to the group or public and the cards you marked as "Wanted". Your collection is private: only if you turn on "Show my group the cards I have that someone wants" does your group see, among the cards someone in it wants, how many free copies you have (never your whole collection). Your e-mail isn’t shown to other players.',
           'The recap of a finished meetup (the “Meetup recap” page, made to send to the group) can be opened by anyone with the link: it shows only the meetup’s title and date, the first names of who played, the commanders and the score — no place, photo, e-mail or group name.',
           'The public link of a tournament that has started (the “Tournament” page, made for people outside the group to follow) can be opened by anyone with the link: it shows the tournament name, format, date, rounds, tables, results and standings, with each player’s first name (and the last-name initial when two share one) — no group name, place, e-mail or photo.',
           'The group’s monthly recap can also be opened by anyone with that month’s link (each month has its own link, which doesn’t open the others), with the same care: the month’s numbers, the first names of who played, meetup titles and commanders — no place, photo, e-mail or group name.',

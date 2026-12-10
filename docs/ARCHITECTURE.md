@@ -312,6 +312,12 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 
 - **Grupo de rotas `(publico)`** (`app/(publico)/layout.tsx`, não entra no endereço): ajuda, aprender, guias, lojas, metodologia, privacidade, retrospectivas e resumos. O layout põe o rodapé (`PublicFooter`: os links e o contato, fora do `<main>`), então **página pública nova vai dentro do grupo** e ganha o rodapé sozinha. Ficam fora as telas cheias e de fluxo (modo mesa, telão e mesa de torneio, entrar, cadastro, boas-vindas, prévia, convites) e a página inicial, que tem o próprio rodapé.
 
+## Procuro / Tenho (17.5)
+
+- **O que é**: cada pessoa marca as cartas que procura (`card_wants`, por nome, sem edição; até 200) e vê, para cada uma, quem dos grupos dela tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, vê "o grupo procura e você tem" (a própria coleção: aparece sempre).
+- **Privacidade**: a coleção continua privada. Só quem liga `user.share_wanted_cards` (desligado por padrão) aparece como "tem", e só nas cartas que alguém dos grupos dela procura, nunca a coleção inteira. Entra na exportação de dados e é apagado com a conta; a Política de Privacidade diz isso.
+- **Código**: `db/services/wants.ts` (`getWantsView`, `addWant`, `removeWant`, `setWantSharing`); API `GET/POST /me/wants`, `DELETE /me/wants/:id`, `PUT /me/wants/sharing` (o nome é conferido no Scryfall). Telas: seção na Coleção, no site (`WantsPanel`) e no app.
+
 ## Metadados e prévias de link
 
 - **Toda página** usa `server/seo.ts` (`pageMetadata`, `navMetadata`): título, descrição (`messages` → `meta.<seção>`), `canonical`, Open Graph e Twitter com imagem 1200×630. Só a home e a privacidade são indexáveis (`robots.ts`, `sitemap.ts`); o resto leva `noindex`.
