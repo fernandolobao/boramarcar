@@ -1825,6 +1825,15 @@
     "howToGet": "Directions"
   },
   "table": {
+    "balanceWarning": "Unbalanced table: {names}, and the rest of the table goes from {min} to {max}.",
+    "balanceAbove": "{name}’s deck is bracket {bracket}",
+    "balanceSuggestion": "{name} has a deck closer to the table: {deck} (bracket {bracket}).",
+    "balanceUse": "Use {deck}",
+    "balanceUseLabel": "Use {deck} for {name}",
+    "balanceQuestion": "Was the game balanced? (optional)",
+    "balanceHint": "It helps calibrate the deck analysis. You can skip it.",
+    "balanceBalanced": "It was balanced",
+    "balanceDominated": "One deck dominated",
     "layoutTitle": "Table layout",
     "layoutHint": "Choose where everyone is sitting; the table changes right away (in the app too).",
     "layoutOption": "Layout {number}: {sides}",

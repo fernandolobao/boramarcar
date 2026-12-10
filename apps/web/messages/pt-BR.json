@@ -1825,6 +1825,15 @@
     "howToGet": "Como chegar"
   },
   "table": {
+    "balanceWarning": "Mesa desequilibrada: {names}, e o resto da mesa vai de {min} a {max}.",
+    "balanceAbove": "o deck de {name} é bracket {bracket}",
+    "balanceSuggestion": "{name} tem um deck mais perto da mesa: {deck} (bracket {bracket}).",
+    "balanceUse": "Usar {deck}",
+    "balanceUseLabel": "Usar {deck} para {name}",
+    "balanceQuestion": "A partida foi equilibrada? (opcional)",
+    "balanceHint": "Ajuda a calibrar a análise dos decks. Pode pular.",
+    "balanceBalanced": "Foi equilibrada",
+    "balanceDominated": "Um deck dominou",
     "layoutTitle": "Disposição da mesa",
     "layoutHint": "Escolha onde cada um está sentado; a mesa muda na hora (também no app).",
     "layoutOption": "Disposição {number}: {sides}",

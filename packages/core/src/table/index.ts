@@ -338,3 +338,4 @@ export function fieldDelta(next: number | null, current: number): number | null 
   return next - current;
 }
 export * from './live';
+export * from './balance';

@@ -405,6 +405,11 @@ export const tableSetupSchema = z
             name: z.string(),
             /** Comandantes do deck (dois com parceiros); servidores antigos não mandam. */
             commanders: z.array(z.string()).default([]),
+            /** Bracket estimado (2 = 1–2, 3, 4 = 4–5) para a mesa equilibrada (17.4). */
+            bracket: z
+              .union([z.literal(2), z.literal(3), z.literal(4)])
+              .nullable()
+              .default(null),
           }),
         ),
         /**
@@ -417,6 +422,10 @@ export const tableSetupSchema = z
               id: z.string(),
               name: z.string(),
               commanders: z.array(z.string()).default([]),
+              bracket: z
+                .union([z.literal(2), z.literal(3), z.literal(4)])
+                .nullable()
+                .default(null),
             }),
           )
           .default([]),
@@ -433,6 +442,8 @@ export interface GameInput {
   winningTurn?: number | null;
   durationMinutes?: number | null;
   notes?: string | null;
+  /** Mesa equilibrada (17.4): a opinião da mesa no fim, se respondeu (só ao registrar). */
+  balance?: 'balanced' | 'dominated' | null;
   players: {
     userId: string;
     result: 'win' | 'loss' | 'draw';

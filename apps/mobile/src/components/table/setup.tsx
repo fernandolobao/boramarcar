@@ -1,11 +1,14 @@
 import type { TableSetup } from '@boramarcar/api-client';
 import { acceptsDraftDecks, GAME_FORMATS, type GameFormat } from '@boramarcar/core/games';
 import {
+  bracketLabel,
   createTable,
   startingLifeFor,
+  tableBalance,
   tableSupportsFormat,
   type TableState,
 } from '@boramarcar/core/table';
+import { formatRules } from '@boramarcar/core/games';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { AppText, Button, Card, styles as ui } from '@/components/ui';
@@ -77,6 +80,21 @@ export function TableSetupScreen({
   };
   const validDeck = (userId: string) =>
     deckChoices(userId).some((d) => d.id === decks[userId]) ? (decks[userId] ?? null) : null;
+  // Mesa equilibrada (17.4): só em formatos com comandante (o bracket é do Commander).
+  const imbalance = formatRules(format).usesCommander
+    ? tableBalance(
+        seats.map((userId) => ({
+          userId,
+          name: byId.get(userId)?.name ?? '',
+          bracket: deckChoices(userId).find((d) => d.id === validDeck(userId))?.bracket ?? null,
+          decks: (byId.get(userId)?.decks ?? []).map((d) => ({
+            id: d.id,
+            name: d.name,
+            bracket: d.bracket,
+          })),
+        })),
+      )
+    : null;
   const lifeValue = Number(life);
   const valid =
     seats.length >= 2 && Number.isInteger(lifeValue) && lifeValue > 0 && lifeValue <= 999;
@@ -232,6 +250,46 @@ export function TableSetupScreen({
           })}
         </Section>
       )}
+
+      {/* Aviso, não trava: a mesa pode jogar assim mesmo. */}
+      <View accessibilityLiveRegion="polite">
+        {imbalance && (
+          <Card style={{ gap: 8, borderWidth: 1, borderColor: colors.border }}>
+            <AppText style={{ fontWeight: '700' }}>
+              {t('tableBalanceWarning', {
+                names: imbalance.above
+                  .map((a) =>
+                    t('tableBalanceAbove', { name: a.name, bracket: bracketLabel(a.bracket) }),
+                  )
+                  .join(', '),
+                min: bracketLabel(imbalance.othersMin),
+                max: bracketLabel(imbalance.othersMax),
+              })}
+            </AppText>
+            {imbalance.suggestions.map((sug) => {
+              const name = byId.get(sug.userId)?.name ?? '';
+              return (
+                <View key={sug.userId} style={{ gap: 6 }}>
+                  <AppText>
+                    {t('tableBalanceSuggestion', {
+                      name,
+                      deck: sug.deckName,
+                      bracket: bracketLabel(sug.bracket),
+                    })}
+                  </AppText>
+                  <Button
+                    label={t('tableBalanceUse', { deck: sug.deckName })}
+                    variant="secondary"
+                    accessibilityLabel={t('tableBalanceUseLabel', { name, deck: sug.deckName })}
+                    onPress={() => setDecks((all) => ({ ...all, [sug.userId]: sug.deckId }))}
+                    style={{ alignSelf: 'flex-start' }}
+                  />
+                </View>
+              );
+            })}
+          </Card>
+        )}
+      </View>
 
       {seats.length < 2 && <AppText muted>{t('tableNeedTwo')}</AppText>}
       <Button

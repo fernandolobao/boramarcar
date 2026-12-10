@@ -573,6 +573,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'No modo mesa, o aviso de mesa desequilibrada aparece quando um deck está bem acima dos outros (pelo bracket), com a sugestão de outro deck; no fim, dá para dizer se a partida foi equilibrada.',
+    en: 'In table mode, an unbalanced-table warning shows when one deck is well above the others (by bracket), with a suggested alternative deck; at the end, you can say whether the game was balanced.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'No tablet, os horários em que a mesa fecha (no painel e em Disponibilidade) mostram o botão "Marcar encontro" sempre ao lado, alinhado.',
     en: 'On tablets, the times when the table fills up (on the dashboard and in Availability) always show the "Schedule game night" button alongside, aligned.',
   },

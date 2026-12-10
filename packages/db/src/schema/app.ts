@@ -391,6 +391,11 @@ export const games = pgTable(
     firstPlayerId: text('first_player_id').references(() => user.id, { onDelete: 'set null' }),
     winningTurn: integer('winning_turn'),
     durationMinutes: integer('duration_minutes'),
+    /**
+     * Mesa equilibrada (17.4): o que a mesa achou da partida, se respondeu no fim (`balanced` ou
+     * `dominated`, ver `GAME_BALANCE`). Para calibrar o Bracket Arcana.
+     */
+    balance: text('balance'),
     playedAt: timestamp('played_at', { withTimezone: true }).notNull().defaultNow(),
     notes: text('notes'),
     createdBy: text('created_by')
