@@ -693,6 +693,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'O orbe agora acompanha a rolagem: quando o menu do topo sai da tela, ele aparece no canto e abre o menu e os links do rodapé.',
+    en: 'The orb now follows you as you scroll: when the top menu leaves the screen, it shows up in the corner and opens the menu and the footer links.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'O orbe de mana agora mora ao lado do logotipo, no site e no app: fica calmo e se agita enquanto algo carrega.',
     en: 'The mana orb now lives next to the logo, on the website and in the app: it stays calm and swirls while something loads.',
   },
