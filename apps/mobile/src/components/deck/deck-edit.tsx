@@ -12,6 +12,7 @@ import { t, type MessageKey } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { NumberField } from '@/components/ds/number-field';
 import { Choices } from '@/components/ds/choices';
+import { CardSuggestions, useCardSuggestions } from './card-suggestions';
 
 const CARD_RATIO = 63 / 88;
 const BOARD_LABEL: Record<DeckBoard, MessageKey> = {
@@ -272,24 +273,11 @@ export function AddCardForm({
   onChanged: (message?: string) => Promise<void>;
 }) {
   const [name, setName] = useState('');
-  const [suggestions, setSuggestions] = useState<{ name: string; printedName: string | null }[]>(
-    [],
-  );
+  const [suggestions, setSuggestions] = useCardSuggestions(name);
   const [board, setBoard] = useState<DeckBoard>('mainboard');
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => {
-    const query = name.trim();
-    if (query.length < 2) return setSuggestions([]);
-    const timer = setTimeout(() => {
-      api.cards
-        .autocomplete(query)
-        .then((found) => setSuggestions(found.filter((s) => s.name !== query).slice(0, 6)))
-        .catch(() => setSuggestions([]));
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [name]);
   const add = async () => {
     setBusy(true);
     setError('');
@@ -323,25 +311,13 @@ export function AddCardForm({
         autoCapitalize="words"
         maxLength={200}
       />
-      {suggestions.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {suggestions.map((s) => {
-            const label = s.printedName ? `${s.printedName} (${s.name})` : s.name;
-            return (
-              <Button
-                key={s.name}
-                label={label}
-                variant="secondary"
-                accessibilityLabel={t('collectionUseSuggestion', { name: label })}
-                onPress={() => {
-                  setName(s.name);
-                  setSuggestions([]);
-                }}
-              />
-            );
-          })}
-        </View>
-      )}
+      <CardSuggestions
+        suggestions={suggestions}
+        onPick={(picked) => {
+          setName(picked);
+          setSuggestions([]);
+        }}
+      />
       <Choices
         label={t('deckBoard')}
         hideLabel

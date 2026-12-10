@@ -1160,6 +1160,7 @@ export function createApiClient(options: ApiClientOptions) {
                         free: z.number(),
                         setCode: z.string().nullable(),
                         setName: z.string().nullable(),
+                        collectorNumber: z.string().nullish(),
                       })
                       .loose(),
                   ),

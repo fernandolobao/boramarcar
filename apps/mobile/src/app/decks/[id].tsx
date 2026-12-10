@@ -5,16 +5,20 @@ import { Aura } from '@/components/aura';
 import { StackScrollView } from '@/components/stack';
 import { DeckBody } from '@/components/deck/deck-body';
 import { DeckTools } from '@/components/deck/deck-tools';
-import { ErrorState, Loading } from '@/components/ui';
+import { PublishDeck } from '@/components/deck/publish-deck';
+import { AppText, ErrorState, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/use-async';
 import { useLayout } from '@/lib/layout';
+import { useState } from 'react';
+import { t } from '@/lib/i18n';
 
 /** Deck no app (5.8): seções em pilha de cartas (nota, validação, curva, funções e cartas). */
 export default function DeckScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deck = useAsync(() => api.decks.get(id), [id]);
   const layout = useLayout();
+  const [published, setPublished] = useState(false);
   if (deck.loading) return <Loading />;
   if (deck.error || !deck.data) return <ErrorState error={deck.error} onRetry={deck.refresh} />;
   const { analysis } = deck.data;
@@ -34,6 +38,20 @@ export default function DeckScreen() {
         refreshControl={<RefreshControl refreshing={deck.refreshing} onRefresh={deck.refresh} />}
       >
         <Stack.Screen options={{ title: deck.data.name }} />
+        {deck.data.isOwner && deck.data.status === 'draft' && (
+          <PublishDeck
+            deck={deck.data}
+            onPublished={async () => {
+              await deck.refresh();
+              setPublished(true);
+            }}
+          />
+        )}
+        {published && deck.data.status === 'published' && (
+          <AppText accessibilityRole="alert" style={{ fontWeight: '600' }}>
+            {t('deckPublished')}
+          </AppText>
+        )}
         <DeckBody deck={deck.data} onChanged={() => deck.refresh()} />
         {deck.data.isOwner && (
           <DeckTools
