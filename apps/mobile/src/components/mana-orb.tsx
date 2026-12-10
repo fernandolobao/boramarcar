@@ -1,5 +1,13 @@
 import type { FlowStop } from '@boramarcar/tokens/flow';
-import { ORB_MOTION, ORB_STATES, orbSksl, type OrbState } from '@boramarcar/tokens/orb-shader';
+import { AURA_HUE } from '@boramarcar/tokens/aura-shader';
+import {
+  ORB_AURA_SPREAD,
+  ORB_FULL_PALETTE,
+  ORB_MOTION,
+  ORB_STATES,
+  orbSksl,
+  type OrbState,
+} from '@boramarcar/tokens/orb-shader';
 import { paletteStops } from '@boramarcar/tokens/shader-kit';
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,6 +20,7 @@ import {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { AURA_OFFSET } from '@/lib/aura-clock';
 import { useReduceMotion } from '@/lib/reduce-motion';
 
 export type { OrbState } from '@boramarcar/tokens/orb-shader';
@@ -29,11 +38,17 @@ export function ManaOrb({
   state = 'working',
   size = 56,
   stops,
+  followAura = false,
 }: {
   state?: OrbState;
   /** Lado do quadrado em dp (a esfera ocupa ~3/4; o resto é o halo). */
   size?: number;
   stops?: FlowStop[];
+  /**
+   * Só as cores que a aura mostra na tela, no relógio dela, mudando junto com ela (o orbe da
+   * marca, como no site). Sem isso, a paleta inteira.
+   */
+  followAura?: boolean;
 }) {
   const still = useReduceMotion();
   const key = JSON.stringify(stops ?? null);
@@ -63,12 +78,27 @@ export function ManaOrb({
   // Começa num ponto qualquer do ciclo, para cada orbe não girar igual.
   const [offset] = useState(() => Math.random() * 300);
   const time = useSharedValue(offset);
+  const auraTime = useSharedValue(AURA_OFFSET);
   const last = useSharedValue(0);
   useFrameCallback((frame) => {
     if (frame.timestamp - last.value < 33) return;
     last.value = frame.timestamp;
     time.value = offset + frame.timestamp / 1000;
+    auraTime.value = AURA_OFFSET + frame.timestamp / 1000;
   }, !still);
+
+  // A faixa da aura na tela (no app ela não rola): a conta de `orbAuraHue`, no thread da UI.
+  // Anda com o relógio da aura, então muda de cor junto com ela, sem saltos.
+  const pad = (ORB_AURA_SPREAD - AURA_HUE.perScreen) / 2;
+  const perSecond = AURA_HUE.perSecond;
+  const spread = followAura ? ORB_AURA_SPREAD : ORB_FULL_PALETTE.spread;
+  const band = useDerivedValue(
+    () => ({
+      hue: followAura ? auraTime.value * perSecond - pad : ORB_FULL_PALETTE.hue,
+      spread,
+    }),
+    [followAura, spread],
+  );
 
   const uniforms = useDerivedValue(
     () => ({
@@ -77,6 +107,8 @@ export function ManaOrb({
       uEnergy: energy.value,
       uFlash: flash.value,
       uError: error.value,
+      uHue: band.value.hue,
+      uSpread: band.value.spread,
       uStopCount: palette.count,
       uStops: palette.stops,
     }),

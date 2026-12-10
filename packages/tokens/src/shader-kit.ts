@@ -1,4 +1,4 @@
-import { DEFAULT_FLOW, normalizeFlow, type FlowStop } from './flow';
+import { DEFAULT_FLOW, normalizeFlow, sampleFlow, type FlowStop } from './flow';
 
 /**
  * Peças comuns dos shaders do ArcanaKin (aura, orbe…), escritos uma vez e usados no site (WebGL2,
@@ -91,6 +91,29 @@ export function paletteStops(stops: readonly FlowStop[] = DEFAULT_FLOW) {
   );
   const padded = Array.from({ length: SHADER_MAX_STOPS }, (_, i) => [...(list[i] ?? list.at(-1)!)]);
   return { count: list.length, stops: padded as [number, number, number, number][] };
+}
+
+/** Uma parada do uniform `uStops`: rgb de 0 a 1 e o início (0 a 1). */
+export type ShaderStop = [number, number, number, number];
+
+/**
+ * A paleta reamostrada em `SHADER_MAX_STOPS` pontos iguais (`count` é sempre o máximo). Duas
+ * paletas assim se misturam ponto a ponto (`mixShaderStops`): a troca de cores fica suave.
+ */
+export function evenPaletteStops(stops: readonly FlowStop[] = DEFAULT_FLOW): ShaderStop[] {
+  const normalized = normalizeFlow(stops);
+  return Array.from({ length: SHADER_MAX_STOPS }, (_, i) => {
+    const at = i / SHADER_MAX_STOPS;
+    const [r, g, b] = sampleFlow(normalized, at);
+    return [r / 255, g / 255, b / 255, at];
+  });
+}
+
+/** Mistura duas paletas de `evenPaletteStops`: `k` 0 é `a`, 1 é `b`. */
+export function mixShaderStops(a: readonly ShaderStop[], b: readonly ShaderStop[], k: number) {
+  return a.map(
+    (s, i) => [0, 1, 2].map((j) => s[j]! + (b[i]![j]! - s[j]!) * k).concat(s[3]) as ShaderStop,
+  );
 }
 
 /** Cor `#rrggbb` (ou `rgb(r, g, b)`) para um uniform `float3`, de 0 a 1. */

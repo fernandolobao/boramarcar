@@ -5,6 +5,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
+import { AURA_OFFSET } from '@/lib/aura-clock';
 import { useColors } from '@/lib/theme';
 import { useReduceMotion } from '@/lib/reduce-motion';
 
@@ -47,8 +48,8 @@ export function Aura({ stops = DEFAULT_FLOW }: { stops?: FlowStop[] }) {
     // `key` resume `stops` (um array novo a cada render não deve refazer a paleta).
   }, [key, dark, width, height, colors.background]);
 
-  // Começa num ponto qualquer do ciclo, para cada tela não abrir igual.
-  const [offset] = useState(() => Math.random() * 600);
+  // O relógio comum (o orbe da marca acompanha as cores da aura).
+  const offset = AURA_OFFSET;
   const time = useSharedValue(offset);
   const last = useSharedValue(0);
   useFrameCallback((frame) => {
