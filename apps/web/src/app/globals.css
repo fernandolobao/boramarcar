@@ -372,7 +372,8 @@ input[type='radio'] {
   position: sticky;
   top: var(--stack-top, 1rem);
 }
-.stack-card[data-stack] > * {
+.stack-card[data-stack] > :not(.stack-row),
+.stack-card[data-stack] > .stack-row > * {
   box-shadow:
     0 -10px 24px -18px color-mix(in srgb, var(--color-noite) 45%, transparent),
     0 1px 3px color-mix(in srgb, var(--color-noite) 12%, transparent);
