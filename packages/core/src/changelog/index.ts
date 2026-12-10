@@ -527,6 +527,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In table mode, decks with two commanders (partners) now track each commander’s damage separately, by name, on the website and in the app.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No tablet, os horários em que a mesa fecha (no painel e em Disponibilidade) mostram o botão "Marcar encontro" sempre ao lado, alinhado.',
+    en: 'On tablets, the times when the table fills up (on the dashboard and in Availability) always show the "Schedule game night" button alongside, aligned.',
+  },
+  {
     date: '2026-12-09',
     pt: 'Nomes de pessoas com link têm o mesmo visual em todo o site, e as caixas de edição da janela da carta ficaram iguais entre si.',
     en: 'Linked names of people look the same across the site, and the edit boxes in the card window now match each other.',
