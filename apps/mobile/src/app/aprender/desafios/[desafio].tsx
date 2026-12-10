@@ -1,9 +1,4 @@
-import {
-  challengeLevel,
-  challengeOptions,
-  isChallengeId,
-  type ChallengeSide,
-} from '@boramarcar/core/learn';
+import { challengeLevel, challengeOptions, isChallengeId } from '@boramarcar/core/learn';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -11,7 +6,7 @@ import { Choices } from '@/components/ds/choices';
 import { Icon } from '@/components/icons';
 import {
   CHALLENGES,
-  ExampleCards,
+  ChallengeArea,
   learnContent,
   learnLocale,
   LEVEL_LABEL,
@@ -22,26 +17,6 @@ import { AppText, Button, Card, styles } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { useLayout } from '@/lib/layout';
 import { useColors } from '@/lib/theme';
-
-/** A área de um lado da mesa: vida, cartas (com o estado) e o extra (mão, mana…). */
-function Area({ label, side }: { label: string; side: ChallengeSide }) {
-  return (
-    <Card style={{ gap: 6 }}>
-      <AppText accessibilityRole="header" style={{ fontWeight: '700' }}>
-        {label} · {t('learnLife', { life: side.life })}
-      </AppText>
-      {side.cards.length > 0 && <ExampleCards names={side.cards.map((c) => c.name)} />}
-      {side.cards
-        .filter((c) => c.note)
-        .map((c) => (
-          <AppText key={c.name} muted>
-            {c.name}: {c.note}
-          </AppText>
-        ))}
-      {side.extra ? <ManaText text={side.extra} /> : null}
-    </Card>
-  );
-}
 
 /** Um desafio guiado (12.4), como no site: a mesa, a pergunta e as respostas comentadas. */
 export default function ChallengeScreen() {
@@ -88,8 +63,8 @@ export default function ChallengeScreen() {
       </AppText>
       <ManaText text={text.situation} />
 
-      <Area label={t('learnOpponent')} side={text.opponent} />
-      <Area label={t('learnYou')} side={text.you} />
+      <ChallengeArea label={t('learnOpponent')} side={text.opponent} />
+      <ChallengeArea label={t('learnYou')} side={text.you} />
 
       <Choices
         label={text.question}

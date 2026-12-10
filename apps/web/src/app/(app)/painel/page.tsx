@@ -1,6 +1,7 @@
 import {
   getEventDetail,
   getBetaBanner,
+  getDailyView,
   getOnboardingChecklist,
   getGroupRanking,
   getGroupStats,
@@ -13,7 +14,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { StackSections } from '@/components/stack-sections';
-import { getFormatter, getTimeZone, getTranslations } from 'next-intl/server';
+import { getFormatter, getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { CreateEventFromWindowButton } from '@/components/availability-forms';
 import { CardNames } from '@/components/card-dialog';
 import { Icon } from '@/components/icons';
@@ -129,32 +130,37 @@ export default async function DashboardPage() {
   const db = getDb();
   const now = new Date();
   const timeZone = await getTimeZone();
-  const [events, windows, ranking, stats, onboarding, beta, partners, fresh] = await Promise.all([
-    listEvents(db, {
-      groupId: group.id,
-      userId: user.id,
-      when: 'upcoming',
-      now,
-      includeCancelled: false,
-    }),
-    suggestGameWindows(db, {
-      groupId: group.id,
-      userId: user.id,
-      from: now,
-      to: new Date(now.getTime() + 21 * DAY),
-    }),
-    getGroupRanking(db, { groupId: group.id, userId: user.id }),
-    getGroupStats(db, { groupId: group.id, userId: user.id, now, timeZone }),
-    getOnboardingChecklist(db, { userId: user.id, groupId: group.id, now }),
-    getBetaBanner(db, { userId: user.id, groupId: group.id, now }),
-    listPartnerHints(db, { groupId: group.id, userId: user.id, now }),
-    listNewAchievements(db, { userId: user.id, now }),
-  ]);
+  const dailyLocale = (await getLocale()) === 'en' ? 'en' : 'pt-BR';
+  const [events, windows, ranking, stats, onboarding, beta, partners, fresh, daily] =
+    await Promise.all([
+      listEvents(db, {
+        groupId: group.id,
+        userId: user.id,
+        when: 'upcoming',
+        now,
+        includeCancelled: false,
+      }),
+      suggestGameWindows(db, {
+        groupId: group.id,
+        userId: user.id,
+        from: now,
+        to: new Date(now.getTime() + 21 * DAY),
+      }),
+      getGroupRanking(db, { groupId: group.id, userId: user.id }),
+      getGroupStats(db, { groupId: group.id, userId: user.id, now, timeZone }),
+      getOnboardingChecklist(db, { userId: user.id, groupId: group.id, now }),
+      getBetaBanner(db, { userId: user.id, groupId: group.id, now }),
+      listPartnerHints(db, { groupId: group.id, userId: user.id, now }),
+      listNewAchievements(db, { userId: user.id, now }),
+      // Desafio do dia (17.6): só o resumo; a pergunta fica na página dele.
+      getDailyView(db, { userId: user.id, locale: dailyLocale, now }).catch(() => null),
+    ]);
   const showFirstSteps = !onboarding.dismissed && onboarding.completed < onboarding.steps.length;
   const next = events[0]
     ? await getEventDetail(db, { eventId: events[0].id, userId: user.id }).catch(() => null)
     : null;
   const t = await getTranslations('dashboard');
+  const td = await getTranslations('daily');
   const tc = await getTranslations('common');
   const te = await getTranslations('events');
   const format = await getFormatter();
@@ -438,6 +444,34 @@ export default async function DashboardPage() {
             </ol>
           )}
         </section>
+
+        {/* Desafio do dia (17.6): a pergunta de hoje, se já respondeu e a sequência. */}
+        {daily && (
+          <section className="card space-y-3" aria-labelledby="painel-desafio">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="painel-desafio" className="section-title mb-0">
+                {td('title')}
+              </h2>
+              <p className="flex items-center gap-1.5 text-sm font-medium">
+                <Icon name="streak" />
+                {td('streak', { count: daily.streak })}
+              </p>
+            </div>
+            <p className="font-medium">{daily.question.title}</p>
+            <p className="muted text-sm">
+              {daily.answer
+                ? td('todayDone', { correct: String(daily.answer.correct) })
+                : td('todayPending')}
+            </p>
+            <Link
+              href="/aprender/desafio-do-dia"
+              className={daily.answer ? 'btn-secondary' : 'btn-primary'}
+            >
+              <Icon name="learn" />
+              {daily.answer ? td('see') : td('play')}
+            </Link>
+          </section>
+        )}
 
         {/* Rivalidades (8.11): maior rival e freguês, com no mínimo 3 partidas juntos. */}
         {(rivalries.rival || rivalries.prey) && (

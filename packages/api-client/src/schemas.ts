@@ -1026,3 +1026,45 @@ export const discoverySchema = z
   })
   .loose();
 export type Discovery = z.infer<typeof discoverySchema>;
+
+/** Área de um jogador numa situação de mesa (desafios da trilha e desafio do dia). */
+const challengeSideSchema = z.object({
+  life: z.number(),
+  cards: z.array(z.object({ name: z.string(), note: z.string().optional() })),
+  extra: z.string().optional(),
+});
+
+/** Resposta do desafio do dia (17.6): a escolhida, se acertou e as respostas comentadas. */
+export const dailyResultSchema = z.object({
+  choice: z.number(),
+  correct: z.boolean(),
+  options: z.array(z.object({ text: z.string(), correct: z.boolean(), why: z.string() })),
+});
+export type DailyResult = z.infer<typeof dailyResultSchema>;
+
+/** Desafio do dia (17.6): a pergunta sem as respostas certas, a sequência e o ranking do mês. */
+export const dailyViewSchema = z.object({
+  day: z.string(),
+  question: z.object({
+    day: z.string(),
+    itemId: z.string(),
+    kind: z.enum(['challenge', 'glossary']),
+    title: z.string(),
+    question: z.string(),
+    situation: z.string().optional(),
+    you: challengeSideSchema.optional(),
+    opponent: challengeSideSchema.optional(),
+    lesson: z.string().optional(),
+    options: z.array(z.string()),
+  }),
+  answer: dailyResultSchema.nullable(),
+  streak: z.number(),
+  month: z.string(),
+  ranking: z.array(
+    z.object({ userId: z.string(), name: z.string(), correct: z.number(), answered: z.number() }),
+  ),
+  history: z.array(
+    z.object({ day: z.string(), title: z.string().nullable(), correct: z.boolean() }),
+  ),
+});
+export type DailyView = z.infer<typeof dailyViewSchema>;

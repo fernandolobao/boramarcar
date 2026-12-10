@@ -13,6 +13,7 @@ export type LearnLocale = 'pt-BR' | 'en';
 
 export * from './glossary';
 export * from './challenges';
+export * from './daily';
 import { CHALLENGE_IDS } from './challenges';
 import { BATTLE_LESSONS, BATTLE_TRACK } from './battle';
 import { INTERMEDIATE_LESSONS, INTERMEDIATE_TRACK } from './intermediate';

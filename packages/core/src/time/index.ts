@@ -91,6 +91,13 @@ export function utcToZonedLocalInput(date: Date, timeZone: string): string {
   return `${w.year}-${pad(w.month)}-${pad(w.day)}T${pad(w.hour)}:${pad(w.minute)}`;
 }
 
+/** A data local ("AAAA-MM-DD") de um instante no fuso do usuário. */
+export function localDateIn(date: Date, timeZone: string): string {
+  assertTimeZone(timeZone);
+  const w = wallClockIn(date, timeZone);
+  return `${w.year}-${pad(w.month)}-${pad(w.day)}`;
+}
+
 /** Soma `days` dias a uma data local "AAAA-MM-DD" (sem depender de fuso). */
 export function addLocalDays(date: string, days: number): string {
   const ms = Date.parse(`${date}T12:00:00Z`);

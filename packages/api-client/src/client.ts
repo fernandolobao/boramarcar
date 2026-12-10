@@ -5,6 +5,8 @@ export const TIP_IDS = ['deck-analysis', 'table', 'collection', 'ranking'] as co
 export type TipId = (typeof TIP_IDS)[number];
 import {
   deckComparisonSchema,
+  dailyResultSchema,
+  dailyViewSchema,
   groupRecordsSchema,
   tournamentSummarySchema,
   storePublicSchema,
@@ -195,6 +197,12 @@ export function createApiClient(options: ApiClientOptions) {
       /** Liga ou desliga participar do Procuro / Tenho do grupo. */
       setWantSharing: (enabled: boolean) =>
         request('PUT', '/me/wants/sharing', z.object({ sharing: z.boolean() }), { enabled }),
+      /** Desafio do dia (17.6): a pergunta de hoje, a resposta, a sequência e o ranking do mês. */
+      daily: (locale: 'pt-BR' | 'en') =>
+        request('GET', `/me/daily?locale=${encodeURIComponent(locale)}`, dailyViewSchema),
+      /** Responde o desafio de hoje (vale a primeira resposta do dia). */
+      answerDaily: (choice: number, locale: 'pt-BR' | 'en') =>
+        request('POST', '/me/daily', dailyResultSchema, { choice, locale }),
       /** Envia a foto do perfil (FormData com o campo `file`); devolve a URL nova. */
       setAvatar: async (form: FormData) =>
         (await request('PUT', '/me/avatar', z.object({ image: z.string() }), form)).image,

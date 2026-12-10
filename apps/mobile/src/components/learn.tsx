@@ -1,9 +1,17 @@
-import { CHALLENGES, LEARN, type ChallengeLevel, type LearnLocale } from '@boramarcar/core/learn';
+import {
+  CHALLENGES,
+  LEARN,
+  type ChallengeLevel,
+  type ChallengeSide,
+  type LearnLocale,
+} from '@boramarcar/core/learn';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
-import { AppText } from '@/components/ui';
+import { CardNameButton } from '@/components/deck/card-name';
+import { ManaText } from '@/components/mana';
+import { AppText, Card } from '@/components/ui';
 import { api } from '@/lib/api';
-import { locale, type MessageKey } from '@/lib/i18n';
+import { locale, t, type MessageKey } from '@/lib/i18n';
 
 /** Conteúdo da trilha no idioma do app (o mesmo do site, vindo do núcleo). */
 export const learnLocale: LearnLocale = locale === 'en' ? 'en' : 'pt-BR';
@@ -67,11 +75,30 @@ export function ExampleCards({ names }: { names: readonly string[] }) {
               style={{ width: 120, aspectRatio: 488 / 680, borderRadius: 6 }}
             />
           ) : null}
-          <AppText muted style={{ fontSize: 13 }}>
-            {name}
-          </AppText>
+          {/* O nome abre a carta (como em todo o app). */}
+          <CardNameButton name={name} />
         </View>
       ))}
     </View>
+  );
+}
+
+/** A área de um lado da mesa: vida, cartas (com o estado) e o extra (mão, mana…). */
+export function ChallengeArea({ label, side }: { label: string; side: ChallengeSide }) {
+  return (
+    <Card style={{ gap: 6 }}>
+      <AppText accessibilityRole="header" style={{ fontWeight: '700' }}>
+        {label} · {t('learnLife', { life: side.life })}
+      </AppText>
+      {side.cards.length > 0 && <ExampleCards names={side.cards.map((c) => c.name)} />}
+      {side.cards
+        .filter((c) => c.note)
+        .map((c) => (
+          <AppText key={c.name} muted>
+            {c.name}: {c.note}
+          </AppText>
+        ))}
+      {side.extra ? <ManaText text={side.extra} /> : null}
+    </Card>
   );
 }

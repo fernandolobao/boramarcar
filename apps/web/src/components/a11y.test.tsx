@@ -32,6 +32,7 @@ import { DeckRoles, RefreshAnalysis } from './deck-roles';
 import { DeckUpgrades } from './deck-upgrades';
 import { WantsPanel } from './wants-panel';
 import { MissingCards } from './missing-cards';
+import { DailyQuiz } from './daily-quiz';
 import { DeckComparisonCard } from './deck-comparison';
 import { openingHandOdds } from '@boramarcar/core';
 import { EventManage, EventStatusBadge } from './event-manage';
@@ -496,6 +497,36 @@ const cases: [string, ReactElement][] = [
           },
         ],
         iHave: [{ name: 'Cultivate', free: 1, wantedBy: [{ userId: 'c', name: 'Caio' }] }],
+      }}
+    />,
+  ],
+  [
+    'DailyQuiz',
+    <DailyQuiz
+      key="dq"
+      question="Qual destas frases explica “Voar”?"
+      options={[
+        'Pode bloquear criaturas com voar.',
+        'Só pode ser bloqueada por criaturas com … ou alcance.',
+      ]}
+      locale="pt-BR"
+      initial={null}
+    />,
+  ],
+  [
+    'DailyQuiz (respondido)',
+    <DailyQuiz
+      key="dq2"
+      question="Qual destas frases explica “Voar”?"
+      options={['A', 'B']}
+      locale="pt-BR"
+      initial={{
+        choice: 0,
+        correct: false,
+        options: [
+          { text: 'A', correct: false, why: 'Essa é a explicação de “Alcance”.' },
+          { text: 'B', correct: true, why: 'Isso: Voar.' },
+        ],
       }}
     />,
   ],

@@ -1252,6 +1252,53 @@ describe('cliente da API', () => {
     expect(calls).toEqual(['GET /me/wants', 'PUT /me/wants/sharing']);
   });
 
+  it('desafio do dia (17.6): pergunta sem as respostas certas e resposta comentada', async () => {
+    const result = {
+      choice: 1,
+      correct: true,
+      options: [
+        { text: 'A', correct: false, why: 'a' },
+        { text: 'B', correct: true, why: 'b' },
+      ],
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          day: '2026-12-10',
+          question: {
+            day: '2026-12-10',
+            itemId: 'glossary:voar',
+            kind: 'glossary',
+            title: 'O que faz “Voar”?',
+            question: 'Qual destas frases explica “Voar”?',
+            lesson: 'combate',
+            options: ['A', 'B'],
+          },
+          answer: null,
+          streak: 2,
+          month: '2026-12',
+          ranking: [{ userId: 'u1', name: 'Ana', correct: 3, answered: 4 }],
+          history: [{ day: '2026-12-09', title: 'Atropelar', correct: true }],
+        }),
+      )
+      .mockResolvedValueOnce(json(result));
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const view = await api.me.daily('en');
+    expect(view.question.options).toEqual(['A', 'B']);
+    expect(await api.me.answerDaily(1, 'en')).toEqual(result);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/me/daily?locale=en',
+    );
+    expect(JSON.parse(String((fetchMock.mock.calls[1]![1] as RequestInit).body))).toEqual({
+      choice: 1,
+      locale: 'en',
+    });
+  });
+
   it('configurações do grupo e temporadas', async () => {
     const settings = {
       tableSize: 4,

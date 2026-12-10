@@ -118,3 +118,38 @@ test.describe('aprender a jogar (12.1)', () => {
     });
   });
 });
+
+test.describe('desafio do dia (17.6)', () => {
+  test('sem conta, pede para entrar', async ({ page }) => {
+    await page.goto('/aprender/desafio-do-dia');
+    await expect(page).toHaveURL(
+      /\/entrar\?para=%2Faprender%2Fdesafio-do-dia|\/entrar\?para=\/aprender\/desafio-do-dia/,
+    );
+  });
+
+  test.describe('com conta', () => {
+    test.use({ storageState: AUTH_STATE });
+    test('responde uma vez, vê o porquê, a sequência e o ranking; o Painel mostra que respondeu', async ({
+      page,
+    }) => {
+      test.skip(test.info().project.name !== 'chromium', 'cria dados: só no desktop');
+      await page.goto('/aprender/desafio-do-dia');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const options = page.getByRole('radio');
+      await options.first().check({ force: true });
+      await page.getByRole('button', { name: 'Responder' }).click();
+      const status = page.getByRole('status').filter({ hasText: /Certo!|Não foi dessa vez\./ });
+      await expect(status).toBeVisible();
+      await expect(status.getByText('Resposta certa', { exact: false }).first()).toBeVisible();
+      // Vale a primeira resposta: as opções ficam travadas.
+      await expect(options.first()).toBeDisabled();
+      await expect(page.getByText('Sequência: 1 dia')).toBeVisible();
+      await expect(page.getByRole('table')).toBeVisible();
+
+      await page.goto('/painel');
+      const card = page.getByRole('region', { name: 'Desafio do dia' });
+      await expect(card.getByText(/Você (acertou|respondeu) o de hoje\./)).toBeVisible();
+      await expect(card.getByRole('link', { name: 'Ver o desafio' })).toBeVisible();
+    });
+  });
+});
