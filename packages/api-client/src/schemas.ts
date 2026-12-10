@@ -1068,3 +1068,33 @@ export const dailyViewSchema = z.object({
   ),
 });
 export type DailyView = z.infer<typeof dailyViewSchema>;
+
+/** Regras de uma carta no modo mesa (17.10). `card: null` quando o nome não existe. */
+export const cardRulesSchema = z.object({
+  card: z
+    .object({
+      name: z.string(),
+      printedName: z.string().nullable(),
+      typeLine: z.string(),
+      imageUri: z.string().nullable(),
+      text: z.string(),
+      textLang: z.enum(['pt', 'en']),
+    })
+    .nullable(),
+  abilities: z
+    .array(
+      z.object({
+        kind: z.enum(['triggered', 'activated', 'static']),
+        condition: z.string().optional(),
+        cost: z.string().optional(),
+        effect: z.string(),
+      }),
+    )
+    .optional(),
+  keywords: z.array(z.object({ id: z.string(), term: z.string(), text: z.string() })).optional(),
+  rulings: z
+    .array(z.object({ source: z.string(), date: z.string(), text: z.string() }))
+    .nullable()
+    .optional(),
+});
+export type CardRules = z.infer<typeof cardRulesSchema>;

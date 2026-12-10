@@ -25,6 +25,7 @@ import { PORTAL_PEAK_MS } from '@boramarcar/tokens/portal-shader';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { GlossarySearch } from '../glossary';
+import { CardRules } from './card-rules';
 import { Icon } from '../icons';
 import { centerOf, firePortal, PortalLayer, portalPlays } from '../portal-layer';
 import { useLightDismiss } from '../use-light-dismiss';
@@ -373,6 +374,8 @@ export function TableBoard({
   const [playerOpen, setPlayerOpen] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const tr = useTranslations('cardRules');
   const [roll, setRoll] = useState('');
   /** Trocar lugares: `null` = desligado; `''` = escolhendo o primeiro; id = primeiro escolhido. */
   const [swapping, setSwapping] = useState<string | null>(null);
@@ -740,6 +743,19 @@ export function TableBoard({
             <Icon name="lessons" />
             {tg('open')}
           </button>
+          {/* Regras de uma carta (17.10): texto, condição → efeito e decisões oficiais. */}
+          <button
+            type="button"
+            className="btn-secondary col-span-2"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setMenuOpen(false);
+              setRulesOpen(true);
+            }}
+          >
+            <Icon name="info" />
+            {tr('open')}
+          </button>
         </div>
         <p role="status" className="min-h-6 text-center text-lg font-semibold">
           {roll}
@@ -787,6 +803,11 @@ export function TableBoard({
       {/* Glossário (12.3): para tirar a dúvida de uma palavra-chave sem sair da partida. */}
       <Dialog open={glossaryOpen} title={tg('title')} onClose={() => setGlossaryOpen(false)}>
         <GlossarySearch showLessons={false} />
+      </Dialog>
+
+      {/* Regras de uma carta (17.10), com os comandantes da mesa como atalho. */}
+      <Dialog open={rulesOpen} title={tr('title')} onClose={() => setRulesOpen(false)}>
+        <CardRules commanders={[...new Set(state.players.flatMap((p) => p.commanders ?? []))]} />
       </Dialog>
     </div>
   );

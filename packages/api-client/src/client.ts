@@ -6,6 +6,7 @@ export type TipId = (typeof TIP_IDS)[number];
 import {
   deckComparisonSchema,
   dailyResultSchema,
+  cardRulesSchema,
   dailyViewSchema,
   groupRecordsSchema,
   tournamentSummarySchema,
@@ -702,6 +703,13 @@ export function createApiClient(options: ApiClientOptions) {
         ),
     },
     cards: {
+      /** Regras da carta (17.10): texto, condição/custo → efeito, palavras-chave e decisões. */
+      rules: (name: string, locale: 'pt-BR' | 'en') =>
+        request(
+          'GET',
+          `/cards/rules?${new URLSearchParams({ name, locale }).toString()}`,
+          cardRulesSchema,
+        ),
       /** Carta pelo nome (imagem e dados), para as cartas de exemplo; desconhecida: `null`. */
       named: async (name: string) =>
         (
