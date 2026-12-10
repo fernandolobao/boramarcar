@@ -31,6 +31,7 @@ import { OpeningHand } from './opening-hand';
 import { DeckRoles, RefreshAnalysis } from './deck-roles';
 import { DeckUpgrades } from './deck-upgrades';
 import { WantsPanel } from './wants-panel';
+import { MissingCards } from './missing-cards';
 import { DeckComparisonCard } from './deck-comparison';
 import { openingHandOdds } from '@boramarcar/core';
 import { EventManage, EventStatusBadge } from './event-manage';
@@ -488,14 +489,36 @@ const cases: [string, ReactElement][] = [
         sharing: false,
         wants: [
           {
-            id: 'w1',
             name: 'Sol Ring',
-            quantity: 1,
+            missing: 1,
+            decks: [{ id: 'd1', name: 'Pronto', missing: 1 }],
             haves: [{ userId: 'b', name: 'Bia', free: 2 }],
           },
         ],
         iHave: [{ name: 'Cultivate', free: 1, wantedBy: [{ userId: 'c', name: 'Caio' }] }],
       }}
+    />,
+  ],
+  [
+    'MissingCards',
+    <MissingCards
+      key="mc"
+      sharing={false}
+      showDecks
+      cards={[
+        {
+          name: 'Sol Ring',
+          missing: 2,
+          decks: [{ id: 'd1', name: 'Pronto', missing: 2 }],
+          haves: [{ userId: 'b', name: 'Bia', free: 1 }],
+        },
+        {
+          name: 'Cultivate',
+          missing: 1,
+          decks: [{ id: 'd2', name: 'Ideia', missing: 1 }],
+          haves: [],
+        },
+      ]}
     />,
   ],
   [

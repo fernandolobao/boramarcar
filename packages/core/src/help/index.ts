@@ -331,8 +331,8 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'procuro-tenho',
             question: 'Como acho alguém do grupo que tenha a carta que eu procuro?',
             intro: [
-              'Na Coleção, em "Procuro / Tenho", marque as cartas que você procura. Para cada uma, aparece quem dos seus grupos tem uma cópia livre (fora dos decks). Em "O grupo procura e você tem", você vê o que dá para trocar ou emprestar.',
-              'A sua coleção é privada. Só se você ligar "Mostrar ao grupo as cartas que eu tenho e alguém procura", o grupo vê, das cartas que alguém procura, quantas cópias livres você tem; nunca a coleção inteira.',
+              'Você não precisa marcar nada: o que você procura vem dos seus decks. Nas proxies dos decks prontos e, nos rascunhos, nas cartas que você ainda não tem livres na coleção. Cada deck mostra "O que falta neste deck", e a lista de Decks traz o resumo de todos, com quem dos seus grupos tem uma cópia livre (fora dos decks).',
+              'Na Coleção, em "Procuro / Tenho", ligue "Participar do Procuro / Tenho do grupo" (vem desligado). Aí o grupo vê os nomes das cartas que faltam nos seus decks e, do que alguém procura, quantas cópias livres você tem; nunca a coleção inteira nem os seus rascunhos. Ali também aparece "O grupo procura e você tem", com o que dá para trocar ou emprestar.',
             ],
           },
           {
@@ -857,8 +857,8 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'procuro-tenho',
             question: 'How do I find someone in my group who has the card I want?',
             intro: [
-              'In Collection, under "Wanted / Have", mark the cards you’re looking for. For each one, you see who in your groups has a free copy (outside their decks). Under "Your group wants and you have", you see what you could trade or lend.',
-              'Your collection is private. Only if you turn on "Show my group the cards I have that someone wants" does your group see, among the cards someone wants, how many free copies you have; never your whole collection.',
+              'You don’t need to mark anything: what you’re looking for comes from your decks. The proxies in finished decks and, in drafts, the cards you don’t have free in your collection yet. Each deck shows "Missing from this deck", and the Decks list has a summary of all of them, with who in your groups has a free copy (outside their decks).',
+              'In Collection, under "Wanted / Have", turn on "Take part in the group’s Wanted / Have" (it starts off). Then your group sees the names of the cards missing from your decks and, of what someone wants, how many free copies you have; never your whole collection or your drafts. That’s also where "Your group wants and you have" shows what you could trade or lend.',
             ],
           },
           {

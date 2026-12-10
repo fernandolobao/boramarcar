@@ -10,6 +10,7 @@ import { t, type MessageKey } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { useAsync, useRefreshOnFocus } from '@/lib/use-async';
 import { EmptyState } from '@/components/empty-state';
+import { MissingCards } from '@/components/missing-cards';
 import { gridColumns, useLayout } from '@/lib/layout';
 
 const GAP = 12;
@@ -65,6 +66,12 @@ export default function DecksScreen() {
         </View>
       }
       ListEmptyComponent={<EmptyState sigil="deck">{t('decksEmpty')}</EmptyState>}
+      // Procuro / Tenho (17.5): o resumo do que falta nos decks, como no site.
+      ListFooterComponent={
+        <View style={{ marginTop: 4 }}>
+          <MissingCards />
+        </View>
+      }
       renderItem={({ item }) => (
         <View style={{ width: itemWidth }}>
           <DeckCard deck={item} />

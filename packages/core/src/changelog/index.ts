@@ -723,8 +723,8 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
-    pt: 'Procuro / Tenho: marque as cartas que você procura e veja quem do grupo tem uma cópia livre; quem quiser pode mostrar ao grupo as cartas que tem e alguém procura. Na Coleção, no site e no app.',
-    en: 'Wanted / Have: mark the cards you’re looking for and see who in your group has a free copy; anyone can choose to show the group the cards they have that someone wants. In Collection, on the website and in the app.',
+    pt: 'Procuro / Tenho: cada deck mostra as cartas que faltam (proxies e, nos rascunhos, o que você não tem) e quem do grupo tem uma cópia livre. Participar é opcional. No site e no app.',
+    en: 'Wanted / Have: each deck shows the cards it’s missing (proxies and, in drafts, what you don’t own) and who in your group has a free copy. Taking part is optional. On the website and in the app.',
   },
   {
     date: '2026-11-18',

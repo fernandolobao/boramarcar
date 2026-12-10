@@ -314,9 +314,9 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 
 ## Procuro / Tenho (17.5)
 
-- **O que é**: cada pessoa marca as cartas que procura (`card_wants`, por nome, sem edição; até 200) e vê, para cada uma, quem dos grupos dela tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, vê "o grupo procura e você tem" (a própria coleção: aparece sempre).
-- **Privacidade**: a coleção continua privada. Só quem liga `user.share_wanted_cards` (desligado por padrão) aparece como "tem", e só nas cartas que alguém dos grupos dela procura, nunca a coleção inteira. Entra na exportação de dados e é apagado com a conta; a Política de Privacidade diz isso.
-- **Código**: `db/services/wants.ts` (`getWantsView`, `addWant`, `removeWant`, `setWantSharing`); API `GET/POST /me/wants`, `DELETE /me/wants/:id`, `PUT /me/wants/sharing` (o nome é conferido no Scryfall). Telas: seção na Coleção, no site (`WantsPanel`) e no app.
+- **O que é**: o que cada pessoa procura vem **dos decks**, sem lista manual (a tabela `card_wants` da primeira versão foi removida na migração 0059). `deckNeeds`: nos decks publicados, as proxies; nos rascunhos, as proxies mais as cópias reais que não estão livres na coleção (básicos não contam). Por carta, falta o maior número entre os decks. Para cada uma aparece quem dos grupos tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, "o grupo procura e você tem".
+- **Privacidade**: coleção e rascunhos continuam privados. Um só interruptor, `user.share_wanted_cards` (desligado por padrão), vale para os dois lados: só de quem participa o grupo vê o que falta (só os nomes das cartas, não os decks) e as cópias livres. O interruptor entra na exportação de dados; a Política de Privacidade diz isso.
+- **Código**: `db/services/wants.ts` (`deckNeeds`, `getWantsView`, `setWantSharing`); API `GET /me/wants`, `PUT /me/wants/sharing`. Telas: no site, `MissingCards` na página do deck (só o dono) e no fim da lista de Decks (resumo, com links para os decks), e `WantsPanel` na Coleção (participar e "o grupo procura e você tem"); no app, o mesmo (`MissingCards` no deck e na aba Decks, `WantsPanel` na Coleção).
 
 ## Metadados e prévias de link
 
