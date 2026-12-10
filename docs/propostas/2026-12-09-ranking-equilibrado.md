@@ -41,8 +41,54 @@ Na proposta D, Ana e Bia empatam (faltar 2 não pesa) e quem farmava cai para o 
 jogadores médios. Variantes mais fracas (só a média, ou mesa repetida com `1/√k`) ainda deixavam o
 farm no pódio em 59–95% das temporadas.
 
+## Explorar: ranking por ELO (10/12/2026)
+
+Pedido do dono: testar o ELO, que outros apps de grupo de Commander usam. Na mesa de várias pessoas,
+o vencedor "ganha" de cada um dos outros (pares vencedor × perdedor), com o K dividido por _n_ − 1
+para um pod de 4 não valer três partidas; todos começam com 1500. O script ganhou as variantes E1–E4
+e uma medida de **acerto**: a correlação (Spearman) entre a ordem do ranking e a habilidade real,
+sem os dois do farm (1 = ordena todo mundo certo).
+
+| Sistema                                           | Farm (Edu) no pódio | Ana | Bia | Juh (vai a metade) | Acerto |
+| ------------------------------------------------- | ------------------- | --- | --- | ------------------ | ------ |
+| Atual (soma 3/1/0)                                | **100%**            | 67% | 22% | 2%                 | 0,62   |
+| D (proposta acima)                                | 19%                 | 82% | 78% | 56%                | 0,63   |
+| E1: ELO puro, K 32                                | **87%**             | 74% | 66% | 39%                | 0,68   |
+| E1b: ELO puro, farm espalhado na temporada        | **80%**             | 75% | 65% | 43%                | 0,68   |
+| E2: ELO puro, K 16                                | **98%**             | 74% | 64% | 34%                | 0,68   |
+| E3: ELO + só encontros com 3+ + 40% dos encontros | 20%                 | 84% | 78% | 51%                | 0,64   |
+| E4: E3 + mesa repetida 1/k                        | 20%                 | 82% | 77% | 51%                | 0,63   |
+
+O que a simulação mostra:
+
+- **O ELO sozinho não resolve o farm.** Ganhar de alguém mais fraco vale pouco, mas 50 partidas
+  valem muito pouco 50 vezes; com K menor o farm fica ainda mais estável no topo.
+- **Com as mesmas travas (E3), ELO e D empatam:** o farm cai para o nível dos médios e os fortes
+  ficam no pódio. A mesa repetida quase não muda nada no ELO (E4), porque ganhar da mesma pessoa
+  de novo já rende menos.
+- **Sem a régua de presença, os dois ordenam melhor a habilidade** (acerto 0,68–0,69): a régua de
+  40% tira do pódio quem joga bem mas vai pouco. É uma escolha (premiar presença), não um erro.
+- **O ELO é sequencial:** a mesma temporada dá notas diferentes conforme a ordem das partidas,
+  e corrigir uma partida antiga obriga a recalcular tudo dali para frente (dá, mas é mais trabalho).
+
+O que o ELO traz de bom, além da ordem:
+
+- **Um número que se explica numa partida:** "+14 por vencer a Ana (1620)". Ganhar de quem está em
+  cima vale mais, e isso aparece na hora no fim da partida, no modo mesa.
+- **ELO por deck** (além do de cada pessoa): mostra quais decks estão fortes demais para o grupo,
+  e conversa com a "mesa equilibrada" da Fase 17 e com o Bracket Arcana.
+- **Não zera com a temporada:** a força continua de uma temporada para a outra (o pódio da
+  temporada pode continuar com a proposta D).
+
+**Sugestão para decidir:** ordem do pódio da temporada pela **proposta D** (simples de explicar e
+igual em qualquer ordem de partidas) e o **ELO com as travas do E3 como "força"**, de cada pessoa e
+de cada deck, que não zera e aparece em "+N / −N" no fim de cada partida. A alternativa é usar o E3
+também para o pódio (resultado parecido), aceitando a dependência da ordem.
+
 ## Para decidir
 
 - 40% dos encontros é a régua certa? (Juh, que vai a metade, chega ao pódio em 56%.)
 - Os pontos 3/1/0 (e os do torneio) continuam visíveis como coluna, com a ordem pelo desempenho?
 - Vale para a temporada atual ou só a partir da próxima?
+- ELO: só como "força" (pessoa e deck) ao lado do pódio da proposta D, ou também para ordenar o pódio?
+- ELO por deck aparece para todo o grupo ou só para o dono do deck?

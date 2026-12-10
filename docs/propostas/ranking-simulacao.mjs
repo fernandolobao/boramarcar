@@ -102,13 +102,63 @@ const proposal =
     return out;
   };
 
+/**
+ * ELO para mesas de várias pessoas: o vencedor "ganha" de cada um dos outros (pares vencedor ×
+ * perdedor; os perdedores não disputam entre si), com o K dividido por n − 1 para um pod de 4 não
+ * valer três partidas. Empate: todos contra todos com resultado 0,5. Todos começam com 1500.
+ * `decay`: a k-ésima mesa idêntica pesa 1/k; `openOnly`: só encontros com 3+ pessoas;
+ * `minNights`: presença mínima para o pódio. A ordem das partidas importa (ELO é sequencial).
+ */
+const elo =
+  ({ K = 32, decay = false, openOnly = false, minNights = 0 } = {}) =>
+  (games, attendance) => {
+    const r = new Map(PLAYERS.map((p) => [p.id, 1500]));
+    const seen = new Map();
+    const expected = (a, b) => 1 / (1 + 10 ** ((r.get(b) - r.get(a)) / 400));
+    for (const g of games) {
+      if (openOnly && g.meetup === 'farm') continue;
+      const n = g.players.length;
+      const key = [...g.players].sort().join('|');
+      const k = (seen.get(key) ?? 0) + 1;
+      seen.set(key, k);
+      const step = (K / (n - 1)) * (decay ? 1 / k : 1);
+      const delta = new Map(g.players.map((p) => [p, 0]));
+      const losers = g.players.filter((p) => p !== g.winner);
+      for (const l of losers) {
+        const e = expected(g.winner, l);
+        delta.set(g.winner, delta.get(g.winner) + step * (1 - e));
+        delta.set(l, delta.get(l) - step * (1 - e));
+      }
+      for (const [p, d] of delta) r.set(p, r.get(p) + d);
+    }
+    const out = new Map();
+    for (const [p, v] of r) out.set(p, attendance.get(p) < minNights * MEETUPS ? v - 10_000 : v);
+    return out;
+  };
+
 const SYSTEMS = {
   'Atual (soma 3/1/0)': current,
   'Média esperada, sem trava': proposal({ decay: false, minNights: 0 }),
   'B: média + mesa repetida 1/√k + 50% encontros': proposal(),
   'C: média + mesa repetida 1/k + 40% encontros': proposal({ power: 1, minNights: 0.4 }),
   'D: C + só encontros com 3+ pessoas': proposal({ power: 1, minNights: 0.4, openOnly: true }),
+  'E1: ELO puro (K 32)': elo(),
+  'E2: ELO K 16': elo({ K: 16 }),
+  'E3: ELO + só encontros 3+ + 40% encontros': elo({ openOnly: true, minNights: 0.4 }),
+  'E4: E3 + mesa repetida 1/k': elo({ openOnly: true, minNights: 0.4, decay: true }),
+  // O farm acontece ao longo da temporada, não todo no fim (no ELO a ordem importa).
+  'E1b: ELO puro, farm espalhado': (games, attendance) => elo()(shuffle([...games]), attendance),
 };
+
+/** Correlação de Spearman entre a habilidade real e a posição (1 = ordena todo mundo certo). */
+const spearman = (order) => {
+  const n = order.length;
+  const bySkill = [...PLAYERS].sort((a, b) => b.skill - a.skill).map((p) => p.id);
+  const rankSkill = new Map(bySkill.map((id, i) => [id, i]));
+  const d2 = order.reduce((s, id, i) => s + (i - rankSkill.get(id)) ** 2, 0);
+  return 1 - (6 * d2) / (n * (n * n - 1));
+};
+const fairness = {};
 
 const RUNS = 2000;
 const stats = {};
@@ -121,6 +171,13 @@ for (let r = 0; r < RUNS; r++) {
     const order = PLAYERS.map((p) => p.id).sort(
       (a, b) => (scores.get(b) ?? 0) - (scores.get(a) ?? 0),
     );
+    // Acerto: só entre quem é "honesto" (sem o farm, que distorce de propósito).
+    const honest = order.filter((id) => !id.startsWith('Edu') && !id.startsWith('Duda'));
+    const honestPlayers = PLAYERS.filter((p) => honest.includes(p.id));
+    const bySkill = [...honestPlayers].sort((a, b) => b.skill - a.skill).map((p) => p.id);
+    const n = honest.length;
+    const d2 = honest.reduce((acc, id, i) => acc + (i - bySkill.indexOf(id)) ** 2, 0);
+    fairness[name] = (fairness[name] ?? 0) + (1 - (6 * d2) / (n * (n * n - 1)));
     order.forEach((id, i) => {
       const s = stats[name].get(id);
       s.rank += i + 1;
@@ -129,7 +186,9 @@ for (let r = 0; r < RUNS; r++) {
   }
 }
 for (const [name, m] of Object.entries(stats)) {
-  console.log(`\n## ${name}`);
+  console.log(
+    `\n## ${name} — acerto da habilidade (Spearman, sem o farm): ${(fairness[name] / RUNS).toFixed(2)}`,
+  );
   console.log('jogador | posição média | % no pódio');
   [...m]
     .sort((a, b) => a[1].rank - b[1].rank)
