@@ -492,6 +492,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In the app, decks show the comparison with other decks of the same commander and, for each role, alternatives to swap in, like on the site.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No app, o painel mostra a atividade do grupo, o encontro tem os botões para abrir o local nos apps de mapa e o torneio tem o link público para compartilhar.',
+    en: 'In the app, the dashboard shows the group activity, meetups have buttons to open the place in map apps and tournaments have the public link to share.',
+  },
+  {
     date: '2026-11-27',
     pt: 'No app, o ranking ganhou as estatísticas do site: destaques, sequências de vitórias, confronto direto, decks e comandantes mais jogados, com os mesmos filtros.',
     en: 'In the app, the ranking now has the site’s stats: highlights, win streaks, head to head, most played decks and commanders, with the same filters.',

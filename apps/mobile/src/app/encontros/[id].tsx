@@ -18,6 +18,7 @@ import { useColors } from '@/lib/theme';
 import { Choices } from '@/components/ds/choices';
 import { SplitColumns } from '@/components/split-columns';
 import { Avatar } from '@/components/avatar';
+import { DirectionsLinks } from '@/components/directions';
 import { useLayout } from '@/lib/layout';
 
 const RSVP_LABEL: Record<Rsvp, MessageKey> = { yes: 'rsvpYes', maybe: 'rsvpMaybe', no: 'rsvpNo' };
@@ -93,6 +94,17 @@ export default function EventScreen() {
           <ShareEvent event={e} />
         </View>
       </View>
+
+      {/* Onde (como no site): o local, o endereço e os apps de mapa. */}
+      {e.location && (
+        <Card style={{ gap: 8 }}>
+          <AppText accessibilityRole="header" style={styles.sectionTitle}>
+            {`${t('eventWhere')}: ${e.location.name}`}
+          </AppText>
+          {e.location.address ? <AppText>{e.location.address}</AppText> : null}
+          <DirectionsLinks place={e.location} />
+        </Card>
+      )}
 
       {/* Tablet: ações à esquerda; participantes, mesas e partidas à direita. */}
       <SplitColumns
