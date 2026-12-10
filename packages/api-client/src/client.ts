@@ -752,6 +752,14 @@ export function createApiClient(options: ApiClientOptions) {
         ).prints,
     },
     collection: {
+      /** Importa uma lista (texto ou planilha CSV) para a coleção; soma as cópias. */
+      importList: (text: string) =>
+        request(
+          'POST',
+          '/collection/import',
+          z.object({ copies: z.number(), lines: z.number(), notFound: z.array(z.string()) }),
+          { text },
+        ),
       /** A coleção inteira (filtros e ordem ficam no app). */
       list: async () =>
         (await request('GET', '/collection', z.object({ cards: z.array(collectionEntrySchema) })))

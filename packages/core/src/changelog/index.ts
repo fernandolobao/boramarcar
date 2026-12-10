@@ -347,6 +347,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Deck history: in the "History" tab, each version shows what changed in the cards plus the score, bracket and curve at that moment, and you can go back to an earlier version.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Importar a coleção de uma vez: na Coleção, escolha uma planilha (CSV) ou cole a lista, e as cartas entram somando com as que você já tem.',
+    en: 'Import your collection at once: in Collection, pick a spreadsheet (CSV) or paste the list, and the cards are added to the ones you already have.',
+  },
+  {
     date: '2026-12-09',
     pt: 'Importar decks e buscar cartas falha menos nos horários de movimento: quando o banco de cartas pede uma pausa, o ArcanaKin espera um instante e tenta de novo.',
     en: 'Importing decks and searching cards fails less at busy times: when the card database asks for a pause, ArcanaKin waits a moment and tries again.',

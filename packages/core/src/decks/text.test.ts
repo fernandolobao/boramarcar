@@ -133,4 +133,11 @@ describe('mergeDuplicates com edições', () => {
       ['Emblem — Liliana', 'tokens'],
     ]);
   });
+
+  it('a mesma carta foil e não foil fica em linhas separadas', () => {
+    expect(parseDeckText('1 Sol Ring\n1 Sol Ring *F*\n1 Sol Ring')).toEqual([
+      { name: 'Sol Ring', quantity: 2, board: 'mainboard' },
+      { name: 'Sol Ring', quantity: 1, board: 'mainboard', isFoil: true },
+    ]);
+  });
 });

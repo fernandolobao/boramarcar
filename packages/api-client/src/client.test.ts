@@ -1299,6 +1299,24 @@ describe('cliente da API', () => {
     });
   });
 
+  it('importar lista para a coleção', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ copies: 3, lines: 2, notFound: ['Carta X'] }));
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await api.collection.importList('2 Sol Ring\n1 Cultivate')).toEqual({
+      copies: 3,
+      lines: 2,
+      notFound: ['Carta X'],
+    });
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/collection/import',
+    );
+  });
+
   it('configurações do grupo e temporadas', async () => {
     const settings = {
       tableSize: 4,
