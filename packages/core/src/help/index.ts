@@ -210,6 +210,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             notes: [
               'A tela fica acesa enquanto a mesa está aberta. No iPhone, para usar a tela toda, adicione o ArcanaKin à tela inicial pelo botão Compartilhar.',
               'A partida fica salva no aparelho até você registrar ou descartar: dá para fechar e voltar depois.',
+              'Mesa equilibrada: em Commander, se um deck escolhido está 2 brackets ou mais acima do resto da mesa (ex.: um 4–5 com decks 1–2), aparece um aviso antes de começar e, se a pessoa tiver um deck mais perto da mesa, o botão para trocar. É só um aviso: dá para jogar assim mesmo. No fim, "A partida foi equilibrada?" é opcional e ajuda a calibrar a análise dos decks.',
               'Várias mesas no mesmo encontro? Cada partida em andamento aparece no topo do encontro, com quem está jogando. Quem está na partida pode retomá-la em qualquer aparelho pelo "Retomar"; os outros só veem.',
               'No app, durante a partida, o gesto de voltar do celular não fecha a mesa (quem está na lateral desliza no próprio cartão sem sair sem querer). Para sair, use "Sair" no botão do centro.',
             ],
@@ -727,6 +728,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             notes: [
               'The screen stays on while the table is open. On iPhone, to use the whole screen, add ArcanaKin to your Home Screen from the Share button.',
               'The game stays saved on the device until you record or discard it: you can close and come back later.',
+              'Balanced table: in Commander, if a chosen deck is 2 brackets or more above the rest of the table (e.g. a 4–5 with 1–2 decks), a warning shows before you start and, if that person has a deck closer to the table, a button to switch. It’s only a warning: you can play anyway. At the end, "Was the game balanced?" is optional and helps calibrate the deck analysis.',
               'Several tables at the same meetup? Each game in progress shows at the top of the meetup, with who is playing. Players in the game can resume it on any device with "Resume"; everyone else can only see it.',
               'In the app, during a game, the phone\u2019s back gesture does not close the table (players on the sides can swipe on their own area without leaving by accident). To leave, use "Leave" in the center button.',
             ],

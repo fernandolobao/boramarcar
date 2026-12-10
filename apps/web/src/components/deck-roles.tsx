@@ -8,7 +8,7 @@ import { api, ApiError } from '@/lib/api';
 import { Icon } from './icons';
 import { ManaCost } from './mana';
 import { FormError, useApiAction } from './use-api-action';
-import { CardNames } from './card-dialog';
+import { CardName, CardNames } from './card-dialog';
 import { Select } from '@/components/ds/select';
 import type { FlowStop } from '@boramarcar/tokens/flow';
 import { ManaOrb } from './mana-orb';
@@ -195,7 +195,7 @@ function RoleAlternatives({ deckId, role }: { deckId: string; role: CardRole }) 
                       </div>
                     )}
                     <p className="flex flex-wrap items-center gap-1 text-sm font-medium">
-                      {card.name}
+                      <CardName name={card.name} />
                       {card.manaCost && <ManaCost cost={card.manaCost} />}
                     </p>
                     {card.gameChanger && <p className="muted text-xs">Game Changer</p>}

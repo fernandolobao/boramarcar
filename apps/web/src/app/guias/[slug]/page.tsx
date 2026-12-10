@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { Icon } from '@/components/icons';
 import { Logo } from '@/components/logo';
+import { CardName, CardNames, DeckPrintsProvider } from '@/components/card-dialog';
 import { ManaCost } from '@/components/mana';
 import { getDb } from '@/server/db';
 import { getUsdBrlRate } from '@/server/exchange-rate';
@@ -87,116 +88,127 @@ export default async function PreconGuidePage({ params }: Props) {
   const { guide } = view;
   const role = (r: string) => ta(`roles.${r}` as never);
   return (
+    // Os nomes abrem a carta com os dados do guia (a página é pública: sem buscar na API).
     <>
-      <main
-        id="conteudo"
-        tabIndex={-1}
-        className="mx-auto max-w-3xl space-y-8 px-4 py-10 focus:outline-none sm:px-6"
-      >
-        {header}
-        <header className="space-y-2">
-          <h1 className="page-title">{t('guideTitle', { name: view.name })}</h1>
-          <p className="muted">
-            {t('guideMeta', {
-              code: view.code,
-              date: format.dateTime(new Date(`${view.releaseDate}T12:00:00Z`), {
-                dateStyle: 'medium',
-                timeZone: 'UTC',
-              }),
-            })}
-          </p>
-          {view.commanders.length > 0 && (
-            <p>{t('commander', { names: view.commanders.map((c) => c.name).join(' & ') })}</p>
-          )}
-        </header>
-
-        <section className="card space-y-3" aria-labelledby="guia-falta">
-          <h2 id="guia-falta" className="section-title mb-0">
-            {t('missingTitle')}
-          </h2>
-          {guide.deficits.length === 0 ? (
-            <p>{t('nothingMissing')}</p>
-          ) : (
-            <>
-              <p className="muted text-sm">{t('missingIntro')}</p>
-              <ul className="list-disc space-y-1 ps-5">
-                {guide.deficits.map((d) => (
-                  <li key={d.role}>
-                    {t('missing', { role: role(d.role), have: d.have, target: d.target })}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-
-        {guide.swaps.length > 0 && (
-          <section className="card space-y-3" aria-labelledby="guia-trocas">
-            <h2 id="guia-trocas" className="section-title mb-0">
-              {t('swapsTitle')}
-            </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <caption className="sr-only">{t('swapsCaption', { name: view.name })}</caption>
-                <thead>
-                  <tr className="border-b border-line">
-                    <th scope="col" className="py-2 pe-3">
-                      {t('out')}
-                    </th>
-                    <th scope="col" className="py-2 pe-3">
-                      {t('in')}
-                    </th>
-                    <th scope="col" className="py-2 pe-3">
-                      {t('role')}
-                    </th>
-                    <th scope="col" className="py-2 text-end">
-                      {t('price')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {guide.swaps.map((s) => (
-                    <tr key={s.in.name} className="border-b border-line align-top">
-                      <td className="py-2 pe-3">{s.out.name}</td>
-                      <td className="py-2 pe-3">
-                        <span className="flex flex-wrap items-center gap-1 font-medium">
-                          {s.in.name}
-                          {s.in.manaCost && <ManaCost cost={s.in.manaCost} />}
-                        </span>
-                      </td>
-                      <td className="py-2 pe-3">{role(s.role)}</td>
-                      <td className="py-2 text-end tabular-nums">
-                        {s.in.priceUsd ? money(Number(s.in.priceUsd)) : t('noPrice')}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="font-medium">
-              {t('total', { count: guide.swaps.length, price: money(guide.totalUsd) })}
+      <DeckPrintsProvider cards={view.cards ?? []}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className="mx-auto max-w-3xl space-y-8 px-4 py-10 focus:outline-none sm:px-6"
+        >
+          {header}
+          <header className="space-y-2">
+            <h1 className="page-title">{t('guideTitle', { name: view.name })}</h1>
+            <p className="muted">
+              {t('guideMeta', {
+                code: view.code,
+                date: format.dateTime(new Date(`${view.releaseDate}T12:00:00Z`), {
+                  dateStyle: 'medium',
+                  timeZone: 'UTC',
+                }),
+              })}
             </p>
-            <p className="muted text-xs">{t('priceNote')}</p>
+            {view.commanders.length > 0 && (
+              <p>
+                {t.rich('commanderRich', {
+                  names: () => (
+                    <CardNames names={view.commanders.map((c) => c.name)} separator=" & " />
+                  ),
+                })}
+              </p>
+            )}
+          </header>
+
+          <section className="card space-y-3" aria-labelledby="guia-falta">
+            <h2 id="guia-falta" className="section-title mb-0">
+              {t('missingTitle')}
+            </h2>
+            {guide.deficits.length === 0 ? (
+              <p>{t('nothingMissing')}</p>
+            ) : (
+              <>
+                <p className="muted text-sm">{t('missingIntro')}</p>
+                <ul className="list-disc space-y-1 ps-5">
+                  {guide.deficits.map((d) => (
+                    <li key={d.role}>
+                      {t('missing', { role: role(d.role), have: d.have, target: d.target })}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </section>
-        )}
 
-        <section className="card space-y-2" aria-labelledby="guia-porque">
-          <h2 id="guia-porque" className="section-title mb-0">
-            {t('why')}
-          </h2>
-          <p>{t('whyIn')}</p>
-          <p>{t('whyOut')}</p>
-          <p className="muted">{t('whyNote')}</p>
-        </section>
+          {guide.swaps.length > 0 && (
+            <section className="card space-y-3" aria-labelledby="guia-trocas">
+              <h2 id="guia-trocas" className="section-title mb-0">
+                {t('swapsTitle')}
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <caption className="sr-only">{t('swapsCaption', { name: view.name })}</caption>
+                  <thead>
+                    <tr className="border-b border-line">
+                      <th scope="col" className="py-2 pe-3">
+                        {t('out')}
+                      </th>
+                      <th scope="col" className="py-2 pe-3">
+                        {t('in')}
+                      </th>
+                      <th scope="col" className="py-2 pe-3">
+                        {t('role')}
+                      </th>
+                      <th scope="col" className="py-2 text-end">
+                        {t('price')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {guide.swaps.map((s) => (
+                      <tr key={s.in.name} className="border-b border-line align-top">
+                        <td className="py-2 pe-3">
+                          <CardName name={s.out.name} />
+                        </td>
+                        <td className="py-2 pe-3">
+                          <span className="flex flex-wrap items-center gap-1 font-medium">
+                            <CardName name={s.in.name} />
+                            {s.in.manaCost && <ManaCost cost={s.in.manaCost} />}
+                          </span>
+                        </td>
+                        <td className="py-2 pe-3">{role(s.role)}</td>
+                        <td className="py-2 text-end tabular-nums">
+                          {s.in.priceUsd ? money(Number(s.in.priceUsd)) : t('noPrice')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="font-medium">
+                {t('total', { count: guide.swaps.length, price: money(guide.totalUsd) })}
+              </p>
+              <p className="muted text-xs">{t('priceNote')}</p>
+            </section>
+          )}
 
-        <div className="space-y-2">
-          <p>{t('cta')}</p>
-          <Link href="/decks/importar" className="btn-primary">
-            <Icon name="upload" />
-            {t('ctaButton')}
-          </Link>
-        </div>
-      </main>
+          <section className="card space-y-2" aria-labelledby="guia-porque">
+            <h2 id="guia-porque" className="section-title mb-0">
+              {t('why')}
+            </h2>
+            <p>{t('whyIn')}</p>
+            <p>{t('whyOut')}</p>
+            <p className="muted">{t('whyNote')}</p>
+          </section>
+
+          <div className="space-y-2">
+            <p>{t('cta')}</p>
+            <Link href="/decks/importar" className="btn-primary">
+              <Icon name="upload" />
+              {t('ctaButton')}
+            </Link>
+          </div>
+        </main>
+      </DeckPrintsProvider>
       <PublicFooter signedIn={signedIn} />
     </>
   );

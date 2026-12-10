@@ -1,4 +1,5 @@
-import { getPersonalYearRecap, type PersonalYearRecapView } from '@boramarcar/db';
+import { cardsForDialog, getPersonalYearRecap, type PersonalYearRecapView } from '@boramarcar/db';
+import { CardNames, DeckPrintsProvider } from '@/components/card-dialog';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -73,6 +74,11 @@ export default async function PersonalRecapPage({ params, searchParams }: Props)
     format.dateTime(new Date(`${m}-15T12:00:00Z`), { month: 'short', timeZone: 'UTC' });
   const maxMonth = Math.max(1, ...r.activity.map((m) => m.games));
   const url = personalUrl(userId, year);
+  // A página é pública: os dados do comandante vão prontos para a janela da carta.
+  const commanderCards = await cardsForDialog(
+    getDb(),
+    r.topDeck?.commanders.split(' & ') ?? [],
+  ).catch(() => []);
   const imageUrl = `/retrospectiva/pessoa/${userId}/${year}/imagem?k=${personalKey(userId, year)}`;
 
   const highlights: { key: string; title: string; body: React.ReactNode }[] = [];
@@ -80,8 +86,8 @@ export default async function PersonalRecapPage({ params, searchParams }: Props)
     highlights.push({
       key: 'deck',
       title: t('deck'),
-      body: t('deckText', {
-        commanders: r.topDeck.commanders,
+      body: t.rich('deckText', {
+        card: () => <CardNames names={r.topDeck!.commanders.split(' & ')} separator=" & " />,
         games: r.topDeck.games,
         wins: r.topDeck.wins,
       }),
@@ -133,104 +139,108 @@ export default async function PersonalRecapPage({ params, searchParams }: Props)
     });
 
   return (
-    <main
-      id="conteudo"
-      tabIndex={-1}
-      className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-10 focus:outline-none sm:px-6"
-    >
-      <PublicTopBar />
+    <DeckPrintsProvider cards={commanderCards}>
+      <main
+        id="conteudo"
+        tabIndex={-1}
+        className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-10 focus:outline-none sm:px-6"
+      >
+        <PublicTopBar />
 
-      <div className="space-y-2">
-        <p className="inline-flex rounded-full bg-accent px-3 py-1 text-sm font-medium text-on-accent">
-          {t('eyebrow')}
-        </p>
-        <h1 className="page-title">{title}</h1>
-        <p className="text-lg">{summary}</p>
-        {view.partial && <p className="muted">{t('partial')}</p>}
-      </div>
-
-      {highlights.length > 0 && (
-        <section className="card space-y-3" aria-labelledby="pessoa-destaques">
-          <h2 id="pessoa-destaques" className="section-title mb-0">
-            {t('highlights')}
-          </h2>
-          <ul className="space-y-3">
-            {highlights.map((h) => (
-              <li key={h.key}>
-                <p className="font-semibold">{h.title}</p>
-                <p>{h.body}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* Mês a mês: barras decorativas; os números estão na tabela. */}
-      {r.games > 0 && (
-        <section className="card space-y-3" aria-labelledby="pessoa-meses">
-          <h2 id="pessoa-meses" className="section-title mb-0">
-            {t('months')}
-          </h2>
-          <div className="flex h-32 items-end gap-1" aria-hidden="true">
-            {r.activity.map((m) => (
-              <div
-                key={m.month}
-                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-              >
-                <span className="text-xs font-semibold tabular-nums">{m.games || ''}</span>
-                <span
-                  className="w-full max-w-8 rounded-t bg-primary"
-                  style={{ height: `${(m.games / maxMonth) * 100}%`, minHeight: m.games ? 4 : 0 }}
-                />
-                <span className="muted text-xs capitalize">{monthShort(m.month).slice(0, 3)}</span>
-              </div>
-            ))}
-          </div>
-          <table className="sr-only">
-            <caption>{t('monthsCaption', { year })}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t('month')}</th>
-                <th scope="col">{t('games')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.activity.map((m) => (
-                <tr key={m.month}>
-                  <th scope="row">{monthName(m.month)}</th>
-                  <td>{m.games}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
-      {/* Compartilhar: só a própria pessoa (quem recebeu o link não repassa o código). */}
-      {own && r.games > 0 && (
-        <section className="card space-y-3" aria-labelledby="pessoa-compartilhar">
-          <h2 id="pessoa-compartilhar" className="section-title mb-0">
-            {t('share')}
-          </h2>
-          <ShareButtons text={t('shareText', { summary, url })} url={url} title={title} />
-          <div className="space-y-1">
-            <a href={imageUrl} download={`meu-ano-${year}.png`} className="btn-secondary">
-              <Icon name="download" />
-              {t('image')}
-            </a>
-            <p className="muted text-sm">{t('imageHint')}</p>
-          </div>
-        </section>
-      )}
-
-      {!signedIn && (
         <div className="space-y-2">
-          <p>{t('cta')}</p>
-          <Link href="/" className="btn-primary">
-            {t('ctaButton')}
-          </Link>
+          <p className="inline-flex rounded-full bg-accent px-3 py-1 text-sm font-medium text-on-accent">
+            {t('eyebrow')}
+          </p>
+          <h1 className="page-title">{title}</h1>
+          <p className="text-lg">{summary}</p>
+          {view.partial && <p className="muted">{t('partial')}</p>}
         </div>
-      )}
-    </main>
+
+        {highlights.length > 0 && (
+          <section className="card space-y-3" aria-labelledby="pessoa-destaques">
+            <h2 id="pessoa-destaques" className="section-title mb-0">
+              {t('highlights')}
+            </h2>
+            <ul className="space-y-3">
+              {highlights.map((h) => (
+                <li key={h.key}>
+                  <p className="font-semibold">{h.title}</p>
+                  <p>{h.body}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Mês a mês: barras decorativas; os números estão na tabela. */}
+        {r.games > 0 && (
+          <section className="card space-y-3" aria-labelledby="pessoa-meses">
+            <h2 id="pessoa-meses" className="section-title mb-0">
+              {t('months')}
+            </h2>
+            <div className="flex h-32 items-end gap-1" aria-hidden="true">
+              {r.activity.map((m) => (
+                <div
+                  key={m.month}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                >
+                  <span className="text-xs font-semibold tabular-nums">{m.games || ''}</span>
+                  <span
+                    className="w-full max-w-8 rounded-t bg-primary"
+                    style={{ height: `${(m.games / maxMonth) * 100}%`, minHeight: m.games ? 4 : 0 }}
+                  />
+                  <span className="muted text-xs capitalize">
+                    {monthShort(m.month).slice(0, 3)}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <table className="sr-only">
+              <caption>{t('monthsCaption', { year })}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('month')}</th>
+                  <th scope="col">{t('games')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.activity.map((m) => (
+                  <tr key={m.month}>
+                    <th scope="row">{monthName(m.month)}</th>
+                    <td>{m.games}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
+        {/* Compartilhar: só a própria pessoa (quem recebeu o link não repassa o código). */}
+        {own && r.games > 0 && (
+          <section className="card space-y-3" aria-labelledby="pessoa-compartilhar">
+            <h2 id="pessoa-compartilhar" className="section-title mb-0">
+              {t('share')}
+            </h2>
+            <ShareButtons text={t('shareText', { summary, url })} url={url} title={title} />
+            <div className="space-y-1">
+              <a href={imageUrl} download={`meu-ano-${year}.png`} className="btn-secondary">
+                <Icon name="download" />
+                {t('image')}
+              </a>
+              <p className="muted text-sm">{t('imageHint')}</p>
+            </div>
+          </section>
+        )}
+
+        {!signedIn && (
+          <div className="space-y-2">
+            <p>{t('cta')}</p>
+            <Link href="/" className="btn-primary">
+              {t('ctaButton')}
+            </Link>
+          </div>
+        )}
+      </main>
+    </DeckPrintsProvider>
   );
 }

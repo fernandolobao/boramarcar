@@ -40,7 +40,7 @@ export async function getPreconGuide(
 ) {
   const summary = (await listPreconGuides(db, fetchFn, now)).find((p) => p.slug === slug);
   if (!summary) return null;
-  return cachedExternal(db, `precon-guide:v1:${summary.fileName}`, DAY, () =>
+  return cachedExternal(db, `precon-guide:v2:${summary.fileName}`, DAY, () =>
     buildGuide(db, summary, fetchFn),
   );
 }
@@ -84,9 +84,43 @@ async function buildGuide(db: Database, summary: PreconSummary, fetchFn: FetchLi
     targets,
     candidates,
   });
+  // Dados das cartas citadas, para a janela da carta abrir sem login (a página é pública).
+  const pool = new Map<string, CardData>();
+  for (const c of [...commanders, ...deckCards, ...Object.values(candidates).flat()])
+    if (c && !pool.has(c.name.toLowerCase())) pool.set(c.name.toLowerCase(), c);
+  const cited = [
+    ...commanderNames,
+    ...guide.swaps.flatMap((sw) => [sw.in.name, sw.out.name]),
+  ].flatMap((name) => {
+    const c = pool.get(name.toLowerCase());
+    return c
+      ? [
+          {
+            name: c.name,
+            card: {
+              typeLine: c.typeLine,
+              manaCost: c.manaCost ?? null,
+              imageUri: c.imageUri ?? null,
+              backImageUri: c.backImageUri ?? null,
+              backName: c.backName ?? null,
+              setCode: c.setCode ?? null,
+              setName: c.setName ?? null,
+              collectorNumber: c.collectorNumber ?? null,
+              priceUsd: c.priceUsd ?? null,
+              oracleId: c.oracleId ?? null,
+              oracleText: c.oracleText ?? null,
+              power: c.power ?? null,
+              toughness: c.toughness ?? null,
+              faces: c.faces ?? null,
+            },
+          },
+        ]
+      : [];
+  });
   return {
     ...summary,
     slug: preconSlug(summary.fileName),
+    cards: cited,
     commanders: commanders.map((c) => ({
       name: c.name,
       imageUri: c.imageUri ?? null,

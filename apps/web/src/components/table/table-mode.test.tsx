@@ -53,6 +53,42 @@ describe('layout da mesa', () => {
   });
 });
 
+describe('mesa equilibrada (17.4)', () => {
+  it('avisa quando um deck está 2 brackets acima e troca pela sugestão', async () => {
+    const withBrackets = [
+      {
+        userId: 'a',
+        name: 'Ana',
+        confirmed: true,
+        decks: [
+          { id: 'combo', name: 'Combo', bracket: 4 as const },
+          { id: 'elfos', name: 'Elfos', bracket: 3 as const },
+        ],
+      },
+      {
+        userId: 'b',
+        name: 'Bia',
+        confirmed: true,
+        decks: [{ id: 'pre', name: 'Precon', bracket: 2 as const }],
+      },
+    ];
+    const { container } = render(
+      <NextIntlClientProvider locale="pt-BR" messages={messages} timeZone="America/Sao_Paulo">
+        <TableMode eventId="e1" players={withBrackets} defaultFormat="commander" />
+      </NextIntlClientProvider>,
+    );
+    pick('1. Ana · deck', 'Combo');
+    pick('2. Bia · deck', 'Precon');
+    expect(
+      screen.getByText(/Mesa desequilibrada: o deck de Ana é bracket 4–5/),
+    ).toBeInTheDocument();
+    expect(await audit(container)).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Usar Elfos para Ana' }));
+    expect(selectButton('1. Ana · deck')).toHaveTextContent('Elfos');
+    expect(screen.queryByText(/Mesa desequilibrada/)).not.toBeInTheDocument();
+  });
+});
+
 describe('modo mesa', () => {
   it('configura, joga com toque e segurar, e registra o resultado no encontro', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
