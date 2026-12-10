@@ -467,6 +467,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In the app, an open deck card moves to the previous and next one by swiping sideways, and deck cards can be sorted by collector number, name or mana.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No app, a Disponibilidade ganhou a grade da semana: toque numa hora para marcar ou desmarcar e veja quantas pessoas podem jogar em cada uma.',
+    en: 'In the app, Availability now has the week grid: tap an hour to mark or unmark it and see how many people can play at each one.',
+  },
+  {
     date: '2026-11-20',
     pt: 'No app, Conta → "Lojas e eventos": a sua cidade (salva no perfil) ou a localização mostram torneios e lojas por perto, com "Adicionar à agenda". No site, a cidade também fica em Configurações.',
     en: 'In the app, Account → "Stores and events": your city (saved to your profile) or your location shows tournaments and stores nearby, with "Add to calendar". On the website, the city also lives in Settings.',

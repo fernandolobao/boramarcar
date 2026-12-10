@@ -105,6 +105,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
             notes: [
               'Numa semana em que você não pode, use "Não posso nesta data" na regra semanal: só aquele dia é pulado.',
+              'Para uma hora solta, use a "Grade da semana": toque na célula para marcar ou desmarcar aquela hora. O número em cada célula é quantas pessoas podem jogar.',
               'Os horários valem no seu fuso horário (Configurações).',
             ],
           },
@@ -603,6 +604,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
             notes: [
               'For a week you can’t make it, use "Can’t make this date" on the weekly rule: only that day is skipped.',
+              'For a single hour, use the "Week grid": tap the cell to mark or unmark that hour. The number in each cell is how many people can play.',
               'Times are in your time zone (Settings).',
             ],
           },

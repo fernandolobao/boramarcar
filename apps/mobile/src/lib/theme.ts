@@ -30,8 +30,17 @@ const fromTokens = (t: (typeof themes)['light']) => ({
   foilText: scales.teal[900],
 });
 
-const light = fromTokens(themes.light);
-const dark = fromTokens(themes.dark);
+const light = {
+  ...fromTokens(themes.light),
+  /** Fundo e texto de "algumas pessoas" na grade da semana (brand-100/700, como no site). */
+  brandSoft: scales.brand[100] as string,
+  brandSoftText: scales.brand[700] as string,
+};
+const dark = {
+  ...fromTokens(themes.dark),
+  brandSoft: `${scales.brand[700]}66`,
+  brandSoftText: scales.brand[100],
+};
 export type Colors = typeof light;
 
 export function useColors(): Colors {
