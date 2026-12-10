@@ -85,6 +85,10 @@ igual em qualquer ordem de partidas) e o **ELO com as travas do E3 como "força"
 de cada deck, que não zera e aparece em "+N / −N" no fim de cada partida. A alternativa é usar o E3
 também para o pódio (resultado parecido), aceitando a dependência da ordem.
 
+**Decisão do dono (10/12/2026):** seguir a sugestão: pódio da temporada pela proposta D e ELO
+(com as travas do E3) como "força" de cada pessoa e de cada deck. Falta responder as perguntas abaixo
+antes de implementar.
+
 ## Para decidir
 
 - 40% dos encontros é a régua certa? (Juh, que vai a metade, chega ao pódio em 56%.)
