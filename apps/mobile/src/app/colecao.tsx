@@ -18,6 +18,7 @@ import { CarouselBar, useCardCarousel, type CarouselNavigation } from '@/compone
 import { ConfirmButton } from '@/components/confirm-button';
 import { TextField } from '@/components/fields';
 import { Tip } from '@/components/tip';
+import { WantsPanel } from '@/components/wants-panel';
 import { ManaText } from '@/components/mana';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -414,6 +415,8 @@ export default function CollectionScreen() {
                 void collection.refresh();
               }}
             />
+            {/* Procuro / Tenho (17.5), como no site. */}
+            <WantsPanel />
             <Card style={{ gap: 12 }}>
               <TextField
                 label={t('collectionSearch')}

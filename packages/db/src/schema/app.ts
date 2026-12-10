@@ -655,6 +655,24 @@ export const collectionCards = pgTable(
 );
 
 /**
+ * Procuro / Tenho (17.5): cartas que a pessoa procura, por nome (qualquer edição). Quem é dos
+ * mesmos grupos vê o que ela procura; quem tem a carta livre aparece só se ligou o compartilhamento.
+ */
+export const cardWants = pgTable(
+  'card_wants',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    cardName: text('card_name').notNull(),
+    quantity: integer('quantity').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('card_wants_user_card_idx').on(t.userId, sql`lower(${t.cardName})`)],
+);
+
+/**
  * Cache compartilhado de respostas de serviços externos (Scryfall, Commander Spellbook, PTAX…),
  * para não repetir a mesma chamada a cada função do servidor (a memória delas se perde a cada
  * "cold start"). Vencido, o valor ainda serve de reserva quando o serviço não responde.

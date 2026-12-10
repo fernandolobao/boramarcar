@@ -2,6 +2,7 @@ import { DomainError } from '@boramarcar/core';
 import { and, asc, eq, gt, inArray, ne } from 'drizzle-orm';
 import type { Database } from '../client';
 import {
+  cardWants,
   account,
   availabilityRules,
   availabilitySlots,
@@ -52,6 +53,8 @@ export async function exportUserData(db: Database, userId: string) {
       timeZone: user.timeZone,
       locale: user.locale,
       emailNotifications: user.emailNotifications,
+      // Procuro / Tenho (17.5): se mostra ao grupo as cartas que tem e alguém procura.
+      shareWantedCards: user.shareWantedCards,
       // Cidade do perfil (10.3).
       city: { name: municipalities.name, uf: municipalities.uf },
       createdAt: user.createdAt,
@@ -285,6 +288,12 @@ export async function exportUserData(db: Database, userId: string) {
     .where(eq(storeEventEntries.userId, userId))
     .orderBy(asc(storeEvents.startsAt));
 
+  // Cartas que a pessoa procura (17.5).
+  const wanted = await db
+    .select({ card: cardWants.cardName, quantity: cardWants.quantity, since: cardWants.createdAt })
+    .from(cardWants)
+    .where(eq(cardWants.userId, userId));
+
   // Lojas que a pessoa segue (10.4).
   const followed = await db
     .select({ name: stores.name, slug: stores.slug, since: storeFollowers.createdAt })
@@ -296,6 +305,7 @@ export async function exportUserData(db: Database, userId: string) {
     version: 1,
     exportedAt: new Date().toISOString(),
     followedStores: followed,
+    wantedCards: wanted,
     profile: me,
     logins,
     pushDevices: devices,
@@ -368,6 +378,7 @@ export async function deleteUserAccount(db: Database, userId: string, now = new 
 
     await tx.delete(availabilitySlots).where(eq(availabilitySlots.userId, userId));
     await tx.delete(storeFollowers).where(eq(storeFollowers.userId, userId));
+    await tx.delete(cardWants).where(eq(cardWants.userId, userId));
     await tx.delete(availabilityRules).where(eq(availabilityRules.userId, userId));
     // Presenças em encontros que ainda não aconteceram; as passadas ficam (anônimas).
     const upcoming = tx.select({ id: events.id }).from(events).where(gt(events.startsAt, now));
