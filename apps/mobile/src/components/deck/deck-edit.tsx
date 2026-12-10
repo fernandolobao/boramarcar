@@ -12,6 +12,10 @@ import { t, type MessageKey } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { NumberField } from '@/components/ds/number-field';
 import { Choices } from '@/components/ds/choices';
+import { Checkbox } from '@/components/ds/checkbox';
+import { Icon } from '@/components/icons';
+import { outsideIdentity } from '@boramarcar/core/analysis';
+import { colorNames } from './identity';
 
 const CARD_RATIO = 63 / 88;
 const BOARD_LABEL: Record<DeckBoard, MessageKey> = {
@@ -263,15 +267,26 @@ export function LineEditor({
   );
 }
 
-/** Adicionar carta pelo nome (com sugestões do Scryfall), board e cópias. */
+/**
+ * Adicionar carta pelo nome (com sugestões do Scryfall), board e cópias. Com comandante (11.5):
+ * a busca fica, por padrão, só na identidade de cor dele, e uma carta fora avisa antes de entrar
+ * ("Adicionar mesmo assim" ou "Adicionar ao Talvez").
+ */
 export function AddCardForm({
   deckId,
+  identity = null,
   onChanged,
 }: {
   deckId: string;
+  identity?: { colors: string[]; label: string } | null;
   onChanged: (message?: string) => Promise<void>;
 }) {
+  const colors = useColors();
   const [name, setName] = useState('');
+  /** Busca só cartas da identidade do comandante (11.5); ligado por padrão. */
+  const [onlyIdentity, setOnlyIdentity] = useState(true);
+  /** Carta escolhida fora da identidade: as cores que quebram a regra. */
+  const [warning, setWarning] = useState<{ name: string; colors: string[] } | null>(null);
   const [suggestions, setSuggestions] = useState<{ name: string; printedName: string | null }[]>(
     [],
   );
@@ -279,22 +294,43 @@ export function AddCardForm({
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const playing = board === 'mainboard' || board === 'sideboard';
+  const filter = identity && onlyIdentity ? identity.colors.join('') || 'C' : undefined;
   useEffect(() => {
     const query = name.trim();
     if (query.length < 2) return setSuggestions([]);
     const timer = setTimeout(() => {
       api.cards
-        .autocomplete(query)
+        .autocomplete(query, filter)
         .then((found) => setSuggestions(found.filter((s) => s.name !== query).slice(0, 6)))
         .catch(() => setSuggestions([]));
     }, 400);
     return () => clearTimeout(timer);
-  }, [name]);
-  const add = async () => {
+  }, [name, filter]);
+
+  /** Cores fora da identidade da carta com esse nome (vazio = cabe, ou não deu para saber). */
+  const checkIdentity = async (cardName: string) => {
+    if (!identity) return [];
+    const card = await api.cards.named(cardName).catch(() => null);
+    return card ? outsideIdentity(card.colorIdentity ?? [], identity.colors) : [];
+  };
+
+  const add = async (target: DeckBoard = board) => {
+    const cardName = name.trim();
+    // Antes de pôr no deck uma carta fora da identidade, avisa uma vez (11.5).
+    if (identity && target === board && playing && warning?.name !== cardName) {
+      const out = await checkIdentity(cardName);
+      if (out.length) return setWarning({ name: cardName, colors: out });
+    }
     setBusy(true);
     setError('');
     try {
-      const r = await api.decks.addCard(deckId, { name: name.trim(), board, quantity, proxies: 0 });
+      const r = await api.decks.addCard(deckId, {
+        name: cardName,
+        board: target,
+        quantity,
+        proxies: 0,
+      });
       if (!r.found) {
         setError(t('deckCardNotFound', { name: name.trim() }));
         return;
@@ -303,6 +339,7 @@ export function AddCardForm({
       setName('');
       setSuggestions([]);
       setQuantity(1);
+      setWarning(null);
       await onChanged(t('deckCardAdded', { name: added }));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('loadError'));
@@ -315,10 +352,21 @@ export function AddCardForm({
       <AppText accessibilityRole="header" style={styles.sectionTitle}>
         {t('deckAddCard')}
       </AppText>
+      {/* Antes da busca: o filtro muda as sugestões (ordem de leitura e de foco). */}
+      {identity && (
+        <Checkbox
+          label={t('deckIdentityOnly', { commander: identity.label })}
+          checked={onlyIdentity}
+          onChange={setOnlyIdentity}
+        />
+      )}
       <TextField
         label={t('collectionAddCard')}
         value={name}
-        onChangeText={setName}
+        onChangeText={(v) => {
+          setName(v);
+          if (warning && v.trim() !== warning.name) setWarning(null);
+        }}
         autoCorrect={false}
         autoCapitalize="words"
         maxLength={200}
@@ -336,6 +384,10 @@ export function AddCardForm({
                 onPress={() => {
                   setName(s.name);
                   setSuggestions([]);
+                  if (!identity || !playing) return;
+                  void checkIdentity(s.name).then((out) =>
+                    setWarning(out.length ? { name: s.name, colors: out } : null),
+                  );
                 }}
               />
             );
@@ -357,10 +409,50 @@ export function AddCardForm({
         onChange={(q) => setQuantity(q ?? 1)}
       />
       <Button
-        label={busy ? t('collectionAdding') : t('deckAddCard')}
+        label={
+          busy
+            ? t('collectionAdding')
+            : warning && playing
+              ? t('deckIdentityAddAnyway')
+              : t('deckAddCard')
+        }
         disabled={busy || name.trim().length === 0}
         onPress={() => void add()}
       />
+      {warning && playing && identity && (
+        <View
+          accessibilityLiveRegion="polite"
+          style={{
+            gap: 8,
+            padding: 12,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+            <View style={{ paddingTop: 3 }}>
+              <Icon name="warning" color={colors.danger} />
+            </View>
+            <AppText style={{ flex: 1 }}>
+              {t('deckIdentityWarning', {
+                card: warning.name,
+                commander: identity.label,
+                identity: colorNames(identity.colors),
+                colors: colorNames(warning.colors),
+              })}
+            </AppText>
+          </View>
+          <Button
+            label={t('deckIdentityAddToMaybe')}
+            variant="secondary"
+            disabled={busy}
+            onPress={() => void add('maybeboard')}
+            style={{ alignSelf: 'flex-start' }}
+          />
+        </View>
+      )}
       {error && (
         <AppText accessibilityRole="alert" style={{ fontWeight: '600' }}>
           {error}

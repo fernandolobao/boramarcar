@@ -661,7 +661,12 @@ export function createApiClient(options: ApiClientOptions) {
             `/cards/named${q({ name })}`,
             z.object({
               card: z
-                .object({ name: z.string(), imageUri: z.string().nullable().optional() })
+                .object({
+                  name: z.string(),
+                  imageUri: z.string().nullable().optional(),
+                  /** Identidade de cor (11.5); servidores antigos podem não mandar. */
+                  colorIdentity: z.array(z.string()).optional(),
+                })
                 .loose()
                 .nullable(),
             }),
@@ -672,10 +677,14 @@ export function createApiClient(options: ApiClientOptions) {
        * Sugestões: nome em inglês (o que se guarda) e, quando a sugestão veio da busca em
        * português, o nome impresso ("Anel Solar" para Sol Ring).
        */
-      autocomplete: async (query: string) => {
+      /**
+       * Sugestões de nome. `identity` (ex.: `WU`; `C` = incolor): só cartas que cabem na identidade
+       * de cor do comandante (11.5).
+       */
+      autocomplete: async (query: string, identity?: string) => {
         const { names, printed } = await request(
           'GET',
-          `/cards/autocomplete${q({ q: query })}`,
+          `/cards/autocomplete${q({ q: query, identity })}`,
           z.object({
             names: z.array(z.string()),
             printed: z.record(z.string(), z.string()).optional(),
