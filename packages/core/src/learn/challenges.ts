@@ -534,7 +534,10 @@ function seeded(seed: number) {
  * são embaralhadas por uma ordem fixa de cada desafio (a mesma no site e no app, nos dois idiomas
  * e a cada visita, sem diferença entre o servidor e o navegador).
  */
-export function challengeOptions(challenge: Challenge, locale: LearnLocale) {
+export function challengeOptions(
+  challenge: Pick<Challenge, 'pt-BR' | 'en'> & { id: string },
+  locale: LearnLocale,
+) {
   const options = challenge[locale].options;
   const order = options.map((_, i) => i);
   const random = seeded(seedOf(challenge.id));

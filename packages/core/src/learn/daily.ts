@@ -1,4 +1,5 @@
-import { CHALLENGES, challengeOptions, type ChallengeId, type ChallengeSide } from './challenges';
+import { CHALLENGES, challengeOptions, type ChallengeSide } from './challenges';
+import { DAILY_CHALLENGES } from './challenges-daily';
 import { GLOSSARY, type GlossaryEntry } from './glossary';
 import type { LearnLocale, LessonId } from './index';
 import { addLocalDays } from '../time';
@@ -9,7 +10,24 @@ import { addLocalDays } from '../time';
  * definição certa e três de outros termos). A resposta é conferida no servidor (o navegador só
  * recebe os textos das respostas).
  */
-export type DailyItem = { kind: 'challenge'; id: ChallengeId } | { kind: 'glossary'; id: string };
+export type DailyItem = { kind: 'challenge'; id: string } | { kind: 'glossary'; id: string };
+
+/** As situações do revezamento: as da trilha e as que só existem no desafio do dia. */
+const ALL_CHALLENGES = [...CHALLENGES, ...DAILY_CHALLENGES];
+
+/** O texto cita o termo (palavra inteira, sem diferenciar maiúsculas). */
+function mentions(text: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'iu').test(text);
+}
+
+/**
+ * Termos do glossário que viram pergunta (e resposta errada): só os cuja explicação não cita o
+ * próprio termo, nos dois idiomas. Assim nenhuma resposta entrega o nome nem precisa de lacuna.
+ */
+const QUIZ_GLOSSARY = GLOSSARY.filter((g) =>
+  (['pt-BR', 'en'] as const).every((l) => !mentions(g[l].text, g[l].term)),
+);
 
 /** Dia zero do revezamento (data local "AAAA-MM-DD"). */
 export const DAILY_EPOCH = '2026-01-01';
@@ -51,11 +69,11 @@ function shuffled<T>(items: readonly T[], seed: string): T[] {
  * para as situações de mesa ficarem espalhadas entre as perguntas do glossário.
  */
 export function dailyPool(): DailyItem[] {
-  const challenges = shuffled(CHALLENGES, 'daily-challenges').map((c): DailyItem => ({
+  const challenges = shuffled(ALL_CHALLENGES, 'daily-challenges').map((c): DailyItem => ({
     kind: 'challenge',
     id: c.id,
   }));
-  const glossary = shuffled(GLOSSARY, 'daily-glossary').map((g): DailyItem => ({
+  const glossary = shuffled(QUIZ_GLOSSARY, 'daily-glossary').map((g): DailyItem => ({
     kind: 'glossary',
     id: g.id,
   }));
@@ -90,12 +108,6 @@ export const dailyItemId = (item: DailyItem) => `${item.kind}:${item.id}`;
 export function dailyItemFor(day: string): DailyItem {
   const n = dayNumber(day);
   return POOL[((n % POOL.length) + POOL.length) % POOL.length]!;
-}
-
-/** Esconde o termo perguntado (e o termo de cada resposta) para o texto não entregar a resposta. */
-function maskTerm(text: string, term: string): string {
-  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return text.replace(new RegExp(`(?<!\\p{L})${escaped}(?!\\p{L})`, 'giu'), '…');
 }
 
 export interface DailyOption {
@@ -141,19 +153,19 @@ function glossaryQuestion(entry: GlossaryEntry, day: string, locale: LearnLocale
   // Três distrações do mesmo tipo (palavra-chave ou termo do jogo), fixas para o dia, sem as que
   // citam o termo perguntado (entregariam a resposta errada como "parecida").
   const others = shuffled(
-    GLOSSARY.filter(
+    QUIZ_GLOSSARY.filter(
       (g) =>
         g.id !== entry.id &&
         g.kind === entry.kind &&
         // Nos dois idiomas, para as respostas serem as mesmas (e na mesma ordem) em qualquer um.
-        (['pt-BR', 'en'] as const).every((l) => maskTerm(g[l].text, entry[l].term) === g[l].text),
+        (['pt-BR', 'en'] as const).every((l) => !mentions(g[l].text, entry[l].term)),
     ),
     `daily-${day}-${entry.id}`,
   ).slice(0, 3);
   const options: DailyOption[] = [
-    { text: maskTerm(own.text, own.term), correct: true, why: t.right(own.term, own.text) },
+    { text: own.text, correct: true, why: t.right(own.term, own.text) },
     ...others.map((g) => ({
-      text: maskTerm(g[locale].text, g[locale].term),
+      text: g[locale].text,
       correct: false,
       why: t.wrong(g[locale].term),
     })),
@@ -171,7 +183,7 @@ export function dailyQuestion(day: string, locale: LearnLocale): DailyQuestionFu
   const item = dailyItemFor(day);
   const base = { day, itemId: dailyItemId(item), kind: item.kind };
   if (item.kind === 'challenge') {
-    const challenge = CHALLENGES.find((c) => c.id === item.id)!;
+    const challenge = ALL_CHALLENGES.find((c) => c.id === item.id)!;
     const text = challenge[locale];
     return {
       ...base,
@@ -191,7 +203,7 @@ export function dailyQuestion(day: string, locale: LearnLocale): DailyQuestionFu
 /** Título de um item salvo (para o histórico), ou null se ele não existe mais. */
 export function dailyItemTitle(itemId: string, locale: LearnLocale): string | null {
   const [kind, id] = itemId.split(':');
-  if (kind === 'challenge') return CHALLENGES.find((c) => c.id === id)?.[locale].title ?? null;
+  if (kind === 'challenge') return ALL_CHALLENGES.find((c) => c.id === id)?.[locale].title ?? null;
   if (kind === 'glossary') {
     const entry = GLOSSARY.find((g) => g.id === id);
     return entry ? GLOSSARY_TEXT[locale].title(entry[locale].term) : null;
