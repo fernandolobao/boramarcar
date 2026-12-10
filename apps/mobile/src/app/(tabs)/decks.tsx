@@ -44,7 +44,18 @@ export default function DecksScreen() {
             {t('decksTitle')}
           </AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Button label={t('deckImportTitle')} onPress={() => router.push('/decks/importar')} />
+            {/* Como no site: criar do zero primeiro, importar ao lado. */}
+            <Button
+              label={t('deckCreateNew')}
+              icon="add"
+              onPress={() => router.push('/decks/novo')}
+            />
+            <Button
+              label={t('deckImportTitle')}
+              icon="upload"
+              variant="secondary"
+              onPress={() => router.push('/decks/importar')}
+            />
             <Button
               label={t('collectionOpenScreen')}
               variant="secondary"

@@ -1206,6 +1206,40 @@ const pt = {
   deckProxiesOf: '{count} proxy',
   deckOpenCard: 'Ver {name}',
   deckEditWeb: 'Editar no site',
+  deckCreateNew: 'Novo deck',
+  deckCreateTitle: 'Novo deck',
+  deckCreateIntro:
+    'Comece do zero: dê um nome, escolha o tipo de jogo e, se quiser, o comandante. As cartas você acrescenta na página do deck, pela busca.',
+  deckCreateCommander: 'Comandante (opcional)',
+  deckCreateCommanderHint:
+    'Pode deixar para depois: o comandante também entra pelo editor do deck.',
+  deckCreateCommanderNotFound:
+    'Não encontramos o comandante "{name}". Confira o nome ou deixe para depois.',
+  deckCreateSubmit: 'Criar deck',
+  deckCreating: 'Criando…',
+  deckCreateOrImport: 'Já tem a lista? Importar deck',
+  deckDraftStart: 'Começar como rascunho',
+  deckDraftCreateHint:
+    'Para testar ideias: as cartas de um rascunho não entram na sua coleção, o deck não aparece para o grupo e só pode ser usado em partidas de Draft e de Selado. Quando quiser, publique.',
+  deckDraftTitle: 'Este deck é um rascunho',
+  deckDraftBody:
+    'As cartas dele não estão na sua coleção, ninguém mais vê o deck e ele não pode ser escolhido em partidas. Publicar soma as cartas à coleção (exceto proxies e "talvez").',
+  deckDraftUnknownEdition: 'edição não informada',
+  deckPublish: 'Publicar deck',
+  deckPublishing: 'Publicando…',
+  deckPublished: 'Deck publicado: as cartas entraram na sua coleção.',
+  deckPublishVisibility: 'Quem vê o deck depois de publicado',
+  deckPublishIntro:
+    'Você já tem algumas destas cartas na coleção, sem uso em outro deck. Para cada uma, escolha se o deck usa a que você tem (a carta do deck passa para essa edição) ou se entra uma nova na coleção.',
+  deckPublishNoCandidates:
+    'As cartas do deck entram na sua coleção (menos proxies, "talvez" e tokens).',
+  deckPublishDeckEdition: 'No deck: {edition}',
+  deckPublishUseCollection: 'Usar a da coleção',
+  deckPublishAddNew: 'Adicionar como nova à coleção',
+  deckPublishCollectionEdition: 'Edição da coleção',
+  deckPublishOption: '{edition} — livres: {free}',
+  deckPublishOptionFoil: '{edition} (foil) — livres: {free}',
+  deckPublishConfirm: 'Publicar com estas escolhas',
   deckImportTitle: 'Importar deck',
   deckImportMode: 'Forma de importação',
   deckImportFromUrl: 'Pelo link',
@@ -2553,6 +2587,40 @@ const en: Messages = {
   deckProxiesOf: '{count} proxy',
   deckOpenCard: 'Show {name}',
   deckEditWeb: 'Edit on the website',
+  deckCreateNew: 'New deck',
+  deckCreateTitle: 'New deck',
+  deckCreateIntro:
+    'Start from scratch: name it, pick the game type and, if you like, the commander. You add cards on the deck page, through the search.',
+  deckCreateCommander: 'Commander (optional)',
+  deckCreateCommanderHint:
+    'You can leave it for later: the commander can also be added in the deck editor.',
+  deckCreateCommanderNotFound:
+    'We couldn’t find the commander "{name}". Check the name or leave it for later.',
+  deckCreateSubmit: 'Create deck',
+  deckCreating: 'Creating…',
+  deckCreateOrImport: 'Already have the list? Import deck',
+  deckDraftStart: 'Start as a draft',
+  deckDraftCreateHint:
+    'For trying ideas: a draft’s cards don’t go into your collection, the deck isn’t shown to your group and can only be used in Draft and Sealed games. Publish it whenever you want.',
+  deckDraftTitle: 'This deck is a draft',
+  deckDraftBody:
+    'Its cards aren’t in your collection, nobody else sees the deck and it can’t be picked in games. Publishing adds the cards to your collection (except proxies and "maybe").',
+  deckDraftUnknownEdition: 'edition not set',
+  deckPublish: 'Publish deck',
+  deckPublishing: 'Publishing…',
+  deckPublished: 'Deck published: the cards were added to your collection.',
+  deckPublishVisibility: 'Who sees the deck once published',
+  deckPublishIntro:
+    'You already have some of these cards in your collection, unused by other decks. For each one, choose whether the deck uses the one you have (the deck card switches to that edition) or a new one goes into your collection.',
+  deckPublishNoCandidates:
+    'The deck’s cards are added to your collection (except proxies, "maybe" and tokens).',
+  deckPublishDeckEdition: 'In the deck: {edition}',
+  deckPublishUseCollection: 'Use the one from my collection',
+  deckPublishAddNew: 'Add as a new one to my collection',
+  deckPublishCollectionEdition: 'Collection edition',
+  deckPublishOption: '{edition} — free: {free}',
+  deckPublishOptionFoil: '{edition} (foil) — free: {free}',
+  deckPublishConfirm: 'Publish with these choices',
   deckImportTitle: 'Import deck',
   deckImportMode: 'Import method',
   deckImportFromUrl: 'From a link',
