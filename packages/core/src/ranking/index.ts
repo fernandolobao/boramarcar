@@ -112,3 +112,4 @@ export function computeStandings(
   });
   return standings;
 }
+export * from './elo';
