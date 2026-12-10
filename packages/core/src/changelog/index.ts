@@ -152,6 +152,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Store, store event, tournament, recap and monthly recap pages now have "Back to dashboard" at the top, for people using ArcanaKin installed on their phone.',
   },
   {
+    date: '2026-12-10',
+    pt: 'As seções empilhadas (Painel, Ranking) agora somem com um esmaecer suave ao rolar, sem a linha reta cortando o cartão de trás.',
+    en: 'Stacked sections (Dashboard, Ranking) now fade out smoothly as you scroll, without a straight line cutting the card behind.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Atualizamos a política de privacidade: a equipe do ArcanaKin pode ver decks privados só para suporte e moderação, e cada acesso fica registrado nos seus dados.',
     en: 'We updated the privacy policy: the ArcanaKin team can view private decks only for support and moderation, and each access is logged in your data.',

@@ -350,8 +350,10 @@ input[type='radio'] {
 /* ---------- Seções empilhadas (pilha de cartas) ----------
    `StackSections` (stack-sections.tsx) decide quais seções grudam (`data-stack="sticky"`) e, a
    cada quadro da rolagem, quanto cada uma sobe (--stack-push), quanto dela fica coberto
-   (--stack-clip) e o esmaecimento (--stack-fade, 0–1). A seção de trás é cortada onde começa a da
-   frente: nada aparece através dos vãos. Sem JS, as seções ficam uma embaixo da outra. */
+   (--stack-clip) e o esmaecimento (--stack-fade, 0–1). A seção de trás some aos poucos a partir de
+   onde começa a da frente (máscara em degradê, sem corte reto): nos vãos entre os cartões de uma
+   linha, o de trás esmaece em vez de terminar numa linha dura. Sem JS, as seções ficam uma
+   embaixo da outra. */
 .stack-sections {
   --stack-base: 1rem;
   /* Faixa à mostra de cada seção de trás: o respiro do cartão + o título. */
@@ -373,8 +375,17 @@ input[type='radio'] {
   border-radius: 1rem;
   transform-origin: 50% 0;
   transform: translate3d(0, var(--stack-push, 0px), 0) scale(var(--stack-scale, 1));
-  /* Cantos de baixo retos: onde a seção é cortada, a da frente começa logo abaixo. */
-  clip-path: inset(0 0 var(--stack-clip, 0px) 0 round 1rem 1rem 0 0);
+  /* Opaca até onde começa a seção da frente e transparente 2rem depois. O degradê fica quase todo
+     escondido atrás da seção da frente; só aparece nos vãos (e nos cantos arredondados), como um
+     esmaecer suave. Sem nada coberto (--stack-clip 0), a máscara é toda opaca. Uma máscara custa
+     pouco a cada quadro; um desfoque (backdrop-filter) em algo que se move travaria no celular. */
+  --stack-mask: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--stack-clip, 0px)),
+    transparent calc(100% - var(--stack-clip, 0px) + 2rem)
+  );
+  -webkit-mask-image: var(--stack-mask);
+  mask-image: var(--stack-mask);
 }
 .stack-card[data-stack='sticky'] {
   position: sticky;
@@ -405,7 +416,8 @@ input[type='radio'] {
   .stack-card {
     position: static !important;
     transform: none !important;
-    clip-path: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
   }
   .stack-card::after {
     display: none;
