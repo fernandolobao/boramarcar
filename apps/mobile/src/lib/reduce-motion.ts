@@ -15,3 +15,12 @@ export function useReduceMotion() {
   }, []);
   return reduce;
 }
+
+/**
+ * "Reduzir movimento" agora, sem esperar (para decidir na hora, como no portal). Começa falso e
+ * acompanha o sistema desde que o app abriu.
+ */
+let reduceNow = false;
+void AccessibilityInfo.isReduceMotionEnabled().then((v) => (reduceNow = v));
+AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => (reduceNow = v));
+export const reduceMotionNow = () => reduceNow;

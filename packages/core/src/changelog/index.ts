@@ -613,6 +613,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'O modo mesa ganhou o portal: ao começar a partida, a mesa escurece e um túnel de cartas se abre nas cores dos jogadores; quando sobra um só, ele explode da área do vencedor.',
+    en: "Table mode got the portal: when the game starts, the table dims and a tunnel of cards opens in the players' colors; when one player is left, it bursts from the winner's area.",
+  },
+  {
+    date: '2026-12-10',
     pt: 'O orbe de mana agora mora ao lado do logotipo, no site e no app: fica calmo e se agita enquanto algo carrega.',
     en: 'The mana orb now lives next to the logo, on the website and in the app: it stays calm and swirls while something loads.',
   },
