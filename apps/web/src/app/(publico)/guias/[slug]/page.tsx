@@ -10,9 +10,6 @@ import { getDb } from '@/server/db';
 import { getUsdBrlRate } from '@/server/exchange-rate';
 import { getPreconGuide } from '@/server/precon-guides';
 import { pageMetadata } from '@/server/seo';
-import { headers } from 'next/headers';
-import { PublicFooter } from '@/components/public-footer';
-import { getSessionUser } from '@/server/session';
 
 /** O guia é recalculado no máximo uma vez por dia (preços e listas mudam devagar). */
 export const revalidate = 86400;
@@ -43,7 +40,6 @@ export default async function PreconGuidePage({ params }: Props) {
   const { slug } = await params;
   const view = await load(slug);
   if (view === null) notFound();
-  const signedIn = Boolean(await getSessionUser(await headers()).catch(() => null));
   const [t, ta, tc, format, rate] = await Promise.all([
     getTranslations('guides'),
     getTranslations('analysis'),
@@ -81,7 +77,6 @@ export default async function PreconGuidePage({ params }: Props) {
           <h1 className="page-title">{t('title')}</h1>
           <p role="alert">{t('guideUnavailable')}</p>
         </main>
-        <PublicFooter signedIn={signedIn} />
       </>
     );
   }
@@ -209,7 +204,6 @@ export default async function PreconGuidePage({ params }: Props) {
           </div>
         </main>
       </DeckPrintsProvider>
-      <PublicFooter signedIn={signedIn} />
     </>
   );
 }

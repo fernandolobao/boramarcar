@@ -3,7 +3,6 @@ import { HELP } from '@boramarcar/core/help';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { PublicFooter } from '@/components/public-footer';
 import { HistoryBackLink } from '@/components/history-back-link';
 import { Icon } from '@/components/icons';
 import { Logo } from '@/components/logo';
@@ -115,7 +114,6 @@ export default async function HelpPage() {
           </section>
         ))}
       </main>
-      <PublicFooter signedIn={signedIn} />
     </>
   );
 }

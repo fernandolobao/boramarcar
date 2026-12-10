@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { HistoryBackLink } from '@/components/history-back-link';
-import { PublicFooter } from '@/components/public-footer';
 import { getSessionUser } from '@/server/session';
 import { Icon } from '@/components/icons';
 import { Logo } from '@/components/logo';
@@ -89,7 +88,6 @@ export default async function GuidesPage() {
           )}
         </section>
       </main>
-      <PublicFooter signedIn={signedIn} />
     </>
   );
 }
