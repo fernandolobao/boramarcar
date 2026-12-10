@@ -14,6 +14,15 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { StackSections } from '@/components/stack-sections';
+import type { ReactNode } from 'react';
+
+/** Junta as seções que existem em pares (as linhas da grade em telas largas). */
+function pairs(sections: ReactNode[]): ReactNode[][] {
+  const present = sections.filter(Boolean);
+  const rows: ReactNode[][] = [];
+  for (let i = 0; i < present.length; i += 2) rows.push(present.slice(i, i + 2));
+  return rows;
+}
 import { getFormatter, getLocale, getTimeZone, getTranslations } from 'next-intl/server';
 import { CreateEventFromWindowButton } from '@/components/availability-forms';
 import { CardNames } from '@/components/card-dialog';
@@ -187,6 +196,350 @@ export default async function DashboardPage() {
   const heroArt = stats.commanders.find((c) => c.artUri)?.artUri ?? null;
   const rivalries = rivalriesFor(stats.headToHead, user.id);
   const nameOf = (id: string) => stats.players.find((p) => p.userId === id)?.name ?? '';
+
+  // Pódio.
+  const podiumSection = (
+    <section className="card" aria-labelledby="painel-podio">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 id="painel-podio" className="section-title mb-0">
+          {t('podium')}
+        </h2>
+        <Link
+          href="/ranking"
+          className="text-sm font-medium text-link underline-offset-2 hover:underline"
+        >
+          {t('fullRanking')}
+        </Link>
+      </div>
+      {podium.length === 0 ? (
+        <EmptyState sigil="ranking">{t('noRanking')}</EmptyState>
+      ) : (
+        <ol className="grid grid-cols-3 items-end gap-2 text-center">
+          {[podium[1], podium[0], podium[2]].map((s, i) => {
+            if (!s) return <li key={`empty-${i}`} aria-hidden="true" />;
+            const place = s.position;
+            // Ouro, prata e bronze em degradê metálico; o 1º lugar com coroa e um reflexo.
+            const style =
+              place === 1
+                ? 'h-32 podium-gold'
+                : place === 2
+                  ? 'h-24 podium-silver'
+                  : 'h-20 podium-bronze';
+            return (
+              <li key={s.userId} className="flex flex-col items-center gap-2" style={{ order: i }}>
+                {place === 1 && <Icon name="champion" className="size-6 text-accent-text" />}
+                <span className="text-sm font-semibold">
+                  <PlayerLink userId={s.userId} name={s.name} />
+                </span>
+                <span className="muted text-xs">{t('pointsShort', { count: s.points })}</span>
+                <span
+                  className={`flex w-full items-start justify-center rounded-t-xl pt-2 font-display text-3xl font-semibold ${style}`}
+                >
+                  {place}º
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+  // Desafio do dia (17.6): a pergunta de hoje, se já respondeu e a sequência.
+  const dailySection = daily ? (
+    <section className="card flex flex-col gap-3" aria-labelledby="painel-desafio">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="painel-desafio" className="section-title mb-0">
+          {td('title')}
+        </h2>
+        <p className="flex items-center gap-1.5 text-sm font-medium">
+          <Icon name="streak" />
+          {td('streak', { count: daily.streak })}
+        </p>
+      </div>
+      {/* A pergunta é o destaque do cartão: o tipo em cima, o título grande. */}
+      <div className="space-y-1">
+        <p className="muted text-sm">{td(`kind.${daily.question.kind}`)}</p>
+        <p className="font-display text-2xl font-semibold leading-tight">{daily.question.title}</p>
+      </div>
+      <p className="muted text-sm">
+        {daily.answer
+          ? td('todayDone', { correct: String(daily.answer.correct) })
+          : td('todayPending')}
+      </p>
+      <Link
+        href="/aprender/desafio-do-dia"
+        className={`${daily.answer ? 'btn-secondary' : 'btn-primary'} mt-auto self-start`}
+      >
+        <Icon name="learn" />
+        {daily.answer ? td('see') : td('play')}
+      </Link>
+    </section>
+  ) : null;
+  // Rivalidades (8.11): maior rival e freguês, com no mínimo 3 partidas juntos.
+  const rivalriesSection =
+    rivalries.rival || rivalries.prey ? (
+      <section className="card" aria-labelledby="painel-rivalidades">
+        <h2 id="painel-rivalidades" className="section-title">
+          {t('rivalries.title')}
+        </h2>
+        <p className="muted mb-3">{t('rivalries.hint')}</p>
+        <ul className="space-y-2">
+          {rivalries.rival && (
+            <li className="flex items-start gap-2">
+              <Icon name="games" className="mt-0.5 shrink-0 text-fg-muted" />
+              <span>
+                {t.rich('rivalries.rival', {
+                  losses: rivalries.rival.losses,
+                  games: rivalries.rival.games,
+                  name: () => (
+                    <PlayerLink
+                      userId={rivalries.rival!.opponentId}
+                      name={nameOf(rivalries.rival!.opponentId)}
+                    />
+                  ),
+                })}
+              </span>
+            </li>
+          )}
+          {rivalries.prey && (
+            <li className="flex items-start gap-2">
+              <Icon name="winner" className="mt-0.5 shrink-0 text-fg-muted" />
+              <span>
+                {t.rich('rivalries.prey', {
+                  wins: rivalries.prey.wins,
+                  games: rivalries.prey.games,
+                  name: () => (
+                    <PlayerLink
+                      userId={rivalries.prey!.opponentId}
+                      name={nameOf(rivalries.prey!.opponentId)}
+                    />
+                  ),
+                })}
+              </span>
+            </li>
+          )}
+        </ul>
+      </section>
+    ) : null;
+  // Com quem você ainda não jogou: misturar a mesa.
+  const partnersSection =
+    partners.hints.length > 0 ? (
+      <section className="card" aria-labelledby="painel-parceiros">
+        <h2 id="painel-parceiros" className="section-title">
+          {t('partners.title')}
+        </h2>
+        <p className="muted mb-3">{t('partners.hint')}</p>
+        <ul className="space-y-2">
+          {partners.hints.map((h) => (
+            <li key={h.userId} className="flex items-start gap-2">
+              <Icon name="group" className="mt-0.5 shrink-0 text-fg-muted" />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span>
+                  {h.lastPlayedAt
+                    ? t.rich('partners.since', {
+                        when: format.relativeTime(h.lastPlayedAt, now),
+                        name: () => <PlayerLink userId={h.userId} name={h.name} />,
+                      })
+                    : t.rich('partners.never', {
+                        name: () => <PlayerLink userId={h.userId} name={h.name} />,
+                      })}
+                </span>
+                {h.confirmedNext && (
+                  <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium">
+                    {t('partners.goingNext')}
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+  // Atividade do grupo.
+  const activitySection = (
+    <section className="card" aria-labelledby="painel-atividade">
+      <h2 id="painel-atividade" className="section-title">
+        {t('activity')}
+      </h2>
+      {/* Barras decorativas (com 2 meses ou mais); os números estão na tabela para leitores de tela. */}
+      {activity.length >= 2 && (
+        <div className="flex h-36 items-end gap-2" aria-hidden="true">
+          {activity.map((m) => (
+            <div
+              key={m.month}
+              className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+              title={`${monthLabel(m.month)}: ${t('gamesCount', { count: m.games })}`}
+            >
+              <span className="text-xs font-semibold tabular-nums">{m.games}</span>
+              <span
+                className="w-full max-w-10 rounded-t bg-primary"
+                style={{ height: `${(m.games / maxMonth) * 100}%`, minHeight: m.games ? 4 : 0 }}
+              />
+              <span className="muted text-xs capitalize">{monthLabel(m.month)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {activity.length > 0 && (
+        <table className="sr-only">
+          <caption>{t('activityCaption')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('month')}</th>
+              <th scope="col">{t('games')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activity.map((m) => (
+              <tr key={m.month}>
+                <th scope="row">{monthLabel(m.month)}</th>
+                <td>{m.games}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <dl className={`grid grid-cols-3 gap-2 text-center ${activity.length >= 2 ? 'mt-4' : ''}`}>
+        <Stat size="sm" label={t('totalGames')} value={String(stats.totalGames)} />
+        <Stat
+          size="sm"
+          label={t('avgTurn')}
+          value={
+            stats.averageWinningTurn != null
+              ? format.number(stats.averageWinningTurn, { maximumFractionDigits: 1 })
+              : '—'
+          }
+        />
+        <Stat
+          size="sm"
+          label={t('avgDuration')}
+          value={
+            stats.averageDurationMinutes != null
+              ? tc('minutes', { count: Math.round(stats.averageDurationMinutes) })
+              : '—'
+          }
+        />
+      </dl>
+    </section>
+  );
+  // Melhores horários.
+  const hoursSection = (
+    <section className="card" aria-labelledby="painel-horarios">
+      <h2 id="painel-horarios" className="section-title">
+        {t('bestWindows')}
+      </h2>
+      {windows.length === 0 ? (
+        <EmptyState sigil="event">{t('noWindows')}</EmptyState>
+      ) : (
+        <ul className="space-y-4">
+          {windows.slice(0, 3).map((w) => (
+            <li
+              key={`${w.start.toISOString()}-${w.locationId}`}
+              className="flex flex-col items-start gap-3 border-s-4 border-accent ps-3 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">
+                  {format.dateTimeRange(w.start, w.end, {
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </p>
+                <p className="muted">
+                  {w.locationName ?? tc('locationTbd')} · <PlayerLinks players={w.players} />
+                </p>
+              </div>
+              <div className="shrink-0">
+                <CreateEventFromWindowButton
+                  groupId={group.id}
+                  title={te('defaultTitle')}
+                  startsAt={w.start.toISOString()}
+                  endsAt={w.end.toISOString()}
+                  locationId={w.locationId}
+                  participantIds={w.userIds}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/disponibilidade" className="btn-secondary mt-4">
+        <Icon name="availability" />
+        {t('seeAvailability')}
+      </Link>
+    </section>
+  );
+  // Comandantes em alta.
+  const commandersSection = (
+    <section className="card" aria-labelledby="painel-comandantes">
+      <h2 id="painel-comandantes" className="section-title">
+        {t('hotCommanders')}
+      </h2>
+      {stats.commanders.length === 0 ? (
+        <EmptyState sigil="deck">{t('noCommanders')}</EmptyState>
+      ) : (
+        <ol className="space-y-3">
+          {stats.commanders.slice(0, 4).map((c) => (
+            <li key={c.name} className="flex items-center gap-3">
+              <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
+                {c.artUri && (
+                  <Image
+                    src={c.artUri}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    unoptimized
+                    className="object-cover"
+                  />
+                )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">
+                  <CardNames names={c.name.split(' & ')} separator=" & " />
+                </p>
+                <p className="muted">
+                  {t('commanderStats', { games: c.games, rate: percent(c.winRate) })} ·{' '}
+                  <PlayerLinks players={c.players} />
+                </p>
+                <span className="mt-1 block h-1.5 rounded-full bg-surface-muted" aria-hidden="true">
+                  <span
+                    className="block h-1.5 rounded-full bg-mana"
+                    style={{ width: `${Math.round(c.winRate * 100)}%` }}
+                  />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+  const moreEventsSection =
+    events.length > 1 ? (
+      <section className="card" aria-labelledby="painel-encontros">
+        <h2 id="painel-encontros" className="section-title">
+          {t('moreEvents')}
+        </h2>
+        <ul className="divide-y divide-line">
+          {events.slice(1, 6).map((event) => (
+            <li key={event.id}>
+              <Link
+                href={`/eventos/${event.id}`}
+                className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl p-2 hover:bg-surface-muted"
+              >
+                <span className="font-medium">{event.title}</span>
+                <span className="muted">
+                  {format.dateTime(event.startsAt, { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
+                  {event.locationName ?? tc('locationTbd')}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
 
   return (
     <>
@@ -395,349 +748,27 @@ export default async function DashboardPage() {
 
       {/* Seções em pilha de cartas: cada uma desliza por cima da anterior ao rolar. */}
       <StackSections>
-        {/* Pódio. */}
-        <section className="card" aria-labelledby="painel-podio">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 id="painel-podio" className="section-title mb-0">
-              {t('podium')}
-            </h2>
-            <Link
-              href="/ranking"
-              className="text-sm font-medium text-link underline-offset-2 hover:underline"
-            >
-              {t('fullRanking')}
-            </Link>
-          </div>
-          {podium.length === 0 ? (
-            <EmptyState sigil="ranking">{t('noRanking')}</EmptyState>
-          ) : (
-            <ol className="grid grid-cols-3 items-end gap-2 text-center">
-              {[podium[1], podium[0], podium[2]].map((s, i) => {
-                if (!s) return <li key={`empty-${i}`} aria-hidden="true" />;
-                const place = s.position;
-                // Ouro, prata e bronze em degradê metálico; o 1º lugar com coroa e um reflexo.
-                const style =
-                  place === 1
-                    ? 'h-32 podium-gold'
-                    : place === 2
-                      ? 'h-24 podium-silver'
-                      : 'h-20 podium-bronze';
-                return (
-                  <li
-                    key={s.userId}
-                    className="flex flex-col items-center gap-2"
-                    style={{ order: i }}
-                  >
-                    {place === 1 && <Icon name="champion" className="size-6 text-accent-text" />}
-                    <span className="text-sm font-semibold">
-                      <PlayerLink userId={s.userId} name={s.name} />
-                    </span>
-                    <span className="muted text-xs">{t('pointsShort', { count: s.points })}</span>
-                    <span
-                      className={`flex w-full items-start justify-center rounded-t-xl pt-2 font-display text-3xl font-semibold ${style}`}
-                    >
-                      {place}º
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
-
-        {/* Desafio do dia (17.6): a pergunta de hoje, se já respondeu e a sequência. */}
-        {daily && (
-          <section className="card space-y-3" aria-labelledby="painel-desafio">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="painel-desafio" className="section-title mb-0">
-                {td('title')}
-              </h2>
-              <p className="flex items-center gap-1.5 text-sm font-medium">
-                <Icon name="streak" />
-                {td('streak', { count: daily.streak })}
-              </p>
-            </div>
-            <p className="font-medium">{daily.question.title}</p>
-            <p className="muted text-sm">
-              {daily.answer
-                ? td('todayDone', { correct: String(daily.answer.correct) })
-                : td('todayPending')}
-            </p>
-            <Link
-              href="/aprender/desafio-do-dia"
-              className={daily.answer ? 'btn-secondary' : 'btn-primary'}
-            >
-              <Icon name="learn" />
-              {daily.answer ? td('see') : td('play')}
-            </Link>
-          </section>
-        )}
-
-        {/* Rivalidades (8.11): maior rival e freguês, com no mínimo 3 partidas juntos. */}
-        {(rivalries.rival || rivalries.prey) && (
-          <section className="card" aria-labelledby="painel-rivalidades">
-            <h2 id="painel-rivalidades" className="section-title">
-              {t('rivalries.title')}
-            </h2>
-            <p className="muted mb-3">{t('rivalries.hint')}</p>
-            <ul className="space-y-2">
-              {rivalries.rival && (
-                <li className="flex items-start gap-2">
-                  <Icon name="games" className="mt-0.5 shrink-0 text-fg-muted" />
-                  <span>
-                    {t.rich('rivalries.rival', {
-                      losses: rivalries.rival.losses,
-                      games: rivalries.rival.games,
-                      name: () => (
-                        <PlayerLink
-                          userId={rivalries.rival!.opponentId}
-                          name={nameOf(rivalries.rival!.opponentId)}
-                        />
-                      ),
-                    })}
-                  </span>
-                </li>
-              )}
-              {rivalries.prey && (
-                <li className="flex items-start gap-2">
-                  <Icon name="winner" className="mt-0.5 shrink-0 text-fg-muted" />
-                  <span>
-                    {t.rich('rivalries.prey', {
-                      wins: rivalries.prey.wins,
-                      games: rivalries.prey.games,
-                      name: () => (
-                        <PlayerLink
-                          userId={rivalries.prey!.opponentId}
-                          name={nameOf(rivalries.prey!.opponentId)}
-                        />
-                      ),
-                    })}
-                  </span>
-                </li>
-              )}
-            </ul>
-          </section>
-        )}
-
-        {/* Com quem você ainda não jogou: misturar a mesa. */}
-        {partners.hints.length > 0 && (
-          <section className="card" aria-labelledby="painel-parceiros">
-            <h2 id="painel-parceiros" className="section-title">
-              {t('partners.title')}
-            </h2>
-            <p className="muted mb-3">{t('partners.hint')}</p>
-            <ul className="space-y-2">
-              {partners.hints.map((h) => (
-                <li key={h.userId} className="flex items-start gap-2">
-                  <Icon name="group" className="mt-0.5 shrink-0 text-fg-muted" />
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span>
-                      {h.lastPlayedAt
-                        ? t.rich('partners.since', {
-                            when: format.relativeTime(h.lastPlayedAt, now),
-                            name: () => <PlayerLink userId={h.userId} name={h.name} />,
-                          })
-                        : t.rich('partners.never', {
-                            name: () => <PlayerLink userId={h.userId} name={h.name} />,
-                          })}
-                    </span>
-                    {h.confirmedNext && (
-                      <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium">
-                        {t('partners.goingNext')}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* Atividade do grupo. */}
-        <section className="card" aria-labelledby="painel-atividade">
-          <h2 id="painel-atividade" className="section-title">
-            {t('activity')}
-          </h2>
-          {/* Barras decorativas (com 2 meses ou mais); os números estão na tabela para leitores de tela. */}
-          {activity.length >= 2 && (
-            <div className="flex h-36 items-end gap-2" aria-hidden="true">
-              {activity.map((m) => (
-                <div
-                  key={m.month}
-                  className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-                  title={`${monthLabel(m.month)}: ${t('gamesCount', { count: m.games })}`}
-                >
-                  <span className="text-xs font-semibold tabular-nums">{m.games}</span>
-                  <span
-                    className="w-full max-w-10 rounded-t bg-primary"
-                    style={{ height: `${(m.games / maxMonth) * 100}%`, minHeight: m.games ? 4 : 0 }}
-                  />
-                  <span className="muted text-xs capitalize">{monthLabel(m.month)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {activity.length > 0 && (
-            <table className="sr-only">
-              <caption>{t('activityCaption')}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('month')}</th>
-                  <th scope="col">{t('games')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activity.map((m) => (
-                  <tr key={m.month}>
-                    <th scope="row">{monthLabel(m.month)}</th>
-                    <td>{m.games}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <dl
-            className={`grid grid-cols-3 gap-2 text-center ${activity.length >= 2 ? 'mt-4' : ''}`}
+        {/* Telas largas: pódio e desafio do dia lado a lado; o resto em pares. No celular, uma
+            coluna. Cada linha é uma carta da pilha. */}
+        <div className="stack-row grid gap-6 lg:grid-cols-12 lg:[&>*:first-child]:col-span-7 lg:[&>*:last-child]:col-span-5 lg:[&>*:only-child]:col-span-12">
+          {podiumSection}
+          {dailySection}
+        </div>
+        {pairs([
+          rivalriesSection,
+          partnersSection,
+          activitySection,
+          hoursSection,
+          commandersSection,
+          moreEventsSection,
+        ]).map((row, i) => (
+          <div
+            key={i}
+            className="stack-row grid gap-6 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2"
           >
-            <Stat size="sm" label={t('totalGames')} value={String(stats.totalGames)} />
-            <Stat
-              size="sm"
-              label={t('avgTurn')}
-              value={
-                stats.averageWinningTurn != null
-                  ? format.number(stats.averageWinningTurn, { maximumFractionDigits: 1 })
-                  : '—'
-              }
-            />
-            <Stat
-              size="sm"
-              label={t('avgDuration')}
-              value={
-                stats.averageDurationMinutes != null
-                  ? tc('minutes', { count: Math.round(stats.averageDurationMinutes) })
-                  : '—'
-              }
-            />
-          </dl>
-        </section>
-
-        {/* Melhores horários. */}
-        <section className="card" aria-labelledby="painel-horarios">
-          <h2 id="painel-horarios" className="section-title">
-            {t('bestWindows')}
-          </h2>
-          {windows.length === 0 ? (
-            <EmptyState sigil="event">{t('noWindows')}</EmptyState>
-          ) : (
-            <ul className="space-y-4">
-              {windows.slice(0, 3).map((w) => (
-                <li
-                  key={`${w.start.toISOString()}-${w.locationId}`}
-                  className="flex flex-col items-start gap-3 border-s-4 border-accent ps-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {format.dateTimeRange(w.start, w.end, {
-                        weekday: 'short',
-                        day: '2-digit',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
-                    <p className="muted">
-                      {w.locationName ?? tc('locationTbd')} · <PlayerLinks players={w.players} />
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    <CreateEventFromWindowButton
-                      groupId={group.id}
-                      title={te('defaultTitle')}
-                      startsAt={w.start.toISOString()}
-                      endsAt={w.end.toISOString()}
-                      locationId={w.locationId}
-                      participantIds={w.userIds}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link href="/disponibilidade" className="btn-secondary mt-4">
-            <Icon name="availability" />
-            {t('seeAvailability')}
-          </Link>
-        </section>
-
-        {/* Comandantes em alta. */}
-        <section className="card" aria-labelledby="painel-comandantes">
-          <h2 id="painel-comandantes" className="section-title">
-            {t('hotCommanders')}
-          </h2>
-          {stats.commanders.length === 0 ? (
-            <EmptyState sigil="deck">{t('noCommanders')}</EmptyState>
-          ) : (
-            <ol className="space-y-3">
-              {stats.commanders.slice(0, 4).map((c) => (
-                <li key={c.name} className="flex items-center gap-3">
-                  <span className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
-                    {c.artUri && (
-                      <Image
-                        src={c.artUri}
-                        alt=""
-                        fill
-                        sizes="64px"
-                        unoptimized
-                        className="object-cover"
-                      />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      <CardNames names={c.name.split(' & ')} separator=" & " />
-                    </p>
-                    <p className="muted">
-                      {t('commanderStats', { games: c.games, rate: percent(c.winRate) })} ·{' '}
-                      <PlayerLinks players={c.players} />
-                    </p>
-                    <span
-                      className="mt-1 block h-1.5 rounded-full bg-surface-muted"
-                      aria-hidden="true"
-                    >
-                      <span
-                        className="block h-1.5 rounded-full bg-mana"
-                        style={{ width: `${Math.round(c.winRate * 100)}%` }}
-                      />
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-        {events.length > 1 && (
-          <section className="card" aria-labelledby="painel-encontros">
-            <h2 id="painel-encontros" className="section-title">
-              {t('moreEvents')}
-            </h2>
-            <ul className="divide-y divide-line">
-              {events.slice(1, 6).map((event) => (
-                <li key={event.id}>
-                  <Link
-                    href={`/eventos/${event.id}`}
-                    className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl p-2 hover:bg-surface-muted"
-                  >
-                    <span className="font-medium">{event.title}</span>
-                    <span className="muted">
-                      {format.dateTime(event.startsAt, { dateStyle: 'medium', timeStyle: 'short' })}{' '}
-                      · {event.locationName ?? tc('locationTbd')}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+            {row}
+          </div>
+        ))}
       </StackSections>
     </>
   );

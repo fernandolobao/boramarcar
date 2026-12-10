@@ -728,6 +728,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'Painel mais compacto no computador: o pódio fica ao lado do desafio do dia e as outras seções, em pares. Menos rolagem para ver tudo.',
+    en: 'A more compact Dashboard on computers: the podium sits next to the daily challenge and the other sections come in pairs. Less scrolling to see everything.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'Procuro / Tenho: cada deck mostra as cartas que faltam (proxies e, nos rascunhos, o que você não tem) e quem do grupo tem uma cópia livre. Participar é opcional. No site e no app.',
     en: 'Wanted / Have: each deck shows the cards it’s missing (proxies and, in drafts, what you don’t own) and who in your group has a free copy. Taking part is optional. On the website and in the app.',
   },
