@@ -319,6 +319,12 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - **Sequência e ranking**: sequência = dias seguidos com resposta, certa ou errada (se hoje ainda não respondeu, conta até ontem). Ranking do mês = acertos no mês entre a pessoa e quem divide grupo com ela; zera todo mês. Entra na exportação de dados e some com a conta.
 - **Telas**: `/aprender/desafio-do-dia` (com login; a mesa usa `ChallengeArea`, com os nomes das cartas abrindo a carta), cartão no Painel e chamada em Aprender; no app, `aprender/desafio-do-dia`, `DailyCard` no Painel e o cartão em Aprender. API `GET /me/daily?locale=`, `POST /me/daily`.
 
+## Desempenho do deck (17.9)
+
+- `deckPerformance` (`core/stats/deck-performance.ts`): vitórias, empates e a **chance esperada pelo tamanho das mesas** (média de 1 ÷ pessoas), turno médio e mais rápido das vitórias (com turno registrado), começando ou não (`games.first_player_id`), últimos resultados e confrontos por comandante dos oponentes: acima ou abaixo do esperado, com pelo menos 2 partidas.
+- `getDeckPerformance` (`db/services/deck-performance.ts`): o deck precisa estar visível para quem vê (dono, público ou do grupo com grupo em comum; rascunho só o dono); só partidas dos grupos de quem vê; comandante de deck privado de outra pessoa fica de fora. API `GET /api/v1/decks/:id/performance`; telas `DeckPerformanceSection` (site) e `DeckPerformanceCard` (app), na página do deck quando há partidas.
+- Falta: registrar mulligans na partida, para "vitórias por mulligan".
+
 ## Procuro / Tenho (17.5)
 
 - **O que é**: o que cada pessoa procura vem **dos decks**, sem lista manual (a tabela `card_wants` da primeira versão foi removida na migração 0059). `deckNeeds`: nos decks publicados, as proxies; nos rascunhos, as proxies mais as cópias reais que não estão livres na coleção (básicos não contam). Por carta, falta o maior número entre os decks. Para cada uma aparece quem dos grupos tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, "o grupo procura e você tem".

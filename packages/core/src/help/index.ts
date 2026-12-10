@@ -324,6 +324,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'desempenho-do-deck',
+            question: 'Como vejo se o meu deck vai bem nas partidas?',
+            intro: [
+              'Na página do deck, "Desempenho nas partidas" mostra as vitórias e, ao lado, o esperado pelo tamanho das mesas (numa mesa de 4, 25%): assim dá para saber se o deck está acima ou abaixo do normal.',
+              'Também aparecem o turno médio e o mais rápido das vitórias (quando o turno é registrado), as vitórias começando ou não (quando quem começou é registrado), as últimas partidas e os comandantes contra quem o deck vai melhor ou pior (com pelo menos 2 partidas contra cada um).',
+              'Só contam as partidas dos grupos de quem está vendo, e o comandante de um deck privado de outra pessoa fica de fora.',
+            ],
+          },
+          {
             id: 'melhorar-com-a-colecao',
             question: 'Como melhoro o deck com as cartas que já tenho?',
             steps: [
@@ -859,6 +868,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions), "Bracket" and, in Commander, "Arcana Bracket".',
+            ],
+          },
+          {
+            id: 'desempenho-do-deck',
+            question: 'How do I see whether my deck does well in games?',
+            intro: [
+              'On the deck page, "Game performance" shows the wins and, next to them, what table sizes predict (25% at a table of 4), so you can tell whether the deck is above or below normal.',
+              'It also shows the average and fastest winning turn (when the turn is recorded), wins going first or not (when who went first is recorded), the last games and the commanders the deck does better or worse against (with at least 2 games against each).',
+              'Only games from the viewer’s groups count, and the commander of someone else’s private deck is left out.',
             ],
           },
           {

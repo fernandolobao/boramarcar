@@ -6,6 +6,7 @@ export type TipId = (typeof TIP_IDS)[number];
 import {
   deckComparisonSchema,
   dailyResultSchema,
+  deckPerformanceSchema,
   dailyViewSchema,
   groupRecordsSchema,
   tournamentSummarySchema,
@@ -1120,6 +1121,9 @@ export function createApiClient(options: ApiClientOptions) {
         ),
     },
     decks: {
+      /** Desempenho do deck nas partidas dos grupos de quem pede (17.9). */
+      performance: (deckId: string) =>
+        request('GET', `/decks/${encodeURIComponent(deckId)}/performance`, deckPerformanceSchema),
       /**
        * Comparação com outros decks do mesmo comandante (4.10): médias, cartas comuns que faltam
        * e escolhas próprias. Sem comandante (ou servidor antigo), `null`.

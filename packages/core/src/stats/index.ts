@@ -276,3 +276,4 @@ export function resolvePeriod(
 /** 1º de janeiro, 00:00, no fuso informado. */
 const startOfYearIn = (year: number, timeZone: string) =>
   zonedLocalToUtc(`${year}-01-01T00:00`, timeZone);
+export * from './deck-performance';

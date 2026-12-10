@@ -8,6 +8,7 @@ export * from './services/recurring';
 export * from './services/events';
 export * from './services/live-tables';
 export * from './services/ranking';
+export * from './services/deck-performance';
 export * from './services/decks';
 export * from './services/upgrades';
 export * from './services/wants';

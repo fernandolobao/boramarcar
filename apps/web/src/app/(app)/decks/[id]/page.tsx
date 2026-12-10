@@ -23,6 +23,7 @@ import {
   draftCollectionMatches,
   getDeck,
   getWantsView,
+  getDeckPerformance,
   listDismissedTips,
 } from '@boramarcar/db';
 import { notFound } from 'next/navigation';
@@ -48,6 +49,7 @@ import { DeckComparisonCard } from '@/components/deck-comparison';
 import { DeckRoles, RefreshAnalysis } from '@/components/deck-roles';
 import { DeckUpgrades } from '@/components/deck-upgrades';
 import { MissingCards } from '@/components/missing-cards';
+import { DeckPerformanceSection } from '@/components/deck-performance';
 import { DeckActions } from '@/components/deck-tools';
 import { ColorIdentity } from '@/components/deck-visual';
 import { runAfterResponse } from '@/server/background';
@@ -136,6 +138,10 @@ export default async function DeckPage({ params, searchParams }: Props) {
     return here ? [{ ...w, missing: here.missing }] : [];
   });
   const tw = await getTranslations('wants');
+  const performance = await getDeckPerformance(getDb(), {
+    deckId: deck.id,
+    viewerId: user.id,
+  }).catch(() => null);
   const ta = await getTranslations('analysis');
   const tc = await getTranslations('common');
   const tf = await getTranslations('formats');
@@ -588,6 +594,11 @@ export default async function DeckPage({ params, searchParams }: Props) {
               ]}
             />
           </section>
+
+          {/* Desempenho nas partidas (17.9): só partidas dos grupos de quem vê. */}
+          {performance && performance.games > 0 && (
+            <DeckPerformanceSection performance={performance} />
+          )}
 
           <DeckCards
             deckId={deck.id}
