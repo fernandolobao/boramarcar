@@ -8,6 +8,7 @@ import {
 } from '@boramarcar/tokens/aura-shader';
 import type { FlowStop } from '@boramarcar/tokens/flow';
 import { useEffect, useRef } from 'react';
+import { auraClock } from '@/lib/aura-clock';
 import { createProgram, uniformLocations } from '@/lib/webgl';
 
 /**
@@ -71,9 +72,6 @@ export default function AuraGL({
     gl.useProgram(prog);
     const loc = uniformLocations(gl, prog, UNIFORMS);
 
-    // Começa num ponto qualquer do ciclo, para cada página não abrir igual.
-    const offset = Math.random() * 600;
-    const start = performance.now();
     let frame = 0;
     let last = 0;
     let lastPalette = '';
@@ -101,7 +99,8 @@ export default function AuraGL({
         gl.uniform1f(loc.uDark, isDark ? 1 : 0);
         gl.uniform3fv(loc.uBg, pageBackground());
       }
-      gl.uniform1f(loc.uTime, offset + (isStill ? 0 : (performance.now() - start) / 1000));
+      // O relógio comum: o orbe da marca acompanha as cores da aura (`orbAuraHue`).
+      gl.uniform1f(loc.uTime, auraClock(performance.now(), isStill));
       gl.uniform1f(loc.uScroll, window.scrollY);
       gl.uniform1f(loc.uPage, document.documentElement.scrollHeight);
       gl.uniform1f(loc.uMobile, w < 640 ? 1 : 0);

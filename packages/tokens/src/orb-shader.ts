@@ -1,3 +1,4 @@
+import { AURA_HUE, auraHue } from './aura-shader';
 import { fullscreenVertexGlsl, glslHeader, noiseGlsl, paletteGlsl } from './shader-kit';
 
 /**
@@ -43,6 +44,40 @@ export function orbFlash(ms: number) {
   return out >= 1 ? 0 : (1 - out) * (1 - out);
 }
 
+/**
+ * Faixa da paleta que o orbe usa: começa em `uHue` e cobre `uSpread` (1 = a paleta inteira, o
+ * padrão das esperas). O orbe da marca segue a aura: só as cores que ela mostra na tela.
+ */
+export const ORB_FULL_PALETTE = { hue: 0, spread: 1 } as const;
+
+/** Largura da faixa do orbe da marca: a da aura numa tela, com um pouco de folga. */
+export const ORB_AURA_SPREAD = AURA_HUE.perScreen + 0.05;
+
+/**
+ * Início da faixa do orbe da marca para a aura que está na tela: rolagem `scrollY`, janela de
+ * `viewportH` e o relógio da aura `time` (segundos). O meio da faixa do orbe fica no meio da tela.
+ */
+export function orbAuraHue(scrollY: number, viewportH: number, time: number) {
+  return auraHue(scrollY, viewportH, time) - (ORB_AURA_SPREAD - AURA_HUE.perScreen) / 2;
+}
+
+/** Tempo (ms) para o orbe chegar a ~95% de uma cor nova (a aura mudou de página ou de paleta). */
+export const ORB_HUE_EASE = 1200;
+
+/**
+ * Um passo da troca de cor: aproxima `current` de `target` em `dt` ms pelo caminho mais curto na
+ * paleta (ela dá a volta), sem saltos. Devolve um valor contínuo (não preso entre 0 e 1).
+ */
+export function orbHueApproach(current: number, target: number, dt: number) {
+  let delta = (target - current) % 1;
+  if (delta > 0.5) delta -= 1;
+  if (delta < -0.5) delta += 1;
+  const k = Math.exp((-3 * dt) / ORB_HUE_EASE);
+  const next = target - delta * k;
+  // Perto o bastante: assume o alvo (o próximo passo segue a aura sem atraso nenhum).
+  return Math.abs(delta * k) < 1e-4 ? target : next;
+}
+
 /** Fração do lado do quadrado ocupada pelo diâmetro da esfera (o resto é o halo). */
 export const ORB_SPHERE = 0.74;
 
@@ -52,8 +87,17 @@ uniform float uSize;
 uniform float uEnergy;
 uniform float uFlash;
 uniform float uError;
+uniform float uHue;
+uniform float uSpread;
 ${paletteGlsl}
 ${noiseGlsl}
+
+// Cor na posição x da faixa do orbe. Com a paleta inteira (uSpread 1), dá a volta; numa faixa
+// estreita (as cores da aura), x vai e volta entre as pontas, sem pular de uma para a outra.
+float3 tone(float x) {
+  float f = uSpread > 0.999 ? x : 1.0 - abs(1.0 - 2.0 * fract(x * 0.5));
+  return pal(uHue + f * uSpread);
+}
 
 float2 rot(float2 p, float a) {
   float c = cos(a);
@@ -74,7 +118,7 @@ float4 orb(float2 px) {
   float2 p = (px - float2(hs)) / radius;
   float r = length(p);
   float spin = t * (0.12 + 0.75 * uEnergy);
-  float3 tint = pal(t * 0.015);
+  float3 tint = tone(t * 0.015);
 
   // Fora da esfera: halo que respira (mais forte canalizando) e o anel do clarão.
   if (r > 1.0) {
@@ -98,13 +142,13 @@ float4 orb(float2 px) {
   float n2 = fbm(q * 3.4 - float2(n1 * 1.6, t * 0.04 + n1));
   float cloud = smoothstep(0.24, 0.8, n2);
   float3 c = float3(0.035, 0.025, 0.08);
-  c += pal(n1 * 0.7 + t * 0.02) * cloud * (0.78 + 0.5 * uEnergy);
-  c += pal(n2 * 0.5 + 0.5) * smoothstep(0.55, 0.95, n1) * 0.35;
+  c += tone(n1 * 0.7 + t * 0.02) * cloud * (0.78 + 0.5 * uEnergy);
+  c += tone(n2 * 0.5 + 0.5) * smoothstep(0.55, 0.95, n1) * 0.35;
 
   // Núcleo: a mana sendo canalizada pulsa no centro.
   float pulse = 0.75 + 0.25 * sin(t * 4.5);
   float coreGlow = exp(-r * r * (7.0 - 3.5 * uEnergy)) * (0.12 + 0.88 * uEnergy * pulse);
-  c += (pal(t * 0.04) * 0.8 + float3(0.35)) * coreGlow;
+  c += (tone(t * 0.04) * 0.8 + float3(0.35)) * coreGlow;
 
   // Estrelas presas no vidro, piscando.
   float2 grid = q * 13.0;

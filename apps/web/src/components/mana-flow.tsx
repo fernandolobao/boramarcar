@@ -28,6 +28,15 @@ export function ManaFlowColors({ stops }: { stops: FlowStop[] }) {
   return null;
 }
 
+/** Cores do fluxo na página atual (`null`: o espectro padrão). O orbe da marca usa as mesmas. */
+export function useFlowStops() {
+  return useSyncExternalStore(
+    subscribe,
+    () => pageFlow,
+    () => null,
+  );
+}
+
 /* ---------- Desenho ---------- */
 
 type Palette = ReturnType<typeof normalizeFlow>;

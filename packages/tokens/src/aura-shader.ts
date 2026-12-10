@@ -21,6 +21,21 @@ import {
 /** Paradas de cor que o shader aceita (a paleta do fluxo tem no máximo isso). */
 export const AURA_MAX_STOPS = SHADER_MAX_STOPS;
 
+/**
+ * Onde a aura está na paleta: a cor anda `perScreen` a cada altura de tela descendo a página e
+ * `perSecond` por segundo. O orbe da marca usa isso para pintar as mesmas cores (ver `auraHue`).
+ */
+export const AURA_HUE = { perScreen: 0.25, perSecond: 0.01 } as const;
+
+/**
+ * Posição na paleta (sem dar a volta) da aura na altura `pageY` da página, numa janela de
+ * `viewportH` de altura, no instante `time` (segundos do relógio da aura). Na tela inteira, a
+ * aura vai de `auraHue(rolagem)` até `+ AURA_HUE.perScreen` (mais o espalhamento das dobras).
+ */
+export function auraHue(pageY: number, viewportH: number, time: number) {
+  return (pageY / Math.max(1, viewportH)) * AURA_HUE.perScreen + time * AURA_HUE.perSecond;
+}
+
 const core = /* glsl */ `
 uniform float uTime;
 uniform float uScroll;
@@ -75,7 +90,7 @@ float4 aura(float2 px) {
   // vão para a média (sem isso a troca vira um corte reto).
   float uu = us * sign(c);
   float face = smoothstep(0.0, 0.45, abs(c));
-  float hue = y / h * 0.25 + t * 0.01;
+  float hue = y / h * ${AURA_HUE.perScreen.toFixed(2)} + t * ${AURA_HUE.perSecond.toFixed(2)};
   float3 col = mix((pal(hue - 0.3) + pal(hue) + pal(hue + 0.3)) / 3.0, pal(uu * 0.35 + hue), face);
   float inside = 1.0 - smoothstep(0.8, 1.08, abs(u));
   float density = min(0.16 / ac, 2.2);
@@ -116,7 +131,7 @@ float4 aura(float2 px) {
     twinkle *= twinkle;
     float core = exp(-(dist * dist) / (r * r));
     float halo = (0.12 + 0.1 * uDark) / (1.0 + sq(dist / r));
-    float3 sc = mix(pal(sy / h * 0.25 + su * 0.35 + t * 0.01), float3(1.0), core * 0.6);
+    float3 sc = mix(pal(sy / h * ${AURA_HUE.perScreen.toFixed(2)} + su * 0.35 + t * ${AURA_HUE.perSecond.toFixed(2)}), float3(1.0), core * 0.6);
     light += sc * (core + halo) * twinkle * ending(sy, h) * 1.4;
   }
 

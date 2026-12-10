@@ -62,6 +62,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'The new achievements window uses two columns when many arrive at once.',
   },
   {
+    date: '2026-12-10',
+    pt: 'A orbe ao lado do logotipo agora tem as cores da aura da tela e muda de cor com suavidade junto com ela, no site e no app.',
+    en: 'The orb next to the logo now takes on the colors of the aura on screen and smoothly changes color along with it, on the website and in the app.',
+  },
+  {
     date: '2026-11-19',
     pt: 'A página do deck ficou mais limpa: nome, tipo de jogo, visibilidade e remover agora ficam em "Editar deck", no topo.',
     en: 'The deck page is cleaner: name, game type, visibility and delete now live under "Edit deck", at the top.',

@@ -1,7 +1,21 @@
 import CanvasKitInit from 'canvaskit-wasm';
 import { describe, expect, it } from 'vitest';
-import { ORB_MOTION, ORB_STATES, orbApproach, orbFlash, orbGlsl, orbSksl } from './orb-shader';
-import { paletteStops } from './shader-kit';
+import { AURA_HUE, auraHue } from './aura-shader';
+import {
+  ORB_AURA_SPREAD,
+  ORB_FULL_PALETTE,
+  ORB_HUE_EASE,
+  ORB_MOTION,
+  ORB_STATES,
+  orbApproach,
+  orbAuraHue,
+  orbFlash,
+  orbGlsl,
+  orbHueApproach,
+  orbSksl,
+} from './orb-shader';
+import { GOLD_FLOW } from './flow';
+import { evenPaletteStops, mixShaderStops, paletteStops, SHADER_MAX_STOPS } from './shader-kit';
 
 describe('estados do orbe', () => {
   it('trabalhando tem mais energia que os outros; só o erro tinge; só o pronto dá clarão', () => {
@@ -40,6 +54,36 @@ describe('animação do orbe', () => {
   });
 });
 
+describe('cores do orbe da marca (as da aura)', () => {
+  it('a faixa do orbe cobre o que a aura mostra na tela, com o meio no meio da tela', () => {
+    const start = orbAuraHue(1600, 800, 30);
+    const top = auraHue(1600, 800, 30);
+    expect(start).toBeLessThanOrEqual(top);
+    expect(start + ORB_AURA_SPREAD).toBeGreaterThanOrEqual(top + AURA_HUE.perScreen);
+    expect(start + ORB_AURA_SPREAD / 2).toBeCloseTo(auraHue(2000, 800, 30), 10);
+    // Rolar uma tela anda `perScreen` na paleta; o tempo anda devagar.
+    expect(orbAuraHue(2400, 800, 30) - start).toBeCloseTo(AURA_HUE.perScreen, 10);
+    expect(orbAuraHue(1600, 800, 40) - start).toBeCloseTo(AURA_HUE.perSecond * 10, 10);
+  });
+
+  it('orbHueApproach troca de cor suave, pelo caminho mais curto, e chega no alvo', () => {
+    expect(orbHueApproach(0.2, 0.6, 0)).toBeCloseTo(0.2, 10);
+    const mid = orbHueApproach(0.2, 0.6, ORB_HUE_EASE / 3);
+    expect(mid).toBeGreaterThan(0.2);
+    expect(mid).toBeLessThan(0.6);
+    expect(orbHueApproach(0.2, 0.6, ORB_HUE_EASE)).toBeGreaterThan(0.2 + 0.4 * 0.94);
+    // Dá a volta: de 0,95 para 2,05 (a mesma cor que 0,05) anda só 0,1, sem varrer a paleta.
+    const wrap = orbHueApproach(0.95, 2.05, ORB_HUE_EASE / 3);
+    expect(wrap).toBeGreaterThan(1.95);
+    expect(wrap).toBeLessThan(2.05);
+    expect(orbHueApproach(0.2, 0.6, 60_000)).toBe(0.6);
+  });
+
+  it('as esperas continuam com a paleta inteira', () => {
+    expect(ORB_FULL_PALETTE).toEqual({ hue: 0, spread: 1 });
+  });
+});
+
 describe('shader do orbe', () => {
   it('o do site é GLSL ES 3.00 e o do app não usa diretivas', () => {
     expect(orbGlsl.startsWith('#version 300 es')).toBe(true);
@@ -57,9 +101,24 @@ describe('shader do orbe', () => {
 
     const size = 96;
     const { count, stops } = paletteStops();
-    const render = (energy: number, flash: number, err: number) => {
+    const render = (
+      energy: number,
+      flash: number,
+      err: number,
+      band: { hue: number; spread: number } = ORB_FULL_PALETTE,
+    ) => {
       // Ordem de declaração dos uniforms no shader.
-      const uniforms = [42, size, energy, flash, err, count, ...stops.flat()];
+      const uniforms = [
+        42,
+        size,
+        energy,
+        flash,
+        err,
+        band.hue,
+        band.spread,
+        count,
+        ...stops.flat(),
+      ];
       expect(effect!.getUniformFloatCount()).toBe(uniforms.length);
       const surface = CanvasKit.MakeSurface(size, size)!;
       const paint = new CanvasKit.Paint();
@@ -94,5 +153,26 @@ describe('shader do orbe', () => {
     expect(working.corner[3]).toBe(0);
     const failed = render(ORB_STATES.error.energy, 0, 1);
     expect(failed.red).toBeGreaterThan(failed.blue * 2);
+    // Faixa estreita da paleta (as cores da aura na tela): vermelho e laranja × azuis.
+    const warm = render(ORB_STATES.idle.energy, 0, 0, { hue: 0, spread: 0.15 });
+    const cool = render(ORB_STATES.idle.energy, 0, 0, { hue: 0.6, spread: 0.15 });
+    expect(warm.red).toBeGreaterThan(warm.blue);
+    expect(cool.blue).toBeGreaterThan(cool.red);
   }, 30_000);
+});
+
+describe('troca suave de paleta (orbe da marca)', () => {
+  it('evenPaletteStops reamostra em pontos iguais e mixShaderStops vai de uma à outra', () => {
+    const rainbow = evenPaletteStops();
+    const gold = evenPaletteStops(GOLD_FLOW);
+    expect(rainbow).toHaveLength(SHADER_MAX_STOPS);
+    expect(rainbow.map((s) => s[3])).toEqual(gold.map((s) => s[3]));
+    expect(rainbow[0]![3]).toBe(0);
+    expect(mixShaderStops(rainbow, gold, 0)).toEqual(rainbow);
+    const end = mixShaderStops(rainbow, gold, 1);
+    end.forEach((s, i) => s.forEach((v, j) => expect(v).toBeCloseTo(gold[i]![j]!, 10)));
+    const half = mixShaderStops(rainbow, gold, 0.5)[3]!;
+    for (let j = 0; j < 3; j++)
+      expect(half[j]).toBeCloseTo((rainbow[3]![j]! + gold[3]![j]!) / 2, 10);
+  });
 });
