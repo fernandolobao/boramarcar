@@ -3658,5 +3658,30 @@
     "decksTitle": "{count, plural, =1 {Deck strength (1)} other {Deck strength (#)}}",
     "deck": "Deck",
     "owner": "Owner"
+  },
+  "deckPerformance": {
+    "title": "Game performance",
+    "intro": "How this deck has been doing in the games recorded in your groups.",
+    "wins": "Wins",
+    "winsHint": "{wins} of {games} {games, plural, =1 {game} other {games}}",
+    "expected": "Expected",
+    "verdict": {
+      "above": "Above what table sizes predict",
+      "below": "Below what table sizes predict",
+      "even": "About what table sizes predict"
+    },
+    "averageWinTurn": "Average winning turn",
+    "fastest": "Fastest: turn {turn}",
+    "noTurn": "Record the winning turn to see this",
+    "onThePlay": "Going first",
+    "onTheDrawHint": "{play, plural, =1 {1 game going first} other {# games going first}}; not first: {draw}",
+    "noFirst": "Record who went first to see this",
+    "recent": "Last games",
+    "recentLabel": "Results of the last games, most recent first",
+    "best": "Does better against",
+    "worst": "Does worse against",
+    "none": "Nothing out of the ordinary yet.",
+    "vsRecord": "{wins} of {games} ({rate})",
+    "note": "Only games from your groups. \"Expected\" is the chance of winning given how many people were at each table (25% at a table of 4). Matchups with fewer than 2 games are left out."
   }
 }

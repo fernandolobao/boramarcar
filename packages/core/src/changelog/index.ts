@@ -152,6 +152,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Store, store event, tournament, recap and monthly recap pages now have "Back to dashboard" at the top, for people using ArcanaKin installed on their phone.',
   },
   {
+    date: '2026-12-10',
+    pt: 'As seções empilhadas (Painel, Ranking) agora somem com um esmaecer suave ao rolar, sem a linha reta cortando o cartão de trás.',
+    en: 'Stacked sections (Dashboard, Ranking) now fade out smoothly as you scroll, without a straight line cutting the card behind.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Atualizamos a política de privacidade: a equipe do ArcanaKin pode ver decks privados só para suporte e moderação, e cada acesso fica registrado nos seus dados.',
     en: 'We updated the privacy policy: the ArcanaKin team can view private decks only for support and moderation, and each access is logged in your data.',
@@ -305,6 +310,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-25',
     pt: 'Desafios em "Aprender a jogar": situações de mesa com uma pergunta e a resposta comentada, com uma conquista para quem acertar todos.',
     en: 'Challenges in "Learn to play": table situations with a question and an explained answer, plus an achievement for getting them all right.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Desempenho do deck: na página do deck, as vitórias comparadas com o esperado pelo tamanho das mesas, o turno das vitórias e os comandantes contra quem ele vai melhor ou pior.',
+    en: 'Deck performance: on the deck page, wins compared with what table sizes predict, the winning turn and the commanders it does better or worse against.',
   },
   {
     date: '2026-11-27',

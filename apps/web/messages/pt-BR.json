@@ -3658,5 +3658,30 @@
     "decksTitle": "{count, plural, =1 {Força do deck (1)} other {Força dos decks (#)}}",
     "deck": "Deck",
     "owner": "Dono"
+  },
+  "deckPerformance": {
+    "title": "Desempenho nas partidas",
+    "intro": "Como este deck vem se saindo nas partidas registradas nos seus grupos.",
+    "wins": "Vitórias",
+    "winsHint": "{wins} de {games} {games, plural, =1 {partida} other {partidas}}",
+    "expected": "Esperado",
+    "verdict": {
+      "above": "Acima do esperado pelo tamanho das mesas",
+      "below": "Abaixo do esperado pelo tamanho das mesas",
+      "even": "Dentro do esperado pelo tamanho das mesas"
+    },
+    "averageWinTurn": "Turno médio da vitória",
+    "fastest": "Mais rápida: turno {turn}",
+    "noTurn": "Registre o turno da vitória para ver",
+    "onThePlay": "Começando",
+    "onTheDrawHint": "{play, plural, =1 {1 partida começando} other {# partidas começando}}; sem começar: {draw}",
+    "noFirst": "Registre quem começou para ver",
+    "recent": "Últimas partidas",
+    "recentLabel": "Resultados das últimas partidas, da mais recente à mais antiga",
+    "best": "Vai melhor contra",
+    "worst": "Vai pior contra",
+    "none": "Nada fora do esperado ainda.",
+    "vsRecord": "{wins} de {games} ({rate})",
+    "note": "Só partidas dos seus grupos. \"Esperado\" é a chance de vencer pelo número de pessoas em cada mesa (25% numa mesa de 4). Confrontos com menos de 2 partidas ficam de fora."
   }
 }
