@@ -57,6 +57,12 @@ export interface SeasonTitle {
   endsAt: Date;
 }
 
+/**
+ * Raridade de cada conquista, como as cartas de Magic: comum (o começo), incomum (constância),
+ * rara (feito difícil) e mítica (o topo). Decide o acabamento do selo: a comum não tem foil.
+ */
+export type AchievementRarity = 'common' | 'uncommon' | 'rare' | 'mythic';
+
 export const ACHIEVEMENT_IDS = [
   'first_game',
   'first_win',
@@ -458,3 +464,52 @@ export function splitAchievements<
     .sort((x, y) => (y.unlockedAt?.getTime() ?? 0) - (x.unlockedAt?.getTime() ?? 0));
   return { pending, done };
 }
+
+export const ACHIEVEMENT_RARITY: Record<AchievementId, AchievementRarity> = {
+  first_game: 'common',
+  first_win: 'common',
+  first_player_win: 'common',
+  team_win: 'common',
+  enturmado: 'common',
+  tournament_first: 'common',
+  learn_first: 'common',
+  collection_100: 'common',
+  games_10: 'uncommon',
+  wins_10: 'uncommon',
+  streak_3: 'uncommon',
+  fast_win: 'uncommon',
+  deck_loyal: 'uncommon',
+  deck_variety: 'uncommon',
+  versatile: 'uncommon',
+  decks_5: 'uncommon',
+  groups_2: 'uncommon',
+  opponents_10: 'uncommon',
+  proxy_win: 'uncommon',
+  learn_path: 'uncommon',
+  learn_to_table: 'uncommon',
+  learn_commander: 'uncommon',
+  learn_challenges: 'uncommon',
+  collection_sets_10: 'uncommon',
+  collection_foils_10: 'uncommon',
+  collection_colors_5: 'uncommon',
+  collection_prints_3: 'uncommon',
+  games_50: 'rare',
+  wins_25: 'rare',
+  streak_5: 'rare',
+  nemesis: 'rare',
+  underdog_10: 'rare',
+  comeback: 'rare',
+  events_streak_4: 'rare',
+  tournament_top: 'rare',
+  learn_intermediate: 'rare',
+  learn_challenges_intermediate: 'rare',
+  collection_500: 'rare',
+  collection_sets_25: 'rare',
+  collection_legends_20: 'rare',
+  season_champion: 'mythic',
+  games_100: 'mythic',
+  wins_50: 'mythic',
+  months_12: 'mythic',
+  tournament_champion: 'mythic',
+  learn_master: 'mythic',
+};

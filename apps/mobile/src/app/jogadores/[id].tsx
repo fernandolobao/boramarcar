@@ -20,6 +20,8 @@ import { Icon } from '@/components/icons';
 import { ACHIEVEMENT_ICON } from '@/components/achievement-icons';
 import { SplitColumns } from '@/components/split-columns';
 import { useLayout } from '@/lib/layout';
+import { Foil } from '@/components/foil';
+import { ACHIEVEMENT_RARITY } from '@boramarcar/core/achievements';
 
 const ROLE_LABEL: Record<PlayerProfile['groups'][number]['role'], MessageKey> = {
   owner: 'roleOwner',
@@ -101,22 +103,24 @@ function Achievements({
               opacity: a.unlocked ? 1 : 0.6,
             }}
           >
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: a.unlocked ? colors.accent : colors.surfaceMuted,
-              }}
-            >
-              <Icon
-                name={a.unlocked ? ACHIEVEMENT_ICON[a.id] : 'private'}
-                size={20}
-                color={a.unlocked ? colors.onAccent : colors.muted}
-              />
-            </View>
+            <Foil rarity={a.unlocked ? ACHIEVEMENT_RARITY[a.id] : null} radius={18}>
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: a.unlocked ? colors.accent : colors.surfaceMuted,
+                }}
+              >
+                <Icon
+                  name={a.unlocked ? ACHIEVEMENT_ICON[a.id] : 'private'}
+                  size={20}
+                  color={a.unlocked ? colors.onAccent : colors.muted}
+                />
+              </View>
+            </Foil>
             <View style={{ flex: 1 }}>
               <AppText style={{ fontWeight: '600' }}>{name}</AppText>
               <AppText muted>{description}</AppText>

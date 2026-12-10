@@ -37,6 +37,20 @@ export const podium = {
   bronze: ['#f6d3b0', '#d99a63', '#c2834e', '#e3ae7d'],
 } as const;
 
+/**
+ * Foil por raridade (como os símbolos de expansão de Magic): as paradas do aro iridescente das
+ * conquistas, do 1º lugar e do comandante, num círculo (a última repete a primeira). Incomum é
+ * prata, rara é ouro e mítica é laranja e vermelho com um reflexo de arco-íris; a comum não tem
+ * foil. Site (`conic-gradient`) e app (Skia) usam as mesmas.
+ */
+export const foil = {
+  uncommon: ['#ffffff', '#b5b0bf', '#e4e1ea', '#8e889a', '#d9d6e0', '#ffffff'],
+  rare: ['#fff1c1', palette.dourado, '#d99a1e', '#fff8e1', '#c98a12', '#fff1c1'],
+  mythic: ['#ffd39a', '#f97316', '#dc2626', '#f9b3eb', '#f6b944', '#88a2f8', '#ef4444', '#ffd39a'],
+} as const;
+
+export type FoilRarity = keyof typeof foil;
+
 /** Função de cada cor da paleta, como no `palette.json` (slug). */
 export const paletteRoles = {
   primary: 'arcano',
