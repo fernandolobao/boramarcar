@@ -1098,3 +1098,19 @@ export const cardRulesSchema = z.object({
     .optional(),
 });
 export type CardRules = z.infer<typeof cardRulesSchema>;
+
+/** Desempenho de um deck nas partidas dos grupos de quem pede (17.9). */
+const recordLineSchema = z.object({ games: z.number(), wins: z.number(), winRate: z.number() });
+const matchupSchema = recordLineSchema.extend({ commander: z.string() });
+export const deckPerformanceSchema = recordLineSchema.extend({
+  draws: z.number(),
+  expectedWinRate: z.number(),
+  averageWinTurn: z.number().nullable(),
+  fastestWin: z.number().nullable(),
+  onThePlay: recordLineSchema,
+  onTheDraw: recordLineSchema,
+  best: z.array(matchupSchema),
+  worst: z.array(matchupSchema),
+  recent: z.array(z.enum(['win', 'loss', 'draw'])),
+});
+export type DeckPerformance = z.infer<typeof deckPerformanceSchema>;

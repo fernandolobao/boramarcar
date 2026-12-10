@@ -7,6 +7,7 @@ import { DeckBody } from '@/components/deck/deck-body';
 import { DeckTools } from '@/components/deck/deck-tools';
 import { PublishDeck } from '@/components/deck/publish-deck';
 import { MissingCards } from '@/components/missing-cards';
+import { DeckPerformanceCard } from '@/components/deck/deck-performance';
 import { AppText, ErrorState, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/use-async';
@@ -56,6 +57,8 @@ export default function DeckScreen() {
         {/* Procuro / Tenho (17.5): o que falta neste deck, com quem tem. */}
         {deck.data.isOwner && <MissingCards deckId={deck.data.id} />}
         <DeckBody deck={deck.data} onChanged={() => deck.refresh()} />
+        {/* Desempenho nas partidas (17.9): só partidas dos grupos de quem vê. */}
+        <DeckPerformanceCard deckId={deck.data.id} />
         {deck.data.isOwner && (
           <DeckTools
             key={`${deck.data.name}-${deck.data.format}-${deck.data.visibility}`}

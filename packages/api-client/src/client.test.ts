@@ -1317,6 +1317,32 @@ describe('cliente da API', () => {
     );
   });
 
+  it('desempenho do deck (17.9)', async () => {
+    const rec = { games: 1, wins: 1, winRate: 1 };
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      json({
+        ...rec,
+        draws: 0,
+        expectedWinRate: 0.25,
+        averageWinTurn: 7,
+        fastestWin: 7,
+        onThePlay: rec,
+        onTheDraw: { games: 0, wins: 0, winRate: 0 },
+        best: [],
+        worst: [],
+        recent: ['win'],
+      }),
+    );
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await api.decks.performance('d1')).toMatchObject({ wins: 1, expectedWinRate: 0.25 });
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/decks/d1/performance',
+    );
+  });
+
   it('configurações do grupo e temporadas', async () => {
     const settings = {
       tableSize: 4,

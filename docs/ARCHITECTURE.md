@@ -325,6 +325,12 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - `cardRules` (`server/card-rules.ts`) e `GET /api/v1/cards/rules?name=&locale=`: a carta (cache; senão, Scryfall), o texto em português de `card_translations` quando houver, `abilityParts`, palavras-chave (`glossaryKeywordsIn`) e as decisões oficiais (`fetchScryfallRulings`, em `cachedExternal` por 7 dias, com orçamento de 4 s: sem resposta, `rulings: null`).
 - Telas: `CardRules` no menu do modo mesa (site, numa janela; app, como o Glossário), com os comandantes da mesa como atalho.
 
+## Desempenho do deck (17.9)
+
+- `deckPerformance` (`core/stats/deck-performance.ts`): vitórias, empates e a **chance esperada pelo tamanho das mesas** (média de 1 ÷ pessoas), turno médio e mais rápido das vitórias (com turno registrado), começando ou não (`games.first_player_id`), últimos resultados e confrontos por comandante dos oponentes: acima ou abaixo do esperado, com pelo menos 2 partidas.
+- `getDeckPerformance` (`db/services/deck-performance.ts`): o deck precisa estar visível para quem vê (dono, público ou do grupo com grupo em comum; rascunho só o dono); só partidas dos grupos de quem vê; comandante de deck privado de outra pessoa fica de fora. API `GET /api/v1/decks/:id/performance`; telas `DeckPerformanceSection` (site) e `DeckPerformanceCard` (app), na página do deck quando há partidas.
+- Falta: registrar mulligans na partida, para "vitórias por mulligan".
+
 ## Procuro / Tenho (17.5)
 
 - **O que é**: o que cada pessoa procura vem **dos decks**, sem lista manual (a tabela `card_wants` da primeira versão foi removida na migração 0059). `deckNeeds`: nos decks publicados, as proxies; nos rascunhos, as proxies mais as cópias reais que não estão livres na coleção (básicos não contam). Por carta, falta o maior número entre os decks. Para cada uma aparece quem dos grupos tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, "o grupo procura e você tem".
