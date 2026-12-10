@@ -314,7 +314,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'melhorar-com-a-colecao',
             question: 'Como melhoro o deck com as cartas que já tenho?',
             steps: [
-              'Abra o deck e vá à aba "Funções" da análise. Em "Melhore com o que você já tem", toque em "Procurar na minha coleção".',
+              'Abra o deck. No site, vá à aba "Funções" da análise; no app, desça até "Melhore com o que você já tem". Toque em "Procurar na minha coleção".',
               'Para cada função abaixo da meta (ramp, compra, remoção, board wipes), aparecem as cartas da sua coleção que cabem no deck: na identidade de cor, legais no formato e que ainda não estão nele. As que têm cópia livre (fora dos seus outros decks) vêm primeiro.',
               'Toque em "Adicionar ao deck" para pôr a carta. Se não tiver nenhuma, "Ver as mais baratas para comprar" mostra as opções mais em conta, com o preço em reais.',
             ],
@@ -831,7 +831,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'melhorar-com-a-colecao',
             question: 'How do I improve the deck with cards I already own?',
             steps: [
-              'Open the deck and go to the "Roles" tab of the analysis. Under "Improve with what you already have", tap "Search my collection".',
+              'Open the deck. On the website, go to the "Roles" tab of the analysis; in the app, scroll to "Improve with what you already have". Tap "Search my collection".',
               'For each role below target (ramp, draw, removal, board wipes), you see the cards in your collection that fit the deck: in its color identity, legal in the format and not in it yet. Cards with a free copy (outside your other decks) come first.',
               'Tap "Add to deck" to add the card. If you own none, "See the cheapest to buy" shows the most affordable options, priced in reais.',
             ],

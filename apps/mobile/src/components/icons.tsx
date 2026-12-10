@@ -6,6 +6,7 @@
  * visível; botão só com ícone precisa de `accessibilityLabel`.
  */
 import {
+  Coins,
   Award,
   BadgeCheck,
   Bell,
@@ -140,6 +141,8 @@ export const Icons = {
   ranking: Trophy,
   decks: Layers,
   collection: LibraryBig,
+  /** Preço de carta (as mais baratas para comprar). */
+  price: Coins,
   group: Users,
   profile: CircleUserRound,
   back: ArrowLeft,

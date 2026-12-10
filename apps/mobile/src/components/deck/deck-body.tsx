@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { BracketChecklist } from './bracket-checklist';
 import { DeckCompare, RoleAlternatives } from './deck-compare';
+import { DeckUpgrades } from './deck-upgrades';
+import { deckFormatProfile } from '@boramarcar/core/analysis';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/use-async';
 import { CardGrid, CardTile } from '@/components/card-tile';
@@ -410,6 +412,13 @@ export function DeckBody({
                 })}
               </AppText>
             ))}
+        </Section>
+      )}
+
+      {/* Melhore com o que você já tem (17.2): só o dono, em formatos com metas por função. */}
+      {deck.isOwner && onChanged && deckFormatProfile(deck.format).roleTargets && (
+        <Section title={t('upgradesTitle')} index={next()}>
+          <DeckUpgrades deck={deck} onChanged={changed} />
         </Section>
       )}
 
