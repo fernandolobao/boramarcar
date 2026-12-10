@@ -163,8 +163,9 @@ export function createApiClient(options: ApiClientOptions) {
   return {
     me: {
       /**
-       * Procuro / Tenho (17.5): o que a pessoa procura (com quem dos grupos tem cópia livre, entre
-       * quem compartilha), o que o grupo procura e ela tem, e se ela compartilha.
+       * Procuro / Tenho (17.5): o que falta nos decks da pessoa (com quem dos grupos tem cópia livre,
+       * entre quem compartilha), o que falta nos decks de quem compartilha e ela tem, e se ela
+       * compartilha.
        */
       wants: async () =>
         request(
@@ -174,9 +175,9 @@ export function createApiClient(options: ApiClientOptions) {
             sharing: z.boolean(),
             wants: z.array(
               z.object({
-                id: z.string(),
                 name: z.string(),
-                quantity: z.number(),
+                missing: z.number(),
+                decks: z.array(z.object({ id: z.string(), name: z.string(), missing: z.number() })),
                 haves: z.array(
                   z.object({ userId: z.string(), name: z.string(), free: z.number() }),
                 ),
@@ -191,16 +192,7 @@ export function createApiClient(options: ApiClientOptions) {
             ),
           }),
         ),
-      /** Marca uma carta como procurada (o servidor confere o nome no Scryfall). */
-      addWant: (name: string, quantity?: number) =>
-        request('POST', '/me/wants', z.object({ want: z.object({ id: z.string() }).loose() }), {
-          name,
-          ...(quantity ? { quantity } : {}),
-        }),
-      /** Tira uma carta da lista de procuradas. */
-      removeWant: (wantId: string) =>
-        request('DELETE', `/me/wants/${encodeURIComponent(wantId)}`, z.unknown()),
-      /** Liga ou desliga mostrar ao grupo as cartas que tenho e alguém procura. */
+      /** Liga ou desliga participar do Procuro / Tenho do grupo. */
       setWantSharing: (enabled: boolean) =>
         request('PUT', '/me/wants/sharing', z.object({ sharing: z.boolean() }), { enabled }),
       /** Envia a foto do perfil (FormData com o campo `file`); devolve a URL nova. */

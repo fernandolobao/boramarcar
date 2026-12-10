@@ -22,6 +22,7 @@ import {
   compareWithCommanderDecks,
   draftCollectionMatches,
   getDeck,
+  getWantsView,
   listDismissedTips,
 } from '@boramarcar/db';
 import { notFound } from 'next/navigation';
@@ -46,6 +47,7 @@ import { OpeningHand } from '@/components/opening-hand';
 import { DeckComparisonCard } from '@/components/deck-comparison';
 import { DeckRoles, RefreshAnalysis } from '@/components/deck-roles';
 import { DeckUpgrades } from '@/components/deck-upgrades';
+import { MissingCards } from '@/components/missing-cards';
 import { DeckActions } from '@/components/deck-tools';
 import { ColorIdentity } from '@/components/deck-visual';
 import { runAfterResponse } from '@/server/background';
@@ -127,6 +129,13 @@ export default async function DeckPage({ params, searchParams }: Props) {
         label: printLabel(o),
       })),
     }));
+  // Procuro / Tenho (17.5): o que falta neste deck (proxies; no rascunho, o que não está livre).
+  const wants = deck.isOwner ? await getWantsView(getDb(), user.id) : null;
+  const missingHere = (wants?.wants ?? []).flatMap((w) => {
+    const here = w.decks.find((d) => d.id === deck.id);
+    return here ? [{ ...w, missing: here.missing }] : [];
+  });
+  const tw = await getTranslations('wants');
   const ta = await getTranslations('analysis');
   const tc = await getTranslations('common');
   const tf = await getTranslations('formats');
@@ -397,6 +406,15 @@ export default async function DeckPage({ params, searchParams }: Props) {
               url={shareUrl}
               qr={shareQr}
             />
+          )}
+
+          {wants && missingHere.length > 0 && (
+            <section className="card space-y-3" aria-labelledby="deck-missing-title">
+              <h2 id="deck-missing-title" className="section-title mb-0">
+                {tw('missingDeckTitle')}
+              </h2>
+              <MissingCards cards={missingHere} showDecks={false} sharing={wants.sharing} />
+            </section>
           )}
 
           {deck.viewedAsAdmin && (

@@ -1,37 +1,31 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { api } from '@/lib/api';
 import { CardName } from './card-dialog';
-import { CardSearch } from './card-search';
+import type { MissingCard } from './missing-cards';
 import { Switch } from './ds/switch';
-import { Icon } from './icons';
 import { FormError } from './use-api-action';
 
 export interface WantsView {
   sharing: boolean;
-  wants: {
-    id: string;
-    name: string;
-    quantity: number;
-    haves: { userId: string; name: string; free: number }[];
-  }[];
+  wants: MissingCard[];
   iHave: { name: string; free: number; wantedBy: { userId: string; name: string }[] }[];
 }
 
 /**
- * Procuro / Tenho (17.5): as cartas que você procura, com quem dos seus grupos tem cópias livres
- * (entre quem compartilha), e as que o grupo procura e você tem. Compartilhar é opcional e
- * desligado por padrão; mostra só as cartas que alguém procura, nunca a coleção inteira.
+ * Procuro / Tenho (17.5) na Coleção: participar (opcional, desligado por padrão) e o que o grupo
+ * procura e você tem livre. O que você procura vem dos seus decks e aparece em cada deck e na
+ * lista de decks.
  */
 export function WantsPanel({ view }: { view: WantsView }) {
   const t = useTranslations('wants');
   const te = useTranslations('errors');
   const router = useRouter();
   const id = useId();
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
@@ -43,10 +37,8 @@ export function WantsPanel({ view }: { view: WantsView }) {
       await action();
       if (message) setStatus(message);
       router.refresh();
-    } catch (e) {
-      setError(
-        e instanceof ApiError && e.code === 'not_found' ? t('notFound') : te('internal_error'),
-      );
+    } catch {
+      setError(te('internal_error'));
     } finally {
       setBusy(false);
     }
@@ -74,74 +66,15 @@ export function WantsPanel({ view }: { view: WantsView }) {
         }
       />
 
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const card = name.trim();
-          if (!card) return;
-          void call(
-            () => api('/api/v1/me/wants', { method: 'POST', body: { name: card } }),
-            t('added', { name: card }),
-          ).then(() => setName(''));
-        }}
-      >
-        <div className="min-w-0 flex-[1_1_16rem]">
-          <CardSearch id={`${id}-card`} label={t('cardLabel')} value={name} onChange={setName} />
-        </div>
-        <button className="btn-primary" disabled={busy || !name.trim()}>
-          <Icon name="add" />
-          {t('add')}
-        </button>
-      </form>
+      <p className="text-sm">
+        <Link href="/decks" className="text-link underline underline-offset-2">
+          {t('seeDecks')}
+        </Link>
+      </p>
       <p role="status" className="text-sm">
         {status}
       </p>
       <FormError message={error} />
-
-      <div className="space-y-2">
-        <h3 className="font-semibold">{t('mineTitle')}</h3>
-        {view.wants.length === 0 ? (
-          <p className="muted text-sm">{t('mineEmpty')}</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {view.wants.map((w) => (
-              <li key={w.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
-                <div className="min-w-0 flex-[1_1_14rem] space-y-0.5">
-                  <p className="font-medium">
-                    <CardName name={w.name} />
-                    {w.quantity > 1 && <span className="muted"> × {w.quantity}</span>}
-                  </p>
-                  <p className="muted text-sm">
-                    {w.haves.length
-                      ? t('haves', {
-                          list: w.haves
-                            .map((h) => t('haveItem', { name: h.name, count: h.free }))
-                            .join(', '),
-                        })
-                      : t('nobody')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="btn-secondary min-h-9 px-3 text-xs"
-                  disabled={busy}
-                  aria-label={t('removeLabel', { name: w.name })}
-                  onClick={() =>
-                    void call(
-                      () => api(`/api/v1/me/wants/${w.id}`, { method: 'DELETE' }),
-                      t('removed', { name: w.name }),
-                    )
-                  }
-                >
-                  <Icon name="delete" />
-                  {t('remove')}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
 
       <div className="space-y-2">
         <h3 className="font-semibold">{t('iHaveTitle')}</h3>

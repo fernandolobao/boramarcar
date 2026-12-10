@@ -22,8 +22,9 @@ export const user = pgTable('user', {
   /** Aceita receber notificações por e-mail. */
   emailNotifications: boolean('email_notifications').notNull().default(true),
   /**
-   * Procuro / Tenho (17.5): mostrar ao grupo as cartas que a pessoa tem livres e alguém do grupo
-   * procura (só essas, nunca a coleção inteira). Desligado por padrão: a coleção é privada.
+   * Procuro / Tenho (17.5): participar com o grupo, mostrando o que falta nos decks dela e, do que
+   * o grupo procura, quantas cópias livres tem (nunca a coleção inteira nem os decks). Desligado
+   * por padrão: coleção e rascunhos são privados.
    */
   shareWantedCards: boolean('share_wanted_cards').notNull().default(false),
   /** Conta excluída pelo titular (LGPD): dados pessoais apagados, partidas mantidas anônimas. */

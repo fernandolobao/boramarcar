@@ -6,6 +6,7 @@ import { StackScrollView } from '@/components/stack';
 import { DeckBody } from '@/components/deck/deck-body';
 import { DeckTools } from '@/components/deck/deck-tools';
 import { PublishDeck } from '@/components/deck/publish-deck';
+import { MissingCards } from '@/components/missing-cards';
 import { AppText, ErrorState, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/use-async';
@@ -52,6 +53,8 @@ export default function DeckScreen() {
             {t('deckPublished')}
           </AppText>
         )}
+        {/* Procuro / Tenho (17.5): o que falta neste deck, com quem tem. */}
+        {deck.data.isOwner && <MissingCards deckId={deck.data.id} />}
         <DeckBody deck={deck.data} onChanged={() => deck.refresh()} />
         {deck.data.isOwner && (
           <DeckTools
