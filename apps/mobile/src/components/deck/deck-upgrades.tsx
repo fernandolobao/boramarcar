@@ -3,6 +3,7 @@ import { ApiError } from '@boramarcar/api-client';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ManaCost } from '@/components/mana';
+import { CardNameButton } from './card-name';
 import { AppText, Button } from '@/components/ui';
 import { api } from '@/lib/api';
 import { confirmUnlink, linkedSource } from '@/lib/deck-unlink';
@@ -129,7 +130,7 @@ function RoleUpgrade({
             >
               <View style={{ flex: 1, minWidth: 160, gap: 2 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <AppText style={{ fontWeight: '600', flexShrink: 1 }}>{c.name}</AppText>
+                  <CardNameButton name={c.name} bold />
                   <ManaCost cost={c.manaCost ?? undefined} size={14} />
                 </View>
                 <AppText muted style={{ fontSize: 13 }}>
@@ -180,12 +181,11 @@ function RoleUpgrade({
             {cheap.cards.map((c) => (
               <View
                 key={c.name}
-                accessible
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 }}
               >
-                <AppText style={{ flex: 1 }} numberOfLines={2}>
-                  {c.name}
-                </AppText>
+                <View style={{ flex: 1 }}>
+                  <CardNameButton name={c.name} />
+                </View>
                 <ManaCost cost={c.manaCost ?? undefined} size={14} />
                 <AppText style={{ fontVariant: ['tabular-nums'], fontWeight: '600' }}>
                   {c.priceBrl != null

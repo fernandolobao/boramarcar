@@ -587,6 +587,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Linked names of people look the same across the site, and the edit boxes in the card window now match each other.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Nos guias de decks, nas sugestões para melhorar o deck e nas retrospectivas, tocar no nome de uma carta abre a carta, no site e no app.',
+    en: 'In the deck guides, the deck upgrade suggestions and the year in review, tapping a card name opens the card, on the website and in the app.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Nos rascunhos de deck, as cartas que você já tem livres na coleção ganham um selo. Ao publicar, você escolhe carta a carta se usa a que já tem ou se adiciona uma nova à coleção.',
     en: 'In draft decks, cards you already have free in your collection get a badge. When publishing, you choose card by card whether to use the one you have or add a new one to your collection.',

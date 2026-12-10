@@ -1,6 +1,7 @@
 import type { DeckComparison } from '@boramarcar/api-client';
 import { ApiError } from '@boramarcar/api-client';
 import { useState } from 'react';
+import { CardNameButton } from './card-name';
 import { View } from 'react-native';
 import { Choices } from '@/components/ds/choices';
 import { ManaCost } from '@/components/mana';
@@ -153,12 +154,11 @@ export function RoleAlternatives({ deckId, role }: { deckId: string; role: strin
                 {state.cards.map((c) => (
                   <View
                     key={c.name}
-                    accessible
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 }}
                   >
-                    <AppText style={{ flex: 1 }} numberOfLines={2}>
-                      {c.name}
-                    </AppText>
+                    <View style={{ flex: 1 }}>
+                      <CardNameButton name={c.name} />
+                    </View>
                     <ManaCost cost={c.manaCost ?? undefined} size={14} />
                   </View>
                 ))}

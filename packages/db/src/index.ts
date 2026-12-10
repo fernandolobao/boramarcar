@@ -10,6 +10,7 @@ export * from './services/live-tables';
 export * from './services/ranking';
 export * from './services/decks';
 export * from './services/upgrades';
+export * from './services/card-dialog';
 export * from './services/deck-versions';
 export * from './services/users';
 export * from './services/notifications';
