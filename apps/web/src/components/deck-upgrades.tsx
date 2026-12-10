@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
+import { CardName } from './card-dialog';
 import { useConfirmUnlink } from './deck-source-link';
 import { Icon } from './icons';
 import { ManaCost } from './mana';
@@ -174,7 +175,7 @@ function RoleBlock({
                   </div>
                 )}
                 <p className="flex flex-wrap items-center gap-1 text-sm font-medium">
-                  {card.name}
+                  <CardName name={card.name} />
                   {card.manaCost && <ManaCost cost={card.manaCost} />}
                 </p>
                 <p className="muted text-xs">
@@ -232,7 +233,7 @@ function RoleBlock({
                     className="flex flex-wrap items-center justify-between gap-2 py-2"
                   >
                     <span className="flex flex-wrap items-center gap-1">
-                      {c.name}
+                      <CardName name={c.name} />
                       {c.manaCost && <ManaCost cost={c.manaCost} />}
                     </span>
                     <span className="font-medium tabular-nums">{price(c)}</span>
