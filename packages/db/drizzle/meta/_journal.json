@@ -372,6 +372,62 @@
       "when": 1796334195876,
       "tag": "0052_violet_dark_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796815657213,
+      "tag": "0053_fresh_ma_gnuci",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796821595114,
+      "tag": "0054_outstanding_stellaris",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796853776579,
+      "tag": "0055_far_ronan",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796877669635,
+      "tag": "0056_numerous_gamora",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796920100058,
+      "tag": "0057_large_purifiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796922103167,
+      "tag": "0058_legal_scourge",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796923691079,
+      "tag": "0059_late_lizard",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796925581070,
+      "tag": "0060_high_kate_bishop",
+      "breakpoints": true
     }
   ]
 }

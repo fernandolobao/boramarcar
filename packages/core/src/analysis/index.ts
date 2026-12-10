@@ -19,6 +19,7 @@ export * from './mana';
 export * from './formats';
 export * from './partners';
 export * from './compare';
+export * from './upgrades';
 
 export interface AnalyzableCard {
   name: string;

@@ -391,6 +391,7 @@ describe('API v1 — decks', () => {
           priceUsd: null,
           priceUsdFoil: null,
           artist: null,
+          lang: 'en',
         },
       ],
     });

@@ -10,6 +10,7 @@ import { t, type MessageKey } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { useAsync, useRefreshOnFocus } from '@/lib/use-async';
 import { EmptyState } from '@/components/empty-state';
+import { MissingCards } from '@/components/missing-cards';
 import { gridColumns, useLayout } from '@/lib/layout';
 
 const GAP = 12;
@@ -44,7 +45,18 @@ export default function DecksScreen() {
             {t('decksTitle')}
           </AppText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Button label={t('deckImportTitle')} onPress={() => router.push('/decks/importar')} />
+            {/* Como no site: criar do zero primeiro, importar ao lado. */}
+            <Button
+              label={t('deckCreateNew')}
+              icon="add"
+              onPress={() => router.push('/decks/novo')}
+            />
+            <Button
+              label={t('deckImportTitle')}
+              icon="upload"
+              variant="secondary"
+              onPress={() => router.push('/decks/importar')}
+            />
             <Button
               label={t('collectionOpenScreen')}
               variant="secondary"
@@ -53,7 +65,13 @@ export default function DecksScreen() {
           </View>
         </View>
       }
-      ListEmptyComponent={<EmptyState>{t('decksEmpty')}</EmptyState>}
+      ListEmptyComponent={<EmptyState sigil="deck">{t('decksEmpty')}</EmptyState>}
+      // Procuro / Tenho (17.5): o resumo do que falta nos decks, como no site.
+      ListFooterComponent={
+        <View style={{ marginTop: 4 }}>
+          <MissingCards />
+        </View>
+      }
       renderItem={({ item }) => (
         <View style={{ width: itemWidth }}>
           <DeckCard deck={item} />

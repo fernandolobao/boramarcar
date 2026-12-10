@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "showcase": "tsx scripts/showcase/capture.ts"
+    "showcase": "tsx scripts/showcase/capture.ts",
+    "openapi": "vitest run --config scripts/openapi/vitest.config.ts"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.18",
@@ -21,6 +22,11 @@
     "@flags-sdk/vercel": "^1.6.1",
     "@internationalized/date": "3.12.4",
     "@sentry/nextjs": "11.12.0",
+    "@tiptap/extension-image": "3.34.0",
+    "@tiptap/extension-text-align": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/react": "3.34.0",
+    "@tiptap/starter-kit": "3.34.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "2.9.0",
     "@vercel/speed-insights": "^2.1.0",
@@ -35,9 +41,10 @@
     "react": "^19.3.1",
     "react-aria-components": "1.22.1",
     "react-dom": "^19.3.1",
+    "sanitize-html": "2.18.2",
     "server-only": "^0.0.1",
     "sharp": "0.35.5",
-    "tesseract.js": "^5.1.1",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -52,6 +59,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
+    "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^6.2.1",
     "axe-core": "^4.14.0",
     "jsdom": "^31.0.1",

@@ -1,7 +1,8 @@
 import { ApiError } from '@boramarcar/api-client';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Icon } from '@/components/icons';
 import { AppText, Button, Card, Loading, styles } from '@/components/ui';
 import { authClient } from '@/lib/auth';
 import { savePendingInvite, useGroup } from '@/lib/group';
@@ -63,6 +64,21 @@ function JoinInvite({ code }: { code: string }) {
             {error}
           </AppText>
         ) : null}
+      </Card>
+      {/* Primeiro jogo (12.5), como no convite do site: quem nunca jogou aprende antes da mesa. */}
+      <Card style={{ gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name="lessons" size={18} color={colors.text} />
+          <AppText accessibilityRole="header" style={styles.sectionTitle}>
+            {t('inviteLearnTitle')}
+          </AppText>
+        </View>
+        <AppText>{t('inviteLearnText')}</AppText>
+        <Button
+          label={t('inviteLearnCta')}
+          variant="secondary"
+          onPress={() => router.push('/aprender')}
+        />
       </Card>
     </ScrollView>
   );

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import axe from 'axe-core';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import messages from '../../messages/pt-BR.json';
@@ -535,5 +535,170 @@ describe('foilTiming', () => {
       expect(delay).toBeLessThanOrEqual(0);
       expect(-delay).toBeLessThanOrEqual(dur);
     }
+  });
+});
+
+describe('tornar comandante', () => {
+  const legend = (
+    key: string,
+    name: string,
+    board: 'commander' | 'mainboard',
+    oracleText = '',
+  ) => ({
+    key,
+    name,
+    quantity: 1,
+    proxies: 0,
+    board,
+    scryfallId: key,
+    card: { ...card('Legendary Creature — Human'), oracleText },
+  });
+  const deck = [
+    legend('c', 'Thrasios, Triton Hero', 'commander', 'Partner'),
+    legend('t', 'Tymna the Weaver', 'mainboard', 'Partner'),
+    { ...lines[1]! },
+  ];
+
+  it('carta lendária: trocar ou formar par; carta comum e formato sem comandante não mostram', async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : undefined });
+        return Response.json({ commander: 'Tymna the Weaver', replaced: [] });
+      }),
+    );
+    const { container, unmount } = wrap(
+      <DeckCards deckId="d" lines={deck} isOwner deckFormat="commander" />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Tymna the Weaver' }));
+    let dialog = screen.getByRole('dialog', { name: 'Tymna the Weaver' });
+    expect(
+      within(dialog).getByRole('button', { name: 'Substituir comandante' }),
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Adicionar como 2º comandante' }));
+    });
+    expect(calls.at(-1)).toEqual({
+      url: '/api/v1/decks/d/commander',
+      body: { name: 'Tymna the Weaver', from: 'mainboard', mode: 'add' },
+    });
+    expect(await audit(container)).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Elvish Mystic' }));
+    dialog = screen.getByRole('dialog', { name: 'Elvish Mystic' });
+    expect(within(dialog).queryByRole('button', { name: /Tornar comandante/ })).toBeNull();
+    unmount();
+
+    wrap(<DeckCards deckId="d" lines={deck} isOwner deckFormat="modern" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Tymna the Weaver' }));
+    dialog = screen.getByRole('dialog', { name: 'Tymna the Weaver' });
+    expect(within(dialog).queryByRole('button', { name: /comandante/ })).toBeNull();
+  });
+});
+
+describe('tirar do comando', () => {
+  it('o comandante sai da zona de comando para o deck principal, sem sair do deck', async () => {
+    const calls: { url: string; body?: unknown }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : undefined });
+        return Response.json({ moved: 1 });
+      }),
+    );
+    wrap(<DeckCards deckId="d" lines={lines} isOwner deckFormat="commander" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Omnath, Locus of Mana' }));
+    const dialog = screen.getByRole('dialog', { name: 'Omnath, Locus of Mana' });
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Tirar do comando (fica no deck)' }),
+      );
+    });
+    expect(calls.at(-1)).toEqual({
+      url: '/api/v1/decks/d/lines/move',
+      body: { name: 'Omnath, Locus of Mana', from: 'commander', to: 'mainboard' },
+    });
+    // Carta fora do comando não mostra o botão.
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver e editar Elvish Mystic' }));
+    expect(
+      within(screen.getByRole('dialog', { name: 'Elvish Mystic' })).queryByRole('button', {
+        name: /Tirar do comando/,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('carrossel na janela da carta', () => {
+  const tile = (key: string, name: string, collectorNumber: string, cmc: number) => ({
+    key,
+    name,
+    quantity: 1,
+    proxies: 0,
+    board: 'mainboard' as const,
+    scryfallId: key,
+    card: { ...card('Creature — Elf', null, cmc), collectorNumber },
+  });
+  const deck = [
+    tile('b', 'Birds of Paradise', '30', 1),
+    tile('a', 'Avenger of Zendikar', '200', 7),
+    tile('c', 'Craterhoof Behemoth', '5', 8),
+  ];
+
+  // jsdom não aplica o CSS: os controles largos (lados) e estreitos (barra embaixo) existem os
+  // dois aqui; no navegador, só um aparece (e só ele chega ao leitor de tela).
+  it('passa para a próxima e a anterior na ordem da grade (número de coleção), também pelas setas', () => {
+    wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar Craterhoof Behemoth' }));
+    let dialog = screen.getByRole('dialog', { name: 'Craterhoof Behemoth' });
+    expect(within(dialog).getAllByText('1 de 3')[0]).toBeInTheDocument();
+    expect(
+      within(dialog).getAllByRole('button', { name: /Carta anterior \(esta é a primeira\)/ })[0]!,
+    ).toBeDisabled();
+    fireEvent.click(
+      within(dialog).getAllByRole('button', { name: 'Próxima carta: Birds of Paradise' })[0]!,
+    );
+    dialog = screen.getByRole('dialog', { name: 'Birds of Paradise' });
+    expect(within(dialog).getAllByText('2 de 3')[0]).toBeInTheDocument();
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    dialog = screen.getByRole('dialog', { name: 'Avenger of Zendikar' });
+    expect(
+      within(dialog).getAllByRole('button', { name: /Próxima carta \(esta é a última\)/ })[0]!,
+    ).toBeDisabled();
+    fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+    expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
+  });
+
+  it('no celular, deslizar para o lado em qualquer lugar da janela troca de carta', () => {
+    wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar Craterhoof Behemoth' }));
+    const dialog = screen.getByRole('dialog', { name: 'Craterhoof Behemoth' });
+    const title = within(dialog).getByRole('heading', { name: 'Craterhoof Behemoth' });
+    fireEvent.touchStart(title, { touches: [{ clientX: 300, clientY: 200 }] });
+    fireEvent.touchEnd(title, { changedTouches: [{ clientX: 120, clientY: 210 }] });
+    expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
+    // Movimento vertical (rolagem) não troca.
+    const next = screen.getByRole('dialog', { name: 'Birds of Paradise' });
+    fireEvent.touchStart(next, { touches: [{ clientX: 200, clientY: 400 }] });
+    fireEvent.touchEnd(next, { changedTouches: [{ clientX: 140, clientY: 100 }] });
+    expect(screen.getByRole('dialog', { name: 'Birds of Paradise' })).toBeInTheDocument();
+  });
+
+  it('ordem por nome ou por valor de mana muda a grade e o carrossel', () => {
+    wrap(<DeckCards deckId="d" lines={deck} isOwner={false} />);
+    const names = () =>
+      screen.getAllByRole('button', { name: /^Ampliar / }).map((b) =>
+        b
+          .getAttribute('aria-label')!
+          .replace('Ampliar ', '')
+          .replace(/ \(.*$/, ''),
+      );
+    expect(names()).toEqual(['Craterhoof Behemoth', 'Birds of Paradise', 'Avenger of Zendikar']);
+    pick('Ordem', 'Nome');
+    expect(names()).toEqual(['Avenger of Zendikar', 'Birds of Paradise', 'Craterhoof Behemoth']);
+    pick('Ordem', 'Valor de mana');
+    expect(names()).toEqual(['Birds of Paradise', 'Avenger of Zendikar', 'Craterhoof Behemoth']);
   });
 });

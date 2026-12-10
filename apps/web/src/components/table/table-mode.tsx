@@ -3,6 +3,7 @@
 import {
   acceptsDraftDecks,
   createTable,
+  formatRules,
   GAME_FORMATS,
   startingLifeFor,
   tableDurationMinutes,
@@ -11,14 +12,22 @@ import {
   tableResult,
   tableSupportsFormat,
   type GameFormat,
+  seatColor,
   type TableState,
 } from '@boramarcar/core';
+import {
+  bracketLabel,
+  tableBalance,
+  type DeckBracket,
+  type GameBalance,
+} from '@boramarcar/core/table';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { Icon } from '../icons';
+import { firePortal } from '../portal-layer';
 import { FormError, useApiAction } from '../use-api-action';
 import { TableBoard } from './table-board';
 import {
@@ -44,9 +53,15 @@ export interface TablePlayerOption {
   userId: string;
   name: string;
   confirmed: boolean;
-  decks: { id: string; name: string; commanders?: string[] }[];
+  /** `bracket`: o estimado (2 = 1–2, 3, 4 = 4–5), para a mesa equilibrada (17.4). */
+  decks: { id: string; name: string; commanders?: string[]; bracket?: DeckBracket | null }[];
   /** Decks em rascunho (só os de quem abre a mesa): entram só em partida de Draft. */
-  draftDecks?: { id: string; name: string; commanders?: string[] }[];
+  draftDecks?: {
+    id: string;
+    name: string;
+    commanders?: string[];
+    bracket?: DeckBracket | null;
+  }[];
 }
 
 const MAX_PLAYERS = 6;
@@ -148,6 +163,24 @@ function Setup({
         : []),
     ];
   };
+  // Mesa equilibrada (17.4): só em formatos com comandante (o bracket é do Commander).
+  const imbalance = formatRules(format).usesCommander
+    ? tableBalance(
+        seats.map((userId) => {
+          const chosen = deckChoices(userId).find((d) => d.id === decks[userId]);
+          return {
+            userId,
+            name: byId.get(userId)?.name ?? '',
+            bracket: chosen?.bracket ?? null,
+            decks: (byId.get(userId)?.decks ?? []).map((d) => ({
+              id: d.id,
+              name: d.name,
+              bracket: d.bracket ?? null,
+            })),
+          };
+        }),
+      )
+    : null;
   const lifeValue = life ?? 0;
   const valid =
     seats.length >= 2 && Number.isInteger(lifeValue) && lifeValue > 0 && lifeValue <= 999;
@@ -335,6 +368,50 @@ function Setup({
           </section>
         )}
 
+        {/* Aviso, não trava: a mesa pode jogar assim mesmo. */}
+        <div aria-live="polite">
+          {imbalance && (
+            <div className="space-y-2 rounded-xl border border-line-strong bg-surface p-3 text-sm">
+              <p className="flex items-start gap-2 font-medium">
+                <Icon name="warning" className="mt-0.5 size-4 shrink-0 text-danger" />
+                <span>
+                  {t('balanceWarning', {
+                    names: imbalance.above
+                      .map((a) =>
+                        t('balanceAbove', { name: a.name, bracket: bracketLabel(a.bracket) }),
+                      )
+                      .join(', '),
+                    min: bracketLabel(imbalance.othersMin),
+                    max: bracketLabel(imbalance.othersMax),
+                  })}
+                </span>
+              </p>
+              {imbalance.suggestions.map((sug) => {
+                const name = byId.get(sug.userId)?.name ?? '';
+                return (
+                  <div key={sug.userId} className="flex flex-wrap items-center gap-2">
+                    <span>
+                      {t('balanceSuggestion', {
+                        name,
+                        deck: sug.deckName,
+                        bracket: bracketLabel(sug.bracket),
+                      })}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-secondary min-h-9 px-3 text-xs"
+                      aria-label={t('balanceUseLabel', { name, deck: sug.deckName })}
+                      onClick={() => setDecks((d) => ({ ...d, [sug.userId]: sug.deckId }))}
+                    >
+                      {t('balanceUse', { deck: sug.deckName })}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn-primary" disabled={!valid}>
             <Icon name="play" />
@@ -373,6 +450,8 @@ function Finish({
   const [winner, setWinner] = useState<string>(result.winnerId ?? '');
   const [first, setFirst] = useState(state.firstPlayerId ?? '');
   const [turn, setTurn] = useState<number | null>(null);
+  /** Mesa equilibrada (17.4): a opinião da mesa, opcional (fora das mesas de torneio). */
+  const [balance, setBalance] = useState<GameBalance | null>(null);
   const order = new Map(result.eliminated.map((e) => [e.userId, e.order]));
 
   return (
@@ -409,6 +488,7 @@ function Finish({
                     body: {
                       format: state.format,
                       ...details,
+                      balance,
                       players: tableGamePlayers(state, winner === 'draw' ? null : winner),
                     },
                   }).then(async (r) => {
@@ -468,6 +548,18 @@ function Finish({
           </div>
         </div>
         <p className="muted text-sm">{t('duration', { minutes: tableDurationMinutes(state) })}</p>
+        {!tournament && (
+          <Choices
+            label={t('balanceQuestion')}
+            description={t('balanceHint')}
+            value={balance}
+            onChange={setBalance}
+            options={[
+              { value: 'balanced', label: t('balanceBalanced') },
+              { value: 'dominated', label: t('balanceDominated') },
+            ]}
+          />
+        )}
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={pending || !winner}>
             <Icon name="save" />
@@ -674,7 +766,11 @@ export function TableMode({
       defaultFormat={defaultFormat}
       showTip={showTip}
       tournament={tournament}
-      onStart={(state) => setPhase({ kind: 'playing', state })}
+      onStart={(state) => {
+        // O portal se abre nas cores das áreas: o começo da partida.
+        firePortal({ colors: state.players.map((_, i) => seatColor(state, i)) });
+        setPhase({ kind: 'playing', state });
+      }}
     />
   );
 }

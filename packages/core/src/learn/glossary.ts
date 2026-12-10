@@ -488,6 +488,299 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
       text: 'A player who takes 21 combat damage from the same commander loses the game.',
     },
   },
+  // Mecânicas comuns nos decks (Commander e simulações do Bracket Arcana), 12/2026.
+  {
+    id: 'manto',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Manto',
+      text: 'Não pode ser alvo de mágicas nem de habilidades (nem das suas).',
+    },
+    en: {
+      term: 'Shroud',
+      text: "Can't be the target of spells or abilities (not even yours).",
+    },
+  },
+  {
+    id: 'proeza',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Proeza',
+      text: 'Sempre que você lança uma mágica que não é criatura, esta criatura ganha +1/+1 até o fim do turno.',
+    },
+    en: {
+      term: 'Prowess',
+      text: 'Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.',
+    },
+  },
+  {
+    id: 'reforco',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Reforço',
+      text: 'Custo extra opcional ao lançar; se você pagar, a mágica faz algo a mais.',
+    },
+    en: {
+      term: 'Kicker',
+      text: 'An optional extra cost when you cast it; if you pay it, the spell does more.',
+    },
+  },
+  {
+    id: 'reciclar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Reciclar',
+      text: 'Pague o custo e descarte esta carta da mão para comprar uma carta.',
+    },
+    en: {
+      term: 'Cycling',
+      text: 'Pay the cost and discard this card from your hand to draw a card.',
+    },
+  },
+  {
+    id: 'convocar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Convocar',
+      text: 'Cada criatura que você vira ao lançar esta mágica paga {1} ou um mana da cor dela.',
+    },
+    en: {
+      term: 'Convoke',
+      text: "Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.",
+    },
+  },
+  {
+    id: 'escavar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Escavar',
+      text: 'Cada carta que você exila do seu cemitério ao lançar esta mágica paga {1}.',
+    },
+    en: {
+      term: 'Delve',
+      text: 'Each card you exile from your graveyard while casting this spell pays for {1}.',
+    },
+  },
+  {
+    id: 'tempestade',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Tempestade',
+      text: 'Ao lançar esta mágica, copie-a uma vez para cada mágica lançada antes dela neste turno.',
+    },
+    en: {
+      term: 'Storm',
+      text: 'When you cast this spell, copy it for each spell cast before it this turn.',
+    },
+  },
+  {
+    id: 'afinidade',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Afinidade',
+      text: 'Custa {1} a menos para cada permanente do tipo indicado (ex.: artefato) que você controla.',
+    },
+    en: {
+      term: 'Affinity',
+      text: 'Costs {1} less for each permanent of the given type (e.g. artifact) you control.',
+    },
+  },
+  {
+    id: 'persistir',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Persistir',
+      text: 'Quando morre sem marcador -1/-1, volta ao campo de batalha com um marcador -1/-1.',
+    },
+    en: {
+      term: 'Persist',
+      text: 'When it dies without a -1/-1 counter on it, it returns to the battlefield with a -1/-1 counter.',
+    },
+  },
+  {
+    id: 'imorredouro',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Imorredouro',
+      text: 'Quando morre sem marcador +1/+1, volta ao campo de batalha com um marcador +1/+1.',
+    },
+    en: {
+      term: 'Undying',
+      text: 'When it dies without a +1/+1 counter on it, it returns to the battlefield with a +1/+1 counter.',
+    },
+  },
+  {
+    id: 'infectar',
+    kind: 'keyword',
+    lesson: 'como-se-vence',
+    'pt-BR': {
+      term: 'Infectar',
+      text: 'Causa dano a criaturas como marcadores -1/-1 e a jogadores como marcadores de veneno.',
+    },
+    en: {
+      term: 'Infect',
+      text: 'Deals damage to creatures as -1/-1 counters and to players as poison counters.',
+    },
+  },
+  {
+    id: 'toxico',
+    kind: 'keyword',
+    lesson: 'como-se-vence',
+    'pt-BR': {
+      term: 'Tóxico',
+      text: 'Quando causa dano de combate a um jogador, ele também recebe esse número de marcadores de veneno.',
+    },
+    en: {
+      term: 'Toxic',
+      text: 'When it deals combat damage to a player, that player also gets that many poison counters.',
+    },
+  },
+  {
+    id: 'marcadores-de-veneno',
+    kind: 'term',
+    lesson: 'como-se-vence',
+    'pt-BR': {
+      term: 'Marcadores de veneno',
+      text: 'Quem tem 10 ou mais marcadores de veneno perde o jogo.',
+    },
+    en: {
+      term: 'Poison counters',
+      text: 'A player with ten or more poison counters loses the game.',
+    },
+  },
+  {
+    id: 'aniquilador',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Aniquilador',
+      text: 'Sempre que esta criatura ataca, o jogador defensor sacrifica esse número de permanentes.',
+    },
+    en: {
+      term: 'Annihilator',
+      text: 'Whenever this creature attacks, the defending player sacrifices that many permanents.',
+    },
+  },
+  {
+    id: 'ninjutsu',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Ninjutsu',
+      text: 'Devolva à mão uma criatura sua atacante e não bloqueada para pôr esta carta no campo de batalha virada e atacando.',
+    },
+    en: {
+      term: 'Ninjutsu',
+      text: 'Return an unblocked attacking creature you control to your hand to put this card onto the battlefield tapped and attacking.',
+    },
+  },
+  {
+    id: 'triturar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Triturar',
+      text: 'Pôr as cartas do topo de um grimório no cemitério.',
+    },
+    en: {
+      term: 'Mill',
+      text: "Put cards from the top of a library into its owner's graveyard.",
+    },
+  },
+  {
+    id: 'vigiar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Vigiar',
+      text: 'Olhe as cartas do topo do seu grimório; ponha quantas quiser no cemitério e o resto de volta no topo, na ordem que quiser.',
+    },
+    en: {
+      term: 'Surveil',
+      text: 'Look at the top cards of your library; put any number into your graveyard and the rest back on top in any order.',
+    },
+  },
+  {
+    id: 'proliferar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Proliferar',
+      text: 'Escolha permanentes e jogadores que tenham marcadores; cada um ganha mais um marcador de um tipo que já tem.',
+    },
+    en: {
+      term: 'Proliferate',
+      text: 'Choose permanents and players with counters; each gets another counter of a kind it already has.',
+    },
+  },
+  {
+    id: 'investigar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Investigar',
+      text: 'Crie uma ficha de Pista: um artefato com "{2}, sacrifique esta Pista: compre uma carta".',
+    },
+    en: {
+      term: 'Investigate',
+      text: 'Create a Clue token: an artifact with "{2}, sacrifice this Clue: draw a card."',
+    },
+  },
+  {
+    id: 'tesouro',
+    kind: 'term',
+    'pt-BR': {
+      term: 'Tesouro',
+      text: 'Ficha de artefato com "{T}, sacrifique este Tesouro: adicione um mana de qualquer cor".',
+    },
+    en: {
+      term: 'Treasure',
+      text: 'An artifact token with "{T}, sacrifice this Treasure: add one mana of any color."',
+    },
+  },
+  {
+    id: 'monarca',
+    kind: 'term',
+    'pt-BR': {
+      term: 'Monarca',
+      text: 'Quem é o monarca compra uma carta a mais na etapa final do próprio turno; quem causa dano de combate ao monarca passa a ser o monarca.',
+    },
+    en: {
+      term: 'Monarch',
+      text: 'The monarch draws an extra card at the beginning of their end step; a player who deals combat damage to the monarch becomes the monarch.',
+    },
+  },
+  {
+    id: 'descobrir',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Descobrir',
+      text: 'Exile cartas do topo do grimório até achar uma que não seja terreno com valor de mana igual ou menor que o número; lance-a sem pagar o custo ou ponha-a na mão. O resto vai para o fundo, em ordem aleatória.',
+    },
+    en: {
+      term: 'Discover',
+      text: 'Exile cards from the top of your library until you exile a nonland card with mana value equal to or less than the number; cast it without paying its mana cost or put it into your hand. The rest go on the bottom in a random order.',
+    },
+  },
+  {
+    id: 'explorar',
+    kind: 'keyword',
+    'pt-BR': {
+      term: 'Explorar',
+      text: 'Revele a carta do topo do grimório; se for terreno, ponha-a na mão; senão, ponha um marcador +1/+1 nesta criatura e escolha deixar a carta no topo ou pô-la no cemitério.',
+    },
+    en: {
+      term: 'Explore',
+      text: 'Reveal the top card of your library; if it is a land, put it into your hand; otherwise, put a +1/+1 counter on this creature and leave the card on top or put it into your graveyard.',
+    },
+  },
+  {
+    id: 'parceiro',
+    kind: 'keyword',
+    lesson: 'commander-a-fundo',
+    'pt-BR': {
+      term: 'Parceiro',
+      text: 'Pode ser comandante junto com outra criatura com parceiro (os dois na zona de comando).',
+    },
+    en: {
+      term: 'Partner',
+      text: 'Can be your commander together with another creature with partner (both in the command zone).',
+    },
+  },
 ];
 
 /** Entradas no idioma pedido, em ordem alfabética do termo. */
@@ -544,4 +837,45 @@ export function glossaryKeywordsIn(text: string, locale: LearnLocale) {
   return found
     .sort((a, b) => a.index - b.index)
     .map(({ entry }) => ({ id: entry.id, lesson: entry.lesson, ...entry[locale] }));
+}
+
+/**
+ * Termos que não marcamos no texto da carta: "Counter" também é "anular" ("counter target spell"),
+ * e a definição do glossário (marcador) estaria errada ali.
+ */
+const AMBIGUOUS_IN_CARD_TEXT = new Set(['counter']);
+
+export type GlossarySegment =
+  { text: string } | { text: string; id: string; term: string; definition: string };
+
+/**
+ * O texto da carta em trechos, marcando a **primeira** vez que aparece cada palavra-chave ou termo
+ * do glossário (em inglês, como o Scryfall manda, ou em português), como palavra inteira e sem
+ * diferenciar maiúsculas. Sem sobreposição: quando dois termos começam no mesmo lugar, vale o mais
+ * longo. Cada trecho marcado traz o termo e a definição no idioma pedido (janela da carta).
+ */
+export function glossarySegments(text: string, locale: LearnLocale): GlossarySegment[] {
+  if (!text) return [];
+  const hits: { start: number; end: number; entry: GlossaryEntry }[] = [];
+  for (const entry of GLOSSARY) {
+    if (AMBIGUOUS_IN_CARD_TEXT.has(entry.en.term.toLowerCase())) continue;
+    let best: RegExpExecArray | null = null;
+    for (const term of [entry.en.term, entry['pt-BR'].term]) {
+      const match = new RegExp(`(?<!\\p{L})${escapeRegExp(term)}(?!\\p{L})`, 'iu').exec(text);
+      if (match && (!best || match.index < best.index)) best = match;
+    }
+    if (best) hits.push({ start: best.index, end: best.index + best[0].length, entry });
+  }
+  hits.sort((a, b) => a.start - b.start || b.end - a.end);
+  const segments: GlossarySegment[] = [];
+  let cursor = 0;
+  for (const hit of hits) {
+    if (hit.start < cursor) continue;
+    if (hit.start > cursor) segments.push({ text: text.slice(cursor, hit.start) });
+    const { term, text: definition } = hit.entry[locale];
+    segments.push({ text: text.slice(hit.start, hit.end), id: hit.entry.id, term, definition });
+    cursor = hit.end;
+  }
+  if (cursor < text.length) segments.push({ text: text.slice(cursor) });
+  return segments;
 }

@@ -25,6 +25,7 @@ import {
   groupMembers,
   groups,
   learnProgress,
+  dailyAnswers,
   locations,
   onboardingSteps,
   pushTokens,
@@ -52,6 +53,8 @@ export async function exportUserData(db: Database, userId: string) {
       timeZone: user.timeZone,
       locale: user.locale,
       emailNotifications: user.emailNotifications,
+      // Procuro / Tenho (17.5): se mostra ao grupo as cartas que tem e alguém procura.
+      shareWantedCards: user.shareWantedCards,
       // Cidade do perfil (10.3).
       city: { name: municipalities.name, uf: municipalities.uf },
       createdAt: user.createdAt,
@@ -200,6 +203,16 @@ export async function exportUserData(db: Database, userId: string) {
     .select({ lesson: learnProgress.lessonId, at: learnProgress.completedAt })
     .from(learnProgress)
     .where(eq(learnProgress.userId, userId));
+  // Desafio do dia (17.6): as respostas.
+  const dailyChallenge = await db
+    .select({
+      day: dailyAnswers.day,
+      item: dailyAnswers.itemId,
+      correct: dailyAnswers.correct,
+      at: dailyAnswers.answeredAt,
+    })
+    .from(dailyAnswers)
+    .where(eq(dailyAnswers.userId, userId));
   // "Chamar para o próximo": para quais encontros a pessoa foi chamada (sem quem chamou).
   const invitations = await db
     .select({
@@ -301,6 +314,7 @@ export async function exportUserData(db: Database, userId: string) {
     pushDevices: devices,
     onboarding,
     learn,
+    dailyChallenge,
     feedback: sentFeedback,
     groups: memberships,
     hostedPlaces: hosted,
@@ -385,6 +399,7 @@ export async function deleteUserAccount(db: Database, userId: string, now = new 
     await tx.delete(pushTokens).where(eq(pushTokens.userId, userId));
     await tx.delete(onboardingSteps).where(eq(onboardingSteps.userId, userId));
     await tx.delete(learnProgress).where(eq(learnProgress.userId, userId));
+    await tx.delete(dailyAnswers).where(eq(dailyAnswers.userId, userId));
     // Chamados recebidos são da pessoa; os que ela mandou ficam para o grupo, sem autor.
     await tx.delete(eventNudges).where(eq(eventNudges.userId, userId));
     await tx.delete(notifications).where(eq(notifications.userId, userId));

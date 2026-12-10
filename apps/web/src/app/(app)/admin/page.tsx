@@ -289,6 +289,7 @@ export default async function AdminPage({
                   groups={betaGroups.map((g) => ({ id: g.id, name: g.name }))}
                   announcements={notices.map((a) => ({
                     ...a,
+                    format: a.format === 'html' ? ('html' as const) : ('text' as const),
                     publishedAt: a.publishedAt?.toISOString() ?? null,
                   }))}
                 />

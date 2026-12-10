@@ -1,9 +1,11 @@
 import type { NotificationItem } from '@boramarcar/api-client';
+import { announcementText } from '@boramarcar/core/notifications';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { AppText, Button, ErrorState, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
+import { authClient } from '@/lib/auth';
 import { formatDateTime, formatMonthYear, t, type MessageKey } from '@/lib/i18n';
 import { openMonthlyRecap } from '@/lib/monthly';
 import { useColors } from '@/lib/theme';
@@ -51,7 +53,7 @@ function notificationText(item: NotificationItem) {
         text: item.storeNotice?.text ?? '',
       });
     case 'tournament': {
-      const name = item.tournamentName ?? '';
+      const name = item.tournamentName || t('notifTournamentUnnamed');
       if (d.event === 'finished') return t('notifTournamentFinished', { name });
       return d.table === null || d.table === undefined
         ? t('notifTournamentBye', { name, round: Number(d.round) })
@@ -60,7 +62,10 @@ function notificationText(item: NotificationItem) {
     case 'monthly':
       return t('notifMonthly', {
         group: item.groupName ?? '',
-        month: formatMonthYear(new Date(`${String(d.month)}-15T12:00:00Z`)),
+        // Retrospectiva do ano (17.1): o período é só o ano.
+        month: /^\d{4}$/.test(String(d.month))
+          ? String(d.month)
+          : formatMonthYear(new Date(`${String(d.month)}-15T12:00:00Z`)),
       });
     case 'achievement':
       return t('notifAchievement', {
@@ -79,9 +84,12 @@ function notificationText(item: NotificationItem) {
 }
 
 /** Para onde a notificação leva (no app). */
-function open(item: NotificationItem) {
+function open(item: NotificationItem, me: string | undefined) {
   const d = item.data as Record<string, unknown>;
-  if (
+  if (item.kind === 'achievement' && me) {
+    // O próprio perfil, já na aba das conquistas finalizadas.
+    router.push({ pathname: '/jogadores/[id]', params: { id: me, conquistas: 'finalizadas' } });
+  } else if (
     (item.kind === 'game' || item.kind === 'group_game' || item.kind === 'nudge') &&
     typeof d.eventId === 'string'
   ) {
@@ -109,6 +117,7 @@ export default function NotificationsScreen() {
   const layout = useLayout();
   const colors = useColors();
   const inbox = useAsync(() => api.me.notifications(), []);
+  const { data: session } = authClient.useSession();
   // Lidas nesta visita (a lista não é recarregada a cada toque).
   const [read, setRead] = useState<Set<string>>(new Set());
   const isUnread = (item: NotificationItem) => !item.readAt && !read.has(item.id);
@@ -158,7 +167,7 @@ export default function NotificationsScreen() {
               key={item.id}
               onPress={() => {
                 markOne(item);
-                open(item);
+                open(item, session?.user.id);
               }}
               accessibilityActions={
                 isNew ? [{ name: 'markRead', label: t('notifMarkOne') }] : undefined
@@ -168,7 +177,9 @@ export default function NotificationsScreen() {
               }}
               accessibilityRole="button"
               accessibilityLabel={`${isNew ? `${t('notifNew')}. ` : ''}${text}. ${
-                item.announcement ? `${item.announcement.body} ` : ''
+                item.announcement
+                  ? `${announcementText(item.announcement.body, item.announcement.format)} `
+                  : ''
               }${meta}`}
               style={{
                 flexDirection: 'row',
@@ -185,7 +196,11 @@ export default function NotificationsScreen() {
                 <AppText style={item.announcement ? { fontWeight: '700' } : undefined}>
                   {text}
                 </AppText>
-                {item.announcement ? <AppText>{item.announcement.body}</AppText> : null}
+                {item.announcement ? (
+                  <AppText>
+                    {announcementText(item.announcement.body, item.announcement.format)}
+                  </AppText>
+                ) : null}
                 <AppText muted>{meta}</AppText>
               </View>
               {isNew ? (

@@ -24,6 +24,7 @@ export interface PrintLine {
 
 import { printLabel } from '@/lib/print-label';
 import { isOwnEvent } from '@/lib/own-close';
+import { ManaOrb } from './mana-orb';
 
 export { printLabel };
 
@@ -44,10 +45,17 @@ const PRINTS_PAGE = 60;
 
 /**
  * A impressão casa com o filtro? Cada palavra precisa bater com o código da edição, o número de
- * colecionador ou parte do nome da edição: "pca 137", "pca #137", "lord of the rings 262".
+ * colecionador ou parte do nome da edição: "pca 137", "pca #137", "lord of the rings 262". "pt" ou
+ * "português" acha as edições em português.
  */
 export function matchesPrint(
-  p: { setCode: string; setName: string; collectorNumber: string; artist?: string | null },
+  p: {
+    setCode: string;
+    setName: string;
+    collectorNumber: string;
+    artist?: string | null;
+    lang?: string | null;
+  },
   filter: string,
 ) {
   const tokens = filter.toLowerCase().replace(/#/g, ' ').split(/\s+/).filter(Boolean);
@@ -58,7 +66,14 @@ export function matchesPrint(
   // Palavras que não são código nem número precisam aparecer juntas no nome da edição ou no
   // nome do ilustrador (cartas antigas não têm código nem número impressos).
   const words = tokens.filter((t) => t !== code && t !== number).join(' ');
-  return words.length === 0 || setName.includes(words) || (artist !== '' && artist.includes(words));
+  // "português" ou "pt" acha as edições em português.
+  const language = p.lang === 'pt' ? 'pt português portugues portuguese' : '';
+  return (
+    words.length === 0 ||
+    setName.includes(words) ||
+    (artist !== '' && artist.includes(words)) ||
+    (language !== '' && language.split(' ').includes(words))
+  );
 }
 
 /**
@@ -292,7 +307,10 @@ export function PrintPicker({
                       )}
                     </div>
                   ) : !prints ? (
-                    <p className="muted">{t('printsLoading')}</p>
+                    <p role="status" className="muted flex items-center gap-3">
+                      <ManaOrb size={40} />
+                      {t('printsLoading')}
+                    </p>
                   ) : (
                     <fieldset>
                       <legend className="sr-only">{t('printsLegend', { name: line.name })}</legend>
@@ -327,7 +345,15 @@ export function PrintPicker({
                                 onChange={() => setChosen(p.scryfallId)}
                               />
                               <span>
-                                <span className="block font-medium">{p.setName}</span>
+                                <span className="block font-medium">
+                                  {p.setName}
+                                  {/* Mesma edição e número da inglesa: o selo diz a língua. */}
+                                  {p.lang === 'pt' && (
+                                    <span className="ml-2 rounded-md border border-line-strong px-1.5 py-0.5 text-xs font-semibold">
+                                      {t('printPortuguese')}
+                                    </span>
+                                  )}
+                                </span>
                                 <span className="muted block">
                                   {p.setCode.toUpperCase()} #{p.collectorNumber}
                                   {/* Carta foil: o preço da versão foil (ou o comum, se não houver). */}

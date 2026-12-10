@@ -22,12 +22,15 @@ import {
   type TablePlayer,
   type TableState,
 } from '@boramarcar/core/table';
+import { palette } from '@boramarcar/tokens';
+import { PORTAL_PEAK_MS } from '@boramarcar/tokens/portal-shader';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Modal, PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, styles as ui } from '@/components/ui';
 import { t, type MessageKey } from '@/lib/i18n';
+import { firePortal, portalPlays } from '@/lib/portal';
 import { useColors } from '@/lib/theme';
 import { counterLabel, defeatLabel } from './labels';
 import { NumberField } from '@/components/ds/number-field';
@@ -71,11 +74,17 @@ function useHold(onStep: (delta: number) => void, sign: 1 | -1) {
 }
 
 /** Área girada para quem senta daquele lado da mesa (90°/270° trocam largura e altura). */
+/** Uma `View` montada (para medir onde ela está na tela). */
+type ViewHandle = ComponentRef<typeof View>;
+
 function Rotated({
   rotate,
+  onView,
   children,
 }: {
   rotate: number;
+  /** A área na tela (para o portal da vitória sair do centro dela). */
+  onView?: (view: ViewHandle | null) => void;
   /** Recebe o tamanho da área já girada (largura e altura do ponto de vista do jogador). */
   children: (size: { w: number; h: number }) => ReactNode;
 }) {
@@ -85,6 +94,7 @@ function Rotated({
   const h = sideways ? size.w : size.h;
   return (
     <View
+      ref={onView}
       style={{ flex: 1, overflow: 'hidden' }}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
@@ -712,13 +722,38 @@ export function TableBoard({
   }, [spotlight]);
   const { winnerId } = tableResult(state);
   // Quando sobra um só na mesa, abre o menu para encerrar (como no site).
+  // O portal se abre da área do vencedor e, passado o pico, abre o menu (sem portal, na hora).
   const [lastWinner, setLastWinner] = useState(winnerId);
+  const [celebrating, setCelebrating] = useState<string | null>(null);
+  const seatViews = useRef(new Map<string, ViewHandle>());
   if (winnerId !== lastWinner) {
     setLastWinner(winnerId);
+    setCelebrating(null);
     if (winnerId) {
-      setMenu(true);
+      if (portalPlays()) setCelebrating(winnerId);
+      else setMenu(true);
     }
   }
+  useEffect(() => {
+    if (!celebrating) return;
+    const index = state.players.findIndex((p) => p.userId === celebrating);
+    const colors = [seatColor(state, index), palette.dourado, palette.pergaminho];
+    const view = seatViews.current.get(celebrating);
+    if (view) {
+      view.measureInWindow((x, y, w, h) =>
+        firePortal({ colors, origin: { x: x + w / 2, y: y + h / 2 } }),
+      );
+    } else {
+      firePortal({ colors });
+    }
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const timer = setTimeout(() => {
+      setCelebrating(null);
+      setMenu(true);
+    }, PORTAL_PEAK_MS);
+    return () => clearTimeout(timer);
+    // Uma vez por vencedor (o estado da mesa muda a cada toque).
+  }, [celebrating]);
   const layout = tableLayout(state.players.length, state.layoutId, state.rotations);
 
   return (
@@ -738,7 +773,14 @@ export function TableBoard({
               if (index < 0) return <View key={`vazio-${c}`} style={{ flex: 1 }} />;
               const player = state.players[index]!;
               return (
-                <Rotated key={player.userId} rotate={layout.seats[index]!.rotate}>
+                <Rotated
+                  key={player.userId}
+                  rotate={layout.seats[index]!.rotate}
+                  onView={(view) => {
+                    if (view) seatViews.current.set(player.userId, view);
+                    else seatViews.current.delete(player.userId);
+                  }}
+                >
                   {(size) => (
                     <PlayerPanel
                       player={player}

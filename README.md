@@ -121,18 +121,19 @@ pnpm dev
 
 ### Scripts
 
-| Comando                                        | O que faz                                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                                     | Sobe o app em modo desenvolvimento                                                               |
-| `pnpm build`                                   | Build de produção                                                                                |
-| `pnpm test`                                    | Testes unitários e de integração (Vitest)                                                        |
-| `pnpm test:coverage`                           | Testes com relatório de cobertura (com limites mínimos)                                          |
-| `pnpm test:e2e`                                | Testes ponta a ponta (Playwright) — rode `pnpm build` antes                                      |
-| `pnpm lint` / `pnpm format` / `pnpm typecheck` | Qualidade de código                                                                              |
-| `pnpm db:generate`                             | Gera migration SQL a partir do schema                                                            |
-| `pnpm db:migrate`                              | Aplica migrations no `DATABASE_URL`                                                              |
-| `pnpm db:studio`                               | Abre o Drizzle Studio                                                                            |
-| `pnpm --filter @boramarcar/web showcase`       | Refaz as capturas da página inicial (`public/showcase`) num banco local descartável — ver abaixo |
+| Comando                                        | O que faz                                                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                     | Sobe o app em modo desenvolvimento                                                                                 |
+| `pnpm build`                                   | Build de produção                                                                                                  |
+| `pnpm test`                                    | Testes unitários e de integração (Vitest)                                                                          |
+| `pnpm test:coverage`                           | Testes com relatório de cobertura (com limites mínimos)                                                            |
+| `pnpm test:e2e`                                | Testes ponta a ponta (Playwright) — rode `pnpm build` antes                                                        |
+| `pnpm lint` / `pnpm format` / `pnpm typecheck` | Qualidade de código                                                                                                |
+| `pnpm db:generate`                             | Gera migration SQL a partir do schema                                                                              |
+| `pnpm db:migrate`                              | Aplica migrations no `DATABASE_URL`                                                                                |
+| `pnpm db:studio`                               | Abre o Drizzle Studio                                                                                              |
+| `pnpm --filter @boramarcar/web showcase`       | Refaz as capturas da página inicial (`public/showcase`) num banco local descartável — ver abaixo                   |
+| `pnpm --filter @boramarcar/web openapi`        | Refaz a documentação da API v1 (`docs/api/openapi.json`) a partir das rotas; um teste avisa se ficou desatualizada |
 
 ### Capturas da página inicial
 

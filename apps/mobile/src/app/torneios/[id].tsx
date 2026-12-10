@@ -2,7 +2,7 @@ import { ApiError, type TournamentView } from '@boramarcar/api-client';
 import { tableModeEligible } from '@boramarcar/core/tournaments';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, Share, View } from 'react-native';
 import { ConfirmButton } from '@/components/confirm-button';
 import { Choices } from '@/components/ds/choices';
 import { NumberField } from '@/components/ds/number-field';
@@ -10,6 +10,7 @@ import { Select } from '@/components/ds/select';
 import { formatLabel } from '@/components/table/labels';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
+import { API_URL } from '@/lib/config';
 import { authClient } from '@/lib/auth';
 import { t, type MessageKey } from '@/lib/i18n';
 import { useAsync, useRefreshOnFocus } from '@/lib/use-async';
@@ -412,6 +413,31 @@ export default function TournamentScreen() {
                   <AppText muted>{t('tourTiebreakers')}</AppText>
                 </Card>
               )}
+
+            {/* Link público (9.5, como no site): quem não é do grupo acompanha, só com primeiros nomes. */}
+            {tour.status !== 'registration' && (
+              <Card style={{ gap: 8 }}>
+                <AppText accessibilityRole="header" style={styles.sectionTitle}>
+                  {t('tourPublicLink')}
+                </AppText>
+                <AppText muted>{t('tourPublicLinkHint')}</AppText>
+                <AppText selectable>{`${API_URL}/torneio/${tour.id}`}</AppText>
+                <Button
+                  label={t('tourPublicShare')}
+                  icon="share"
+                  variant="secondary"
+                  onPress={() =>
+                    void Share.share({
+                      message: t('tourPublicShareText', {
+                        name: tour.name,
+                        url: `${API_URL}/torneio/${tour.id}`,
+                      }),
+                    })
+                  }
+                  style={{ alignSelf: 'flex-start' }}
+                />
+              </Card>
+            )}
 
             {v.canManage && tour.status !== 'finished' && (
               <Card style={{ gap: 10 }}>

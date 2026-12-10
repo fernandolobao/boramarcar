@@ -1,4 +1,4 @@
-import type { NotificationData, NotificationKind } from '@boramarcar/core';
+import type { AnnouncementFormat, NotificationData, NotificationKind } from '@boramarcar/core';
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt } from 'drizzle-orm';
 import type { Database } from '../client';
 import {
@@ -201,7 +201,8 @@ export interface InboxItem {
   /** Nome de cada pessoa citada, por id. */
   people: Record<string, string>;
   /** Título e texto, nos avisos do ArcanaKin. */
-  announcement: { title: string; body: string } | null;
+  /** `format: 'html'`: texto rico já limpo (no app, `announcementText`). */
+  announcement: { title: string; body: string; format: AnnouncementFormat } | null;
   /** Nome do torneio, nos avisos de torneio. */
   tournamentName: string | null;
   /** Evento de loja (título e endereço da loja), nos avisos de evento de loja. */
@@ -266,7 +267,12 @@ export async function listNotifications(
       : [],
     announcementIds.length
       ? db
-          .select({ id: announcements.id, title: announcements.title, body: announcements.body })
+          .select({
+            id: announcements.id,
+            title: announcements.title,
+            body: announcements.body,
+            format: announcements.format,
+          })
           .from(announcements)
           .where(inArray(announcements.id, announcementIds))
       : [],
@@ -312,7 +318,12 @@ export async function listNotifications(
     storeNoticeRows.map((n) => [n.id, { text: n.text, storeName: n.storeName, slug: n.slug }]),
   );
   const cupOf = new Map(cups.map((c) => [c.id, c.name]));
-  const noticeOf = new Map(notices.map((n) => [n.id, { title: n.title, body: n.body }]));
+  const noticeOf = new Map(
+    notices.map((n) => [
+      n.id,
+      { title: n.title, body: n.body, format: n.format as AnnouncementFormat },
+    ]),
+  );
   const nameOf = new Map(names.map((n) => [n.id, n.name]));
   const titleOf = new Map(titles.map((e) => [e.id, e.title]));
   return items.map((i) => ({
@@ -328,7 +339,8 @@ export async function listNotifications(
         : null,
     announcement:
       i.data.kind === 'announcement' ? (noticeOf.get(i.data.announcementId) ?? null) : null,
-    tournamentName: i.data.kind === 'tournament' ? (cupOf.get(i.data.tournamentId) ?? null) : null,
+    tournamentName:
+      i.data.kind === 'tournament' ? (cupOf.get(i.data.tournamentId) ?? i.data.name ?? null) : null,
     storeEvent:
       i.data.kind === 'store_event' ? (storeEventOf.get(i.data.storeEventId) ?? null) : null,
     storeNotice:

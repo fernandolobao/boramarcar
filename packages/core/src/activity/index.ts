@@ -48,3 +48,23 @@ export const activitySince = (now: Date, period: ActivityPeriod) =>
 /** De onde veio a entrada, pelo navegador da sessão (que não é guardado): app ou site. */
 export const loginPlatform = (userAgent: string | null | undefined): 'app' | 'site' =>
   /Expo|okhttp|CFNetwork|Darwin|ReactNative/i.test(userAgent ?? '') ? 'app' : 'site';
+
+const DECK_KINDS: readonly ActivityKind[] = [
+  'deck_created',
+  'deck_imported',
+  'deck_updated',
+  'deck_published',
+];
+
+/**
+ * Para onde leva o nome da pessoa numa linha do registro de atividade (Admin): o deck, quando a
+ * ação foi num deck que ainda existe; o perfil da pessoa nos outros casos (inclusive deck apagado).
+ */
+export function activityHref(item: {
+  kind: ActivityKind;
+  userId: string;
+  targetId: string | null;
+}): string {
+  if (DECK_KINDS.includes(item.kind) && item.targetId) return `/decks/${item.targetId}`;
+  return `/jogadores/${item.userId}`;
+}

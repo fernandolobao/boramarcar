@@ -33,6 +33,22 @@ export interface AchievementContext {
   tournaments?: readonly { finishedAt: Date; champion: boolean; topCut: boolean }[];
   /** Lições concluídas da trilha "Aprender a jogar" (12.1). */
   lessons?: readonly { lessonId: string; completedAt: Date }[];
+  /**
+   * Coleção (linhas da coleção, com os dados da carta quando o cache tem): para as conquistas de
+   * coleção. A data de cada linha é quando ela entrou (cópias somadas depois contam na mesma data).
+   */
+  collection?: readonly AchievementCollectionLine[];
+}
+
+/** Uma linha da coleção para as conquistas (uma edição + acabamento de uma carta). */
+export interface AchievementCollectionLine {
+  name: string;
+  quantity: number;
+  foil: boolean;
+  addedAt: Date;
+  setCode: string | null;
+  colors: readonly string[];
+  typeLine: string;
 }
 
 export interface SeasonTitle {
@@ -40,6 +56,12 @@ export interface SeasonTitle {
   groupName: string;
   endsAt: Date;
 }
+
+/**
+ * Raridade de cada conquista, como as cartas de Magic: comum (o começo), incomum (constância),
+ * rara (feito difícil) e mítica (o topo). Decide o acabamento do selo: a comum não tem foil.
+ */
+export type AchievementRarity = 'common' | 'uncommon' | 'rare' | 'mythic';
 
 export const ACHIEVEMENT_IDS = [
   'first_game',
@@ -80,6 +102,15 @@ export const ACHIEVEMENT_IDS = [
   'learn_intermediate',
   'learn_challenges_intermediate',
   'learn_master',
+  // Coleção.
+  'collection_100',
+  'collection_500',
+  'collection_sets_10',
+  'collection_sets_25',
+  'collection_foils_10',
+  'collection_colors_5',
+  'collection_prints_3',
+  'collection_legends_20',
 ] as const;
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];
 
@@ -315,6 +346,40 @@ export function computeAchievements(
     ? ordered.find((g) => g.playedAt.getTime() >= pathDone.getTime())
     : undefined;
   if (firstTable) unlock('learn_to_table', firstTable.playedAt);
+  // Coleção: percorre as linhas na ordem em que entraram, somando, e marca quando cada meta passou.
+  const lines = [...(context.collection ?? [])].sort(
+    (a, b) => a.addedAt.getTime() - b.addedAt.getTime(),
+  );
+  let copies = 0;
+  let foils = 0;
+  const sets = new Set<string>();
+  const monoColors = new Set<string>();
+  const printsOf = new Map<string, Set<string>>();
+  const legends = new Set<string>();
+  let bestPrints = 0;
+  for (const line of lines) {
+    const at = line.addedAt;
+    copies += line.quantity;
+    if (copies >= 100) unlock('collection_100', at);
+    if (copies >= 500) unlock('collection_500', at);
+    if (line.foil) foils += line.quantity;
+    if (foils >= 10) unlock('collection_foils_10', at);
+    if (line.setCode) {
+      sets.add(line.setCode.toLowerCase());
+      const prints = printsOf.get(line.name) ?? new Set<string>();
+      prints.add(line.setCode.toLowerCase());
+      printsOf.set(line.name, prints);
+      bestPrints = Math.max(bestPrints, prints.size);
+    }
+    if (sets.size >= 10) unlock('collection_sets_10', at);
+    if (sets.size >= 25) unlock('collection_sets_25', at);
+    if (bestPrints >= 3) unlock('collection_prints_3', at);
+    if (line.colors.length === 1) monoColors.add(line.colors[0]!);
+    if (['W', 'U', 'B', 'R', 'G'].every((c) => monoColors.has(c)))
+      unlock('collection_colors_5', at);
+    if (/\bLegendary\b/.test(line.typeLine)) legends.add(line.name);
+    if (legends.size >= 20) unlock('collection_legends_20', at);
+  }
   const titles = [...seasonTitles].sort((a, b) => a.endsAt.getTime() - b.endsAt.getTime());
   if (titles.length) unlock('season_champion', titles[0]!.endsAt);
 
@@ -357,6 +422,14 @@ export function computeAchievements(
     learn_intermediate: [intermediateTrack.count, intermediateTrack.total],
     learn_challenges_intermediate: [hardChallenges.count, hardChallenges.total],
     learn_master: [master.count, master.total],
+    collection_100: [copies, 100],
+    collection_500: [copies, 500],
+    collection_sets_10: [sets.size, 10],
+    collection_sets_25: [sets.size, 25],
+    collection_foils_10: [foils, 10],
+    collection_colors_5: [['W', 'U', 'B', 'R', 'G'].filter((c) => monoColors.has(c)).length, 5],
+    collection_prints_3: [bestPrints, 3],
+    collection_legends_20: [legends.size, 20],
   };
 
   return ACHIEVEMENT_IDS.map((id) => {
@@ -391,3 +464,52 @@ export function splitAchievements<
     .sort((x, y) => (y.unlockedAt?.getTime() ?? 0) - (x.unlockedAt?.getTime() ?? 0));
   return { pending, done };
 }
+
+export const ACHIEVEMENT_RARITY: Record<AchievementId, AchievementRarity> = {
+  first_game: 'common',
+  first_win: 'common',
+  first_player_win: 'common',
+  team_win: 'common',
+  enturmado: 'common',
+  tournament_first: 'common',
+  learn_first: 'common',
+  collection_100: 'common',
+  games_10: 'uncommon',
+  wins_10: 'uncommon',
+  streak_3: 'uncommon',
+  fast_win: 'uncommon',
+  deck_loyal: 'uncommon',
+  deck_variety: 'uncommon',
+  versatile: 'uncommon',
+  decks_5: 'uncommon',
+  groups_2: 'uncommon',
+  opponents_10: 'uncommon',
+  proxy_win: 'uncommon',
+  learn_path: 'uncommon',
+  learn_to_table: 'uncommon',
+  learn_commander: 'uncommon',
+  learn_challenges: 'uncommon',
+  collection_sets_10: 'uncommon',
+  collection_foils_10: 'uncommon',
+  collection_colors_5: 'uncommon',
+  collection_prints_3: 'uncommon',
+  games_50: 'rare',
+  wins_25: 'rare',
+  streak_5: 'rare',
+  nemesis: 'rare',
+  underdog_10: 'rare',
+  comeback: 'rare',
+  events_streak_4: 'rare',
+  tournament_top: 'rare',
+  learn_intermediate: 'rare',
+  learn_challenges_intermediate: 'rare',
+  collection_500: 'rare',
+  collection_sets_25: 'rare',
+  collection_legends_20: 'rare',
+  season_champion: 'mythic',
+  games_100: 'mythic',
+  wins_50: 'mythic',
+  months_12: 'mythic',
+  tournament_champion: 'mythic',
+  learn_master: 'mythic',
+};

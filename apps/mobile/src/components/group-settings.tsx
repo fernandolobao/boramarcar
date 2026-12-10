@@ -169,7 +169,7 @@ export function SeasonsCard({ groupId, canManage }: { groupId: string; canManage
       {seasons.loading ? (
         <Loading />
       ) : (seasons.data?.length ?? 0) === 0 ? (
-        <EmptyState>{t('seasonsEmpty')}</EmptyState>
+        <EmptyState sigil="ranking">{t('seasonsEmpty')}</EmptyState>
       ) : (
         (seasons.data ?? []).map((s) => (
           <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

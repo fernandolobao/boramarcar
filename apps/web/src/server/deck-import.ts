@@ -1,13 +1,11 @@
 import 'server-only';
 import {
-  attachCardData,
   DomainError,
   fetchScryfallCard,
   fetchScryfallCollection,
   fetchScryfallPrints,
   parseDeckText,
   isDomainError,
-  isRequestedPrint,
   resolveDeckImport,
   type DeckBoard,
   type DeckImportInput,
@@ -27,6 +25,7 @@ import {
   type Database,
 } from '@boramarcar/db';
 import { getEnv } from '@/env';
+import { resolveListNames } from './card-names';
 
 /**
  * Importa um deck: resolve a origem (URL ou texto), reaproveita cartas do cache local
@@ -52,16 +51,11 @@ export async function importDeck(
     }
     throw error;
   });
-  const cached = await findCachedCards(db, deck.entries);
-  const missing = attachCardData(deck.entries, cached).filter(
-    (entry) => !isRequestedPrint(entry, entry.card),
-  );
-  const { cards, notFound } = missing.length
-    ? await fetchScryfallCollection(missing, { fetch: fetchFn })
-    : { cards: [], notFound: [] };
+  // Nomes em português (LigaMagic) viram os em inglês, que o app guarda.
+  const { entries, cards, notFound } = await resolveListNames(db, deck.entries, fetchFn);
   const saved = await saveImportedDeck(db, {
     ownerId,
-    deck,
+    deck: { ...deck, entries },
     cards,
     format:
       format ??
@@ -76,8 +70,9 @@ export async function importDeck(
 export async function resolveCardByName(db: Database, name: string, fetchFn: FetchLike = fetch) {
   const cached = await findCachedCardByName(db, name);
   if (cached) return cached;
-  const { cards } = await fetchScryfallCollection([{ name }], { fetch: fetchFn });
-  return cards[0] ?? null;
+  // Também pelo nome em português (dicionário e, se preciso, a busca do nome impresso).
+  const { entries, cards } = await resolveListNames(db, [{ name }], fetchFn);
+  return cards[0] ?? (await findCachedCardByName(db, entries[0]!.name));
 }
 
 /**
@@ -129,14 +124,14 @@ export async function syncDeck(
       )
     ).entries;
   }
-  const cached = await findCachedCards(db, entries);
-  const missing = attachCardData(entries, cached).filter(
-    (entry) => !isRequestedPrint(entry, entry.card),
-  );
-  const { cards, notFound } = missing.length
-    ? await fetchScryfallCollection(missing, { fetch: fetchFn })
-    : { cards: [], notFound: [] };
-  const result = await syncDeckCards(db, { deckId: deck.id, userId: input.userId, entries, cards });
+  const resolved = await resolveListNames(db, entries, fetchFn);
+  const { cards, notFound } = resolved;
+  const result = await syncDeckCards(db, {
+    deckId: deck.id,
+    userId: input.userId,
+    entries: resolved.entries,
+    cards,
+  });
   // Lista colada é uma mudança feita aqui: o deck deixa de seguir a origem.
   if (input.text) await unlinkDeckSource(db, deck.id);
   return { ...result, notFound };
@@ -164,8 +159,11 @@ export async function resolveCardById(db: Database, id: string, fetchFn: FetchLi
 
 /** Impressões de uma carta (escolha da edição no editor). */
 /** Edições de uma carta (Scryfall), guardadas no cache compartilhado por 7 dias. */
-/** Chave do cache das impressões; a versão muda quando o formato guardado muda (v2: ilustrador). */
-export const printsCacheKey = (name: string) => `prints:v3:${name.trim().toLowerCase()}`;
+/**
+ * Chave do cache das impressões; a versão muda quando o formato guardado muda (v2: ilustrador;
+ * v4: edições em português, com a língua).
+ */
+export const printsCacheKey = (name: string) => `prints:v4:${name.trim().toLowerCase()}`;
 
 export const listCardPrints = async (db: Database, name: string, fetchFn: FetchLike = fetch) =>
   // `dedupePrints` também na leitura: listas guardadas antes da correção saram sem esperar o cache vencer.

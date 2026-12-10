@@ -1,27 +1,24 @@
 import type { ReactNode } from 'react';
-import { ManaSymbol } from './mana';
+import { Sigil, type SigilName } from './sigil';
 
 /**
- * Estado vazio com cara de ArcanaKin: os cinco símbolos de mana (decorativos, `aria-hidden`)
- * sobre um brilho suave, o texto e, se houver, uma ação. O texto é o conteúdo; os símbolos são
- * só enfeite.
+ * Estado vazio com cara de ArcanaKin: uma gravura arcana do assunto (decorativa, `aria-hidden`),
+ * que se desenha ao aparecer, sobre um brilho suave, o texto e, se houver, uma ação. O texto é o
+ * conteúdo; a gravura é só enfeite.
  */
 export function EmptyState({
   children,
   action,
-  symbols = ['W', 'U', 'B', 'R', 'G'],
+  sigil = 'mana',
 }: {
   children: ReactNode;
   action?: ReactNode;
-  symbols?: readonly string[];
+  /** Gravura do assunto (decks, encontros, ranking…); sem ela, o círculo das cinco cores. */
+  sigil?: SigilName;
 }) {
   return (
     <div className="empty-state flex flex-col items-center gap-3 rounded-2xl px-4 py-8 text-center">
-      <p className="flex gap-1.5 text-2xl" aria-hidden="true">
-        {symbols.map((s, i) => (
-          <ManaSymbol key={`${s}-${i}`} symbol={s} />
-        ))}
-      </p>
+      <Sigil name={sigil} className="text-fg-muted" />
       <div className="muted max-w-prose text-balance">{children}</div>
       {action}
     </div>

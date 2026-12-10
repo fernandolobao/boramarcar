@@ -56,9 +56,11 @@ const r = {
   exportDeck: await import('../decks/[deckId]/export/route'),
   publishDeck: await import('../decks/[deckId]/publish/route'),
   collectionMatches: await import('../decks/[deckId]/collection-matches/route'),
+  upgrades: await import('../decks/[deckId]/upgrades/route'),
   linePrint: await import('../decks/[deckId]/lines/print/route'),
   lines: await import('../decks/[deckId]/lines/route'),
   moveLine: await import('../decks/[deckId]/lines/move/route'),
+  commander: await import('../decks/[deckId]/commander/route'),
   proxies: await import('../decks/[deckId]/proxies/route'),
   deck: await import('../decks/[deckId]/route'),
   sync: await import('../decks/[deckId]/sync/route'),
@@ -100,6 +102,7 @@ const r = {
   announcements: await import('../admin/announcements/route'),
   announcement: await import('../admin/announcements/[announcementId]/route'),
   publish: await import('../admin/announcements/[announcementId]/publish/route'),
+  announcementImages: await import('../admin/announcements/images/route'),
   groupTournaments: await import('../groups/[groupId]/tournaments/route'),
   eventTournaments: await import('../events/[eventId]/tournaments/route'),
   tournament: await import('../tournaments/[tournamentId]/route'),
@@ -402,6 +405,12 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
     () => ({ deckId: ids[key]! }),
   ],
   [
+    `melhore com o que você já tem (${key})`,
+    r.upgrades.GET as Handler,
+    'GET',
+    () => ({ deckId: ids[key]! }),
+  ],
+  [
     `alternativas (${key})`,
     r.alternatives.GET as Handler,
     'GET',
@@ -439,6 +448,13 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
     'POST',
     () => ({ deckId: ids[key]! }),
     { name: 'Sol Ring', from: 'mainboard', to: 'maybeboard' },
+  ],
+  [
+    `tornar comandante (${key})`,
+    r.commander.POST as Handler,
+    'POST',
+    () => ({ deckId: ids[key]! }),
+    { name: 'Sol Ring', from: 'mainboard', mode: 'replace' },
   ],
   [
     `linha POST (${key})`,
@@ -920,6 +936,7 @@ const outsiderCases: Case[] = [
   ],
   // Avisos do ArcanaKin: só admins da plataforma (ADMIN_EMAILS); para os outros, a rota não existe.
   ['GET avisos (admin)', r.announcements.GET as Handler, 'GET', () => ({})],
+  ['POST imagem de aviso (admin)', r.announcementImages.POST as Handler, 'POST', () => ({}), {}],
   [
     'POST aviso (admin)',
     r.announcements.POST as Handler,

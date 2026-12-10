@@ -1,7 +1,7 @@
 import { fillDate } from './support/fill-date';
 import { expect, test } from '@playwright/test';
 import { AUTH_STATE } from './support/global-setup';
-import { monthlyKey } from './support/monthly-key';
+import { monthlyKey, personalKey } from './support/monthly-key';
 import { E2E_IDS } from './support/seed';
 import { pick } from './support/select';
 
@@ -107,6 +107,64 @@ test.describe('ranking e estatísticas', () => {
     // Mês inválido: página não encontrada.
     const missing = await page.goto(`/retrospectiva/${E2E_IDS.group}/2026-13`);
     expect(missing?.status()).toBe(404);
+    await context.close();
+  });
+
+  test('retrospectiva do ano: pelo link com o código, mês a mês e a imagem para compartilhar', async ({
+    browser,
+  }) => {
+    const year = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+    }).format(new Date(Date.now() - 7 * 86_400_000));
+    const key = monthlyKey(E2E_IDS.group, year);
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    // O código do mês não abre o ano.
+    const month = `${year}-01`;
+    const wrong = await page.goto(
+      `/retrospectiva/${E2E_IDS.group}/${year}?k=${monthlyKey(E2E_IDS.group, month)}`,
+    );
+    expect(wrong?.status()).toBe(404);
+    await page.goto(`/retrospectiva/${E2E_IDS.group}/${year}?k=${key}`);
+    await expect(page.getByText('Retrospectiva do ano')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Mês a mês' })).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('@e2e.test');
+    const image = await page.request.get(`/retrospectiva/${E2E_IDS.group}/${year}/imagem?k=${key}`);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toContain('image/png');
+    const noKey = await page.request.get(`/retrospectiva/${E2E_IDS.group}/${year}/imagem`);
+    expect(noKey.status()).toBe(404);
+    await context.close();
+  });
+
+  test('retrospectiva de cada pessoa: a própria pessoa vê e compartilha; outros só com o código', async ({
+    page,
+    browser,
+  }) => {
+    const year = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+    }).format(new Date(Date.now() - 7 * 86_400_000));
+    // Logada (Ana): vê o próprio ano, com compartilhar e a imagem.
+    await page.goto(`/retrospectiva/pessoa/e2e-ana/${year}`);
+    await expect(page.getByRole('heading', { level: 1, name: `Ana em ${year}` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Compartilhar' })).toBeVisible();
+    const image = await page.request.get(`/retrospectiva/pessoa/e2e-ana/${year}/imagem`);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toContain('image/png');
+    // A Ana não abre o ano da Bia sem o código.
+    const other = await page.goto(`/retrospectiva/pessoa/e2e-bia/${year}`);
+    expect(other?.status()).toBe(404);
+    // Sem login: só com o código.
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const anon = await context.newPage();
+    const noKey = await anon.goto(`/retrospectiva/pessoa/e2e-ana/${year}`);
+    expect(noKey?.status()).toBe(404);
+    await anon.goto(`/retrospectiva/pessoa/e2e-ana/${year}?k=${personalKey('e2e-ana', year)}`);
+    await expect(anon.getByRole('heading', { level: 1, name: `Ana em ${year}` })).toBeVisible();
+    await expect(anon.locator('main')).not.toContainText('@e2e.test');
+    await expect(anon.locator('main')).not.toContainText('Mesa de Quinta');
     await context.close();
   });
 });

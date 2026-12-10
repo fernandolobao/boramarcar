@@ -25,9 +25,14 @@ import { TimeField } from './ds/time-field';
 import { TableSuggestions } from './table-suggestions';
 import { DeckCreateForm, DeckImportForm, PublishDeck } from './deck-forms';
 import { EmptyState } from './empty-state';
+import { ManaOrb } from './mana-orb';
 import { BracketCard, HandOdds, ManaBaseTable } from './deck-analysis';
 import { OpeningHand } from './opening-hand';
 import { DeckRoles, RefreshAnalysis } from './deck-roles';
+import { DeckUpgrades } from './deck-upgrades';
+import { WantsPanel } from './wants-panel';
+import { MissingCards } from './missing-cards';
+import { DailyQuiz } from './daily-quiz';
 import { DeckComparisonCard } from './deck-comparison';
 import { openingHandOdds } from '@boramarcar/core';
 import { EventManage, EventStatusBadge } from './event-manage';
@@ -193,6 +198,12 @@ const cases: [string, ReactElement][] = [
     />,
   ],
   ['EmptyState', <EmptyState key="empty">Nenhum encontro marcado.</EmptyState>],
+  [
+    'ManaOrb',
+    <p key="orb" role="status">
+      <ManaOrb state="working" size={32} /> Calculando…
+    </p>,
+  ],
   [
     'EventManage',
     <EventManage
@@ -470,6 +481,77 @@ const cases: [string, ReactElement][] = [
     />,
   ],
   ['RefreshAnalysis', <RefreshAnalysis key="ra" deckId="d" stale />],
+  ['DeckUpgrades', <DeckUpgrades key="du" deckId="d" />],
+  [
+    'WantsPanel',
+    <WantsPanel
+      key="wp"
+      view={{
+        sharing: false,
+        wants: [
+          {
+            name: 'Sol Ring',
+            missing: 1,
+            decks: [{ id: 'd1', name: 'Pronto', missing: 1 }],
+            haves: [{ userId: 'b', name: 'Bia', free: 2 }],
+          },
+        ],
+        iHave: [{ name: 'Cultivate', free: 1, wantedBy: [{ userId: 'c', name: 'Caio' }] }],
+      }}
+    />,
+  ],
+  [
+    'DailyQuiz',
+    <DailyQuiz
+      key="dq"
+      question="Qual destas frases explica “Voar”?"
+      options={[
+        'Pode bloquear criaturas com voar.',
+        'Só pode ser bloqueada por criaturas com … ou alcance.',
+      ]}
+      locale="pt-BR"
+      initial={null}
+    />,
+  ],
+  [
+    'DailyQuiz (respondido)',
+    <DailyQuiz
+      key="dq2"
+      question="Qual destas frases explica “Voar”?"
+      options={['A', 'B']}
+      locale="pt-BR"
+      initial={{
+        choice: 0,
+        correct: false,
+        options: [
+          { text: 'A', correct: false, why: 'Essa é a explicação de “Alcance”.' },
+          { text: 'B', correct: true, why: 'Isso: Voar.' },
+        ],
+      }}
+    />,
+  ],
+  [
+    'MissingCards',
+    <MissingCards
+      key="mc"
+      sharing={false}
+      showDecks
+      cards={[
+        {
+          name: 'Sol Ring',
+          missing: 2,
+          decks: [{ id: 'd1', name: 'Pronto', missing: 2 }],
+          haves: [{ userId: 'b', name: 'Bia', free: 1 }],
+        },
+        {
+          name: 'Cultivate',
+          missing: 1,
+          decks: [{ id: 'd2', name: 'Ideia', missing: 1 }],
+          haves: [],
+        },
+      ]}
+    />,
+  ],
   [
     'DeckRoles',
     <DeckRoles
@@ -719,7 +801,8 @@ describe('acessibilidade dos componentes (axe-core)', () => {
               id: 'a1',
               kind: 'admin',
               title: 'Rascunho',
-              body: 'Texto',
+              body: '<p><strong>Texto</strong> rico</p>',
+              format: 'html',
               groupId: null,
               groupName: null,
               status: 'draft',
@@ -730,6 +813,7 @@ describe('acessibilidade dos componentes (axe-core)', () => {
               kind: 'changelog',
               title: 'Novidades',
               body: 'Texto',
+              format: 'text',
               groupId: 'g1',
               groupName: 'Mesa de Quinta',
               status: 'published',

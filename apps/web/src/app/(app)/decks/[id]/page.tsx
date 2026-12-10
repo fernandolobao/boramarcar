@@ -22,6 +22,7 @@ import {
   compareWithCommanderDecks,
   draftCollectionMatches,
   getDeck,
+  getWantsView,
   listDismissedTips,
 } from '@boramarcar/db';
 import { notFound } from 'next/navigation';
@@ -45,6 +46,8 @@ import { ModalButton } from '@/components/modal-button';
 import { OpeningHand } from '@/components/opening-hand';
 import { DeckComparisonCard } from '@/components/deck-comparison';
 import { DeckRoles, RefreshAnalysis } from '@/components/deck-roles';
+import { DeckUpgrades } from '@/components/deck-upgrades';
+import { MissingCards } from '@/components/missing-cards';
 import { DeckActions } from '@/components/deck-tools';
 import { ColorIdentity } from '@/components/deck-visual';
 import { runAfterResponse } from '@/server/background';
@@ -126,6 +129,13 @@ export default async function DeckPage({ params, searchParams }: Props) {
         label: printLabel(o),
       })),
     }));
+  // Procuro / Tenho (17.5): o que falta neste deck (proxies; no rascunho, o que não está livre).
+  const wants = deck.isOwner ? await getWantsView(getDb(), user.id) : null;
+  const missingHere = (wants?.wants ?? []).flatMap((w) => {
+    const here = w.decks.find((d) => d.id === deck.id);
+    return here ? [{ ...w, missing: here.missing }] : [];
+  });
+  const tw = await getTranslations('wants');
   const ta = await getTranslations('analysis');
   const tc = await getTranslations('common');
   const tf = await getTranslations('formats');
@@ -209,6 +219,11 @@ export default async function DeckPage({ params, searchParams }: Props) {
             collectorNumber: l.card.collectorNumber,
             priceUsd: l.card.priceUsd,
             priceUsdFoil: l.card.priceUsdFoil,
+            oracleId: l.card.oracleId,
+            oracleText: l.card.oracleText,
+            power: l.card.power,
+            toughness: l.card.toughness,
+            faces: l.card.faces,
           }
         : null,
     }));
@@ -393,6 +408,15 @@ export default async function DeckPage({ params, searchParams }: Props) {
             />
           )}
 
+          {wants && missingHere.length > 0 && (
+            <section className="card space-y-3" aria-labelledby="deck-missing-title">
+              <h2 id="deck-missing-title" className="section-title mb-0">
+                {tw('missingDeckTitle')}
+              </h2>
+              <MissingCards cards={missingHere} showDecks={false} sharing={wants.sharing} />
+            </section>
+          )}
+
           {deck.viewedAsAdmin && (
             <p
               role="note"
@@ -422,7 +446,7 @@ export default async function DeckPage({ params, searchParams }: Props) {
                   content: (
                     <div className="space-y-6">
                       <DeckScore analysis={analysis} formatName={formatName} />
-                      <RefreshAnalysis deckId={deck.id} stale={deck.analysisStale} />
+                      <RefreshAnalysis deckId={deck.id} stale={deck.analysisStale} stops={flow} />
                       <section className="border-t border-line pt-6">
                         <DeckValidation
                           analysis={analysis}
@@ -500,6 +524,8 @@ export default async function DeckPage({ params, searchParams }: Props) {
                   title: ta('tabs.roles'),
                   content: (
                     <div className="space-y-6">
+                      {/* Melhore com o que você já tem (17.2): só o dono, em formatos com metas. */}
+                      {deck.isOwner && profile.roleTargets && <DeckUpgrades deckId={deck.id} />}
                       <DeckRoles
                         deckId={deck.id}
                         roles={analysis.roles}
@@ -566,6 +592,7 @@ export default async function DeckPage({ params, searchParams }: Props) {
           <DeckCards
             deckId={deck.id}
             lines={deck.lines}
+            deckFormat={deck.format}
             isOwner={deck.isOwner}
             inCollection={inCollection}
             identity={commanderIdentity}

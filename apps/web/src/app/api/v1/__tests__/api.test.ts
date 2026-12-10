@@ -71,6 +71,8 @@ describe('API v1 — fluxo de grupo, disponibilidade, encontro, partidas e ranki
     asUser(ana);
     const memberList = await call(members.GET, { params: { groupId } });
     expect(memberList.body!.members).toHaveLength(4);
+    // Ninguém fez a trilha "Aprender a jogar": ninguém aparece como pronto para a primeira mesa.
+    expect(memberList.body!.members[0]).toHaveProperty('readyForFirstTable', false);
 
     const loc = await call(locations.POST, {
       method: 'POST',

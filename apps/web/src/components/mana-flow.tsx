@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
+import { hasGpu } from '@/lib/gpu';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DEFAULT_FLOW, normalizeFlow, sampleFlow, type FlowStop } from '@boramarcar/tokens/flow';
 
 /* ---------- Paleta da página ----------
@@ -24,6 +26,15 @@ export function ManaFlowColors({ stops }: { stops: FlowStop[] }) {
     return () => setPageFlow(null);
   }, [key]);
   return null;
+}
+
+/** Cores do fluxo na página atual (`null`: o espectro padrão). O orbe da marca usa as mesmas. */
+export function useFlowStops() {
+  return useSyncExternalStore(
+    subscribe,
+    () => pageFlow,
+    () => null,
+  );
 }
 
 /* ---------- Desenho ---------- */
@@ -275,11 +286,12 @@ const isDark = () => {
 };
 
 /**
- * Fluxo de mana: fios iridescentes que descem a página em curvas, como mana fluindo. Cores da
- * página (`ManaFlowColors`) ou o espectro padrão. Só decoração (`aria-hidden`), atrás do
- * conteúdo; com "reduzir movimento" fica parado; pausa fora da tela e com a aba escondida.
+ * Fluxo de mana em canvas 2D (o clássico): fios iridescentes que descem a página em curvas, como
+ * mana fluindo. Cores da página (`ManaFlowColors`) ou o espectro padrão. Só decoração
+ * (`aria-hidden`), atrás do conteúdo; com "reduzir movimento" fica parado; pausa fora da tela e
+ * com a aba escondida. Fica para quem não tem WebGL2 (ou pede `?aura=classica`).
  */
-export function ManaFlow() {
+function ManaFlowClassic() {
   const ref = useRef<HTMLCanvasElement>(null);
   const stops = useSyncExternalStore(
     subscribe,
@@ -389,4 +401,56 @@ export function ManaFlow() {
   }, []);
 
   return <canvas ref={ref} className="mana-flow" aria-hidden="true" />;
+}
+
+/** A aura em WebGL só carrega quando vai aparecer (o shader não vai no pacote da página). */
+const AuraGL = dynamic(() => import('./aura/aura-gl'), { ssr: false });
+
+/**
+ * Fluxo de mana (fundo das telas do app): a aura em WebGL2 (o mesmo shader do app), com a
+ * clássica (canvas 2D) para quem não tem placa de vídeo, economiza dados, pede `?aura=classica`
+ * ou perde o contexto do WebGL no meio do caminho.
+ */
+export function ManaFlow() {
+  const [mode, setMode] = useState<'gl' | 'classic' | null>(null);
+  const [dark, setDark] = useState(false);
+  const [still, setStill] = useState(false);
+  const stops = useSyncExternalStore(
+    subscribe,
+    () => pageFlow,
+    () => null,
+  );
+  useEffect(() => {
+    // Decidido no navegador (depende de WebGL, do endereço e do tema).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMode(hasGpu() ? 'gl' : 'classic');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const dark = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => {
+      setDark(isDark());
+      setStill(reduce.matches);
+    };
+    update();
+    const themeObserver = new MutationObserver(update);
+    themeObserver.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    reduce.addEventListener('change', update);
+    dark.addEventListener('change', update);
+    return () => {
+      themeObserver.disconnect();
+      reduce.removeEventListener('change', update);
+      dark.removeEventListener('change', update);
+    };
+  }, []);
+  if (mode === 'gl') {
+    return (
+      <AuraGL
+        stops={stops ?? DEFAULT_FLOW}
+        dark={dark}
+        still={still}
+        onFail={() => setMode('classic')}
+      />
+    );
+  }
+  if (mode === 'classic') return <ManaFlowClassic />;
+  return null;
 }

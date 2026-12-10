@@ -2,23 +2,21 @@
 
 import type { WeekGrid } from '@boramarcar/core/availability';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import * as Sentry from '@sentry/nextjs';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, useTransition, type KeyboardEvent } from 'react';
 import { api, ApiError } from '@/lib/api';
-import { FormError, useApiAction } from './use-api-action';
+import { FormError } from './use-api-action';
 
-/**
- * DIAGNÓSTICO TEMPORÁRIO (03/12/2026): no Samsung Internet, tocar nas células não marca para
- * uma jogadora (outros botões funcionam; não reproduz em emulação). Avisa o Sentry (sem dados
- * pessoais: o navegador e a versão vêm do próprio Sentry) em que ponto o toque se perde. Remover
- * depois de achar a causa.
- */
-const diag = (step: string, extra: Record<string, unknown> = {}) =>
-  Sentry.captureMessage(`[grade-disponibilidade] ${step}`, {
-    level: 'warning',
-    tags: { diag: 'availability-grid' },
-    extra,
-  });
+/** Erros com mensagem própria (os outros viram o genérico). */
+const KNOWN_ERRORS = new Set<string>([
+  'invalid_input',
+  'unauthorized',
+  'forbidden',
+  'not_found',
+  'conflict',
+  'upstream_error',
+  'rate_limited',
+]);
 
 interface Props {
   groupId: string;
@@ -34,7 +32,10 @@ interface Props {
 export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) {
   const t = useTranslations('availability');
   const format = useFormatter();
-  const { run, error, pending } = useApiAction();
+  const te = useTranslations('errors');
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const [active, setActive] = useState<[number, number]>([0, 0]); // [hora, dia]
   // Atualização otimista: a célula muda no toque (num celular com rede lenta, refazer a página
   // levava ~2,5 s e parecia que o toque não tinha funcionado). Quando os dados novos chegam do
@@ -48,49 +49,13 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   const mineOf = (dayIndex: number, hourIndex: number) =>
     optimistic.get(`${dayIndex}:${hourIndex}`) ?? grid.cells[dayIndex]![hourIndex]!.mine;
   const cellRefs = useRef<(HTMLButtonElement | null)[][]>([]);
-  /** Toque terminado que ainda não virou clique (diagnóstico). */
-  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Onde o toque começou e quantos avisos de toque cancelado já foram (diagnóstico). */
-  const tapStart = useRef<{ x: number; y: number } | null>(null);
-  const cancelReports = useRef(0);
-  const tableRef = useRef<HTMLTableElement>(null);
-  // Diagnóstico: toque dentro da área visível da grade que o navegador entrega a OUTRO elemento
-  // (hipótese: o recorte/transform das seções empilhadas desatualizado no hit-test). Avisa quem
-  // recebeu o toque e o que está empilhado no ponto (tag, classes, data-stack; nada pessoal).
-  useEffect(() => {
-    let reports = 0;
-    const describe = (node: EventTarget | Element | null) => {
-      if (!(node instanceof Element)) return String(node);
-      const classes = (node.getAttribute('class') ?? '').split(/\s+/).slice(0, 3).join('.');
-      const stack = node.closest('[data-stack]')?.getAttribute('data-stack');
-      return `${node.tagName.toLowerCase()}${classes ? `.${classes}` : ''}${stack ? ` [stack=${stack}]` : ''}`;
-    };
-    const onDown = (e: PointerEvent) => {
-      const table = tableRef.current;
-      if (!table || e.pointerType === 'mouse' || reports >= 3) return;
-      const r = table.getBoundingClientRect();
-      const inside =
-        e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      if (!inside || (e.target instanceof Node && table.contains(e.target))) return;
-      reports += 1;
-      diag('toque na grade caiu fora dela', {
-        pointerType: e.pointerType,
-        target: describe(e.target),
-        stack:
-          typeof document.elementsFromPoint === 'function'
-            ? document.elementsFromPoint(e.clientX, e.clientY).slice(0, 3).map(describe)
-            : null,
-      });
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, []);
-  // Diagnóstico: a grade abriu no Samsung Internet (o navegador do problema)? Sem dado pessoal: só
-  // a largura da tela; navegador e versão vêm do próprio Sentry.
-  useEffect(() => {
-    if (/SamsungBrowser/.test(navigator.userAgent))
-      diag('grade aberta', { width: window.innerWidth });
-  }, []);
+  /**
+   * Cada toque grava sozinho (antes, um toque com outro ainda gravando era descartado: num celular
+   * com rede lenta, tocar em várias células seguidas marcava só algumas). Toques na mesma célula
+   * gravam em fila, na ordem; a página atualiza uma vez, quando não sobra nenhum pedido.
+   */
+  const queues = useRef(new Map<string, Promise<unknown>>());
+  const inFlight = useRef(0);
   const names = new Map(members.map((m) => [m.userId, m.name]));
   const dayDate = (day: string) => new Date(`${day}T12:00:00Z`);
 
@@ -119,36 +84,35 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
   };
 
   const toggle = (dayIndex: number, hourIndex: number) => {
-    if (tapTimer.current) clearTimeout(tapTimer.current);
-    tapTimer.current = null;
     const cell = grid.cells[dayIndex]![hourIndex]!;
     const mine = mineOf(dayIndex, hourIndex);
     if (mine === 'weekly') return;
-    if (pending) diag('clique com outro pedido em andamento');
     const key = `${dayIndex}:${hourIndex}`;
     const next = mine === 'none' ? 'once' : 'none';
-    // O otimista só entra quando o pedido sai de fato (um segundo toque com outro no ar é
-    // ignorado pelo useApiAction e não deve mudar a célula).
-    void run(async () => {
-      setOptimistic((m) => new Map(m).set(key, next));
-      try {
-        return await api(`/api/v1/groups/${groupId}/availability/range`, {
+    setError(null);
+    setOptimistic((m) => new Map(m).set(key, next));
+    inFlight.current += 1;
+    const previous = queues.current.get(key) ?? Promise.resolve();
+    const request = previous
+      .catch(() => undefined)
+      .then(() =>
+        api(`/api/v1/groups/${groupId}/availability/range`, {
           method: 'PUT',
-          body: { start: cell.start, end: cell.end, available: mine === 'none' },
-        });
-      } catch (error) {
-        setOptimistic((m) => {
-          const copy = new Map(m);
-          copy.delete(key);
-          return copy;
-        });
-        diag('pedido falhou', {
-          status: error instanceof ApiError ? error.status : null,
-          code: error instanceof ApiError ? error.code : String(error),
-        });
-        throw error;
-      }
-    });
+          body: { start: cell.start, end: cell.end, available: next === 'once' },
+        }),
+      )
+      .catch((e: unknown) => {
+        // Falhou: a célula volta ao que era e o erro aparece embaixo da grade.
+        setOptimistic((m) => new Map(m).set(key, mine));
+        const code = e instanceof ApiError ? e.code : 'internal_error';
+        setError(te((KNOWN_ERRORS.has(code) ? code : 'internal_error') as 'internal_error'));
+      })
+      .finally(() => {
+        inFlight.current -= 1;
+        if (queues.current.get(key) === request) queues.current.delete(key);
+        if (inFlight.current === 0) startTransition(() => router.refresh());
+      });
+    queues.current.set(key, request);
   };
 
   const first = grid.days[0]!;
@@ -179,7 +143,6 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
       <div className="overflow-x-auto">
         {/* <table role="grid"> é o padrão de grade de dados do ARIA APG; a regra do lint é um falso positivo. */}
         <table
-          ref={tableRef}
           role="grid" // eslint-disable-line jsx-a11y/no-noninteractive-element-to-interactive-role
           aria-describedby="grid-hint"
           aria-readonly={false}
@@ -272,36 +235,11 @@ export function AvailabilityGrid({ groupId, grid, members, minPlayers }: Props) 
                         tabIndex={isActive ? 0 : -1}
                         aria-label={label}
                         aria-pressed={mine !== 'none'}
-                        aria-disabled={mine === 'weekly' || pending}
+                        aria-disabled={mine === 'weekly'}
                         title={label}
                         onFocus={() => setActive([hourIndex, dayIndex])}
                         onKeyDown={(e) => onKeyDown(e, hourIndex, dayIndex)}
                         onClick={() => toggle(dayIndex, hourIndex)}
-                        // Diagnóstico: toque cancelado (o navegador tratou como rolagem; não
-                        // vira clique nem pointerup). Até 5 avisos por página.
-                        onPointerDown={(e) => {
-                          tapStart.current = { x: e.clientX, y: e.clientY };
-                        }}
-                        onPointerCancel={(e) => {
-                          if (e.pointerType === 'mouse' || cancelReports.current >= 5) return;
-                          cancelReports.current += 1;
-                          const start = tapStart.current;
-                          diag('toque cancelado', {
-                            pointerType: e.pointerType,
-                            moved: start
-                              ? Math.round(Math.hypot(e.clientX - start.x, e.clientY - start.y))
-                              : null,
-                          });
-                        }}
-                        // Diagnóstico: toque que termina sem virar clique em 1,2 s.
-                        onPointerUp={(e) => {
-                          if (e.pointerType === 'mouse') return;
-                          if (tapTimer.current) clearTimeout(tapTimer.current);
-                          tapTimer.current = setTimeout(
-                            () => diag('toque sem clique', { pointerType: e.pointerType }),
-                            1200,
-                          );
-                        }}
                         className={[
                           // touch-manipulation: sem a espera do toque duplo (zoom) e menos chance
                           // de o navegador confundir o toque com um gesto na área que rola.

@@ -440,7 +440,11 @@ describe('cliente da API', () => {
         }),
       )
       .mockResolvedValueOnce(
-        json({ members: [{ userId: 'u1', name: 'Ana', image: null, role: 'owner' }] }),
+        json({
+          members: [
+            { userId: 'u1', name: 'Ana', image: null, role: 'owner', readyForFirstTable: true },
+          ],
+        }),
       );
     const api = createApiClient({
       baseUrl: 'https://www.arcanakin.com.br',
@@ -461,7 +465,7 @@ describe('cliente da API', () => {
     expect(fetchMock.mock.calls[1]![0]).toBe(
       'https://www.arcanakin.com.br/api/v1/groups/g1/members',
     );
-    expect(members[0]).toMatchObject({ name: 'Ana', role: 'owner' });
+    expect(members[0]).toMatchObject({ name: 'Ana', role: 'owner', readyForFirstTable: true });
   });
 
   it('perfil do jogador: datas convertidas e conquistas tipadas', async () => {
@@ -1162,6 +1166,137 @@ describe('cliente da API', () => {
       'PATCH /collection/c1',
       'DELETE /collection/c1',
     ]);
+  });
+
+  it('busca de cartas na identidade do comandante e identidade da carta pelo nome (11.5)', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ names: ['Llanowar Elves'] }))
+      .mockResolvedValueOnce(
+        json({ card: { name: 'Lightning Bolt', imageUri: null, colorIdentity: ['R'] } }),
+      );
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(await api.cards.autocomplete('ll', 'GU')).toEqual([
+      { name: 'Llanowar Elves', printedName: null },
+    ]);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/cards/autocomplete?q=ll&identity=GU',
+    );
+    expect((await api.cards.named('Lightning Bolt'))?.colorIdentity).toEqual(['R']);
+  });
+
+  it('melhore com o que você já tem (17.2): coleção por função e as mais baratas', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          roles: [
+            {
+              role: 'removal',
+              have: 2,
+              target: 8,
+              cards: [{ name: 'Murder', manaCost: '{1}{B}{B}', free: 1, owned: 2 }],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        json({ query: 'q', cards: [{ name: 'Murder', priceUsd: '0.25', priceBrl: 1.4 }] }),
+      );
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const roles = await api.decks.upgrades('d1');
+    expect(roles[0]).toMatchObject({ role: 'removal', cards: [{ name: 'Murder', free: 1 }] });
+    const cheap = await api.decks.alternatives('d1', 'removal', 4, 'price');
+    expect(cheap.cards[0]).toMatchObject({ priceBrl: 1.4 });
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/decks/d1/upgrades',
+    );
+    expect(fetchMock.mock.calls[1]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/decks/d1/alternatives?role=removal&maxCmc=4&sort=price',
+    );
+  });
+
+  it('procuro / tenho (17.5): o que falta nos decks', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          sharing: false,
+          wants: [
+            {
+              name: 'Sol Ring',
+              missing: 1,
+              decks: [{ id: 'd1', name: 'Ideia', missing: 1 }],
+              haves: [],
+            },
+          ],
+          iHave: [],
+        }),
+      )
+      .mockResolvedValueOnce(json({ sharing: true }));
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect((await api.me.wants()).wants[0]).toMatchObject({ name: 'Sol Ring', missing: 1 });
+    expect(await api.me.setWantSharing(true)).toEqual({ sharing: true });
+    const calls = (fetchMock.mock.calls as [string, RequestInit][]).map(
+      (c) => `${c[1].method ?? 'GET'} ${c[0].replace('https://www.arcanakin.com.br/api/v1', '')}`,
+    );
+    expect(calls).toEqual(['GET /me/wants', 'PUT /me/wants/sharing']);
+  });
+
+  it('desafio do dia (17.6): pergunta sem as respostas certas e resposta comentada', async () => {
+    const result = {
+      choice: 1,
+      correct: true,
+      options: [
+        { text: 'A', correct: false, why: 'a' },
+        { text: 'B', correct: true, why: 'b' },
+      ],
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({
+          day: '2026-12-10',
+          question: {
+            day: '2026-12-10',
+            itemId: 'glossary:voar',
+            kind: 'glossary',
+            title: 'O que faz “Voar”?',
+            question: 'Qual destas frases explica “Voar”?',
+            lesson: 'combate',
+            options: ['A', 'B'],
+          },
+          answer: null,
+          streak: 2,
+          month: '2026-12',
+          ranking: [{ userId: 'u1', name: 'Ana', correct: 3, answered: 4 }],
+          history: [{ day: '2026-12-09', title: 'Atropelar', correct: true }],
+        }),
+      )
+      .mockResolvedValueOnce(json(result));
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    const view = await api.me.daily('en');
+    expect(view.question.options).toEqual(['A', 'B']);
+    expect(await api.me.answerDaily(1, 'en')).toEqual(result);
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      'https://www.arcanakin.com.br/api/v1/me/daily?locale=en',
+    );
+    expect(JSON.parse(String((fetchMock.mock.calls[1]![1] as RequestInit).body))).toEqual({
+      choice: 1,
+      locale: 'en',
+    });
   });
 
   it('configurações do grupo e temporadas', async () => {

@@ -9,7 +9,12 @@ test('política de privacidade é pública, com índice e contato', async ({ pag
   await page.getByRole('link', { name: '8. Os seus direitos' }).click();
   await expect(page).toHaveURL(/#direitos$/);
   await expect(page.getByRole('heading', { name: '8. Os seus direitos' })).toBeInViewport();
-  await expect(page.getByRole('link', { name: /@/ })).toHaveAttribute('href', /^mailto:/);
+  // O e-mail de contato da política (o rodapé também tem um, fora do <main>).
+  await expect(page.getByRole('main').getByRole('link', { name: /@/ })).toHaveAttribute(
+    'href',
+    /^mailto:/,
+  );
+  await expect(page.getByRole('contentinfo')).toBeVisible();
 });
 
 test.describe('privacidade e dados', () => {

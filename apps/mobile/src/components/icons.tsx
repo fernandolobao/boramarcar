@@ -6,6 +6,7 @@
  * visível; botão só com ícone precisa de `accessibilityLabel`.
  */
 import {
+  Coins,
   Award,
   BadgeCheck,
   Bell,
@@ -106,9 +107,16 @@ import {
   Compass,
   Info,
   NotebookPen,
+  Sparkles,
+  Palette,
+  GalleryVerticalEnd,
 } from 'lucide-react-native';
 
 export const Icons = {
+  // Conquistas de coleção.
+  foil: Sparkles,
+  manaColors: Palette,
+  editions: GalleryVerticalEnd,
   // Ações genéricas
   add: Plus,
   edit: Pencil,
@@ -133,6 +141,8 @@ export const Icons = {
   ranking: Trophy,
   decks: Layers,
   collection: LibraryBig,
+  /** Preço de carta (as mais baratas para comprar). */
+  price: Coins,
   group: Users,
   profile: CircleUserRound,
   back: ArrowLeft,

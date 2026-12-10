@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { AnnouncementBody } from './announcement-body';
 import { Icon, type IconName } from './icons';
 
 /** Notificação já serializada (datas em texto) para o cliente. */
@@ -35,7 +36,8 @@ export function notificationHref(item: InboxEntry): string | null {
     case 'nudge':
       return `/eventos/${item.data.eventId}`;
     case 'achievement':
-      return '/perfil';
+      // Abre o perfil já na aba "Finalizadas", na altura das conquistas.
+      return '/perfil?conquistas=finalizadas#conquistas';
     case 'podium':
       return '/ranking';
     case 'monthly':
@@ -95,7 +97,7 @@ function useNotificationText() {
           text: item.storeNotice?.text ?? '',
         });
       case 'tournament': {
-        const name = item.tournamentName ?? '';
+        const name = item.tournamentName || t('tournamentUnnamed');
         if (d.event === 'finished') return t('tournamentFinished', { name });
         return d.table === null
           ? t('tournamentBye', { name, round: d.round })
@@ -104,11 +106,14 @@ function useNotificationText() {
       case 'monthly':
         return t('monthly', {
           group: item.groupName ?? '',
-          month: format.dateTime(new Date(`${d.month}-15T12:00:00Z`), {
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'UTC',
-          }),
+          // Retrospectiva do ano (17.1): o período é só o ano.
+          month: /^\d{4}$/.test(d.month)
+            ? d.month
+            : format.dateTime(new Date(`${d.month}-15T12:00:00Z`), {
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              }),
         });
       case 'podium':
         return t('podium', {
@@ -184,8 +189,11 @@ export function NotificationList({ items }: { items: InboxEntry[] }) {
                   {text(item)}
                 </span>
                 {item.announcement && (
-                  // Texto simples do aviso, com as quebras de linha que o admin escreveu.
-                  <span className="block whitespace-pre-line">{item.announcement.body}</span>
+                  // Texto do aviso: simples (com as quebras de linha) ou rico (do editor).
+                  <AnnouncementBody
+                    body={item.announcement.body}
+                    format={item.announcement.format}
+                  />
                 )}
                 <span className="muted block text-sm">
                   {item.groupName && item.kind !== 'podium' ? `${item.groupName} · ` : ''}
@@ -203,10 +211,11 @@ export function NotificationList({ items }: { items: InboxEntry[] }) {
           );
           return (
             // O bloco inteiro (texto, "Nova" e "Marcar como lida") tem o mesmo padding e o mesmo
-            // fundo ao passar o mouse; o botão fica dentro dele, alinhado ao centro.
+            // fundo ao passar o mouse; o botão fica dentro dele, alinhado ao topo (num aviso longo,
+            // no centro ele ficava longe do título).
             <li
               key={item.id}
-              className="flex items-center gap-3 rounded-lg p-3 has-[a:hover]:bg-surface-muted"
+              className="flex items-start gap-3 rounded-lg p-3 has-[a:hover]:bg-surface-muted"
             >
               {href ? (
                 <Link

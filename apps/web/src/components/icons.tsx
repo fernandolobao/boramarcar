@@ -7,6 +7,7 @@
  */
 import {
   Award,
+  Coins,
   BadgeCheck,
   Bell,
   CalendarCheck,
@@ -107,11 +108,46 @@ import {
   Compass,
   Info,
   NotebookPen,
+  Sparkles,
+  Palette,
+  GalleryVerticalEnd,
+  ArrowDownToLine,
+  Bold,
+  Italic,
+  Underline,
+  Strikethrough,
+  ImagePlus,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  ListOrdered,
+  Heading2,
+  Quote,
+  Unlink,
 } from 'lucide-react';
 
 export type { LucideIcon };
 
 export const Icons = {
+  // Conquistas de coleção.
+  foil: Sparkles,
+  manaColors: Palette,
+  editions: GalleryVerticalEnd,
+  // Editor de texto rico (avisos do /admin).
+  textBold: Bold,
+  textItalic: Italic,
+  textUnderline: Underline,
+  textStrike: Strikethrough,
+  textHeading: Heading2,
+  textQuote: Quote,
+  listBulleted: List,
+  listNumbered: ListOrdered,
+  alignLeft: AlignLeft,
+  alignCenter: AlignCenter,
+  alignRight: AlignRight,
+  insertLink: Link2,
+  removeLink: Unlink,
+  insertImage: ImagePlus,
   // Ações genéricas
   add: Plus,
   edit: Pencil,
@@ -136,6 +172,8 @@ export const Icons = {
   ranking: Trophy,
   decks: Layers,
   collection: LibraryBig,
+  /** Preço de carta (as mais baratas para comprar). */
+  price: Coins,
   group: Users,
   profile: CircleUserRound,
   back: ArrowLeft,
@@ -162,6 +200,10 @@ export const Icons = {
   join: UserPlus,
   switchGroup: ArrowLeftRight,
   swap: ArrowLeftRight,
+  /** Tornar a carta comandante do deck. */
+  makeCommander: Crown,
+  /** Tirar a carta da zona de comando (ela volta ao deck principal). */
+  removeCommander: ArrowDownToLine,
   done: Check,
   /** Deck em rascunho (11.2). */
   draft: NotebookPen,

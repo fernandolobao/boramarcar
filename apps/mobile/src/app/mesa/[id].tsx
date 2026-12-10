@@ -1,6 +1,7 @@
 import {
   tableLiveOf,
   tableReducer,
+  seatColor,
   type TableAction,
   type TableState,
 } from '@boramarcar/core/table';
@@ -15,6 +16,8 @@ import { AppText, ErrorState, Loading, styles } from '@/components/ui';
 import { TableBoard } from '@/components/table/board';
 import { TableFinishScreen } from '@/components/table/finish';
 import { TableSetupScreen } from '@/components/table/setup';
+import { PortalLayer } from '@/components/portal-layer';
+import { firePortal } from '@/lib/portal';
 import { api } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { clearTable, loadTable, saveTable } from '@/lib/table-store';
@@ -68,6 +71,8 @@ export default function TableScreen() {
   const [phase, setPhase] = useState<'setup' | 'playing' | 'finish'>('setup');
 
   const start = (next: TableState) => {
+    // O portal se abre nas cores das áreas: o começo da partida.
+    firePortal({ colors: next.players.map((_, i) => seatColor(next, i)) });
     saveTable(id, next);
     setState(next);
     setPhase('playing');
@@ -141,6 +146,7 @@ export default function TableScreen() {
           onExit={leave}
           canChooseColors={Boolean(features.data?.tableColors)}
         />
+        <PortalLayer />
       </>
     );
   }

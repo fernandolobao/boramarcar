@@ -5,6 +5,8 @@ export const TIP_IDS = ['deck-analysis', 'table', 'collection', 'ranking'] as co
 export type TipId = (typeof TIP_IDS)[number];
 import {
   deckComparisonSchema,
+  dailyResultSchema,
+  dailyViewSchema,
   groupRecordsSchema,
   tournamentSummarySchema,
   storePublicSchema,
@@ -162,6 +164,45 @@ export function createApiClient(options: ApiClientOptions) {
 
   return {
     me: {
+      /**
+       * Procuro / Tenho (17.5): o que falta nos decks da pessoa (com quem dos grupos tem cópia livre,
+       * entre quem compartilha), o que falta nos decks de quem compartilha e ela tem, e se ela
+       * compartilha.
+       */
+      wants: async () =>
+        request(
+          'GET',
+          '/me/wants',
+          z.object({
+            sharing: z.boolean(),
+            wants: z.array(
+              z.object({
+                name: z.string(),
+                missing: z.number(),
+                decks: z.array(z.object({ id: z.string(), name: z.string(), missing: z.number() })),
+                haves: z.array(
+                  z.object({ userId: z.string(), name: z.string(), free: z.number() }),
+                ),
+              }),
+            ),
+            iHave: z.array(
+              z.object({
+                name: z.string(),
+                free: z.number(),
+                wantedBy: z.array(z.object({ userId: z.string(), name: z.string() })),
+              }),
+            ),
+          }),
+        ),
+      /** Liga ou desliga participar do Procuro / Tenho do grupo. */
+      setWantSharing: (enabled: boolean) =>
+        request('PUT', '/me/wants/sharing', z.object({ sharing: z.boolean() }), { enabled }),
+      /** Desafio do dia (17.6): a pergunta de hoje, a resposta, a sequência e o ranking do mês. */
+      daily: (locale: 'pt-BR' | 'en') =>
+        request('GET', `/me/daily?locale=${encodeURIComponent(locale)}`, dailyViewSchema),
+      /** Responde o desafio de hoje (vale a primeira resposta do dia). */
+      answerDaily: (choice: number, locale: 'pt-BR' | 'en') =>
+        request('POST', '/me/daily', dailyResultSchema, { choice, locale }),
       /** Envia a foto do perfil (FormData com o campo `file`); devolve a URL nova. */
       setAvatar: async (form: FormData) =>
         (await request('PUT', '/me/avatar', z.object({ image: z.string() }), form)).image,
@@ -580,6 +621,14 @@ export function createApiClient(options: ApiClientOptions) {
         ),
       remove: (slotId: string) =>
         request('DELETE', `/availability/${encodeURIComponent(slotId)}`, z.unknown()),
+      /** Marca (`available`) ou desmarca um intervalo da grade da semana (une/recorta as avulsas). */
+      setRange: (groupId: string, range: { start: string; end: string; available: boolean }) =>
+        request(
+          'PUT',
+          `/groups/${encodeURIComponent(groupId)}/availability/range`,
+          z.object({ available: z.boolean() }),
+          range,
+        ),
       /** Melhores horários: janelas em que a mesa fecha. */
       windows: async (groupId: string) =>
         (
@@ -661,7 +710,12 @@ export function createApiClient(options: ApiClientOptions) {
             `/cards/named${q({ name })}`,
             z.object({
               card: z
-                .object({ name: z.string(), imageUri: z.string().nullable().optional() })
+                .object({
+                  name: z.string(),
+                  imageUri: z.string().nullable().optional(),
+                  /** Identidade de cor (11.5); servidores antigos podem não mandar. */
+                  colorIdentity: z.array(z.string()).optional(),
+                })
                 .loose()
                 .nullable(),
             }),
@@ -672,10 +726,14 @@ export function createApiClient(options: ApiClientOptions) {
        * Sugestões: nome em inglês (o que se guarda) e, quando a sugestão veio da busca em
        * português, o nome impresso ("Anel Solar" para Sol Ring).
        */
-      autocomplete: async (query: string) => {
+      /**
+       * Sugestões de nome. `identity` (ex.: `WU`; `C` = incolor): só cartas que cabem na identidade
+       * de cor do comandante (11.5).
+       */
+      autocomplete: async (query: string, identity?: string) => {
         const { names, printed } = await request(
           'GET',
-          `/cards/autocomplete${q({ q: query })}`,
+          `/cards/autocomplete${q({ q: query, identity })}`,
           z.object({
             names: z.array(z.string()),
             printed: z.record(z.string(), z.string()).optional(),
@@ -1006,6 +1064,10 @@ export function createApiClient(options: ApiClientOptions) {
             z.object({ url: z.string() }),
           )
         ).url,
+      /** Endereço da retrospectiva do ano da própria pessoa (17.1), com o código de acesso. */
+      yearLink: async (year: string) =>
+        (await request('GET', `/me/year-recap-link${q({ year })}`, z.object({ url: z.string() })))
+          .url,
     },
     seasons: {
       list: async (groupId: string) =>
@@ -1063,10 +1125,16 @@ export function createApiClient(options: ApiClientOptions) {
           ).catch(() => ({ comparison: null }))
         ).comparison,
       /** Cartas alternativas para uma função do deck (4.6), até o custo `maxCmc`. */
-      alternatives: async (deckId: string, role: string, maxCmc: number) =>
+      /** Alternativas para uma função; `sort: 'price'` traz as mais baratas, com o preço em reais (17.2). */
+      alternatives: async (
+        deckId: string,
+        role: string,
+        maxCmc: number,
+        sort?: 'popular' | 'price',
+      ) =>
         request(
           'GET',
-          `/decks/${encodeURIComponent(deckId)}/alternatives${q({ role, maxCmc: String(maxCmc) })}`,
+          `/decks/${encodeURIComponent(deckId)}/alternatives${q({ role, maxCmc: String(maxCmc), sort })}`,
           z.object({
             query: z.string(),
             cards: z.array(
@@ -1076,11 +1144,43 @@ export function createApiClient(options: ApiClientOptions) {
                   manaCost: z.string().nullable().optional(),
                   typeLine: z.string().nullable().optional(),
                   imageUri: z.string().nullable().optional(),
+                  priceUsd: z.string().nullable().optional(),
+                  priceBrl: z.number().nullable().optional(),
                 })
                 .loose(),
             ),
           }),
         ),
+      /**
+       * "Melhore com o que você já tem" (17.2): para as funções abaixo da meta, as cartas da coleção
+       * do dono que fazem a função e cabem no deck (com as cópias livres). Só o dono.
+       */
+      upgrades: async (deckId: string) =>
+        (
+          await request(
+            'GET',
+            `/decks/${encodeURIComponent(deckId)}/upgrades`,
+            z.object({
+              roles: z.array(
+                z.object({
+                  role: z.string(),
+                  have: z.number(),
+                  target: z.number(),
+                  cards: z.array(
+                    z
+                      .object({
+                        name: z.string(),
+                        manaCost: z.string().nullable(),
+                        free: z.number(),
+                        owned: z.number(),
+                      })
+                      .loose(),
+                  ),
+                }),
+              ),
+            }),
+          )
+        ).roles,
       list: async () =>
         (await request('GET', '/decks', z.object({ decks: z.array(deckSummarySchema) }))).decks,
       /** Importa pelo link (Archidekt) ou por uma lista colada; devolve o deck e as cartas não achadas. */
@@ -1160,6 +1260,7 @@ export function createApiClient(options: ApiClientOptions) {
                         free: z.number(),
                         setCode: z.string().nullable(),
                         setName: z.string().nullable(),
+                        collectorNumber: z.string().nullish(),
                       })
                       .loose(),
                   ),

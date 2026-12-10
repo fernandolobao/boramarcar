@@ -1,11 +1,16 @@
 'use client';
 
 import {
+  CARD_ORDERS,
+  canBeCommander,
+  canPairCommanders,
   DECK_BOARDS,
   groupEntriesByType,
   linePriceUsd,
   MAX_COPIES,
   outsideIdentity,
+  sortDeckLines,
+  type CardOrder,
   type DeckBoard,
 } from '@boramarcar/core';
 import Image from 'next/image';
@@ -51,6 +56,8 @@ export interface DeckLineView {
     collectorNumber?: string | null;
     backImageUri?: string | null;
     backName?: string | null;
+    /** Texto de regras (para saber se pode ser comandante, ex.: "can be your commander"). */
+    oracleText?: string | null;
     /** Identidade de cor (para o aviso de fora da identidade do comandante). */
     colorIdentity?: string[];
   } | null;
@@ -147,8 +154,11 @@ export function DeckCards({
   identity = null,
   commanderLabel = '',
   canScan = false,
+  deckFormat = null,
 }: {
   deckId: string;
+  /** Formato do deck: decide se a carta pode virar comandante ("Tornar comandante"). */
+  deckFormat?: string | null;
   lines: DeckLineView[];
   /** Leitura pela câmera liberada (flag `card-scanner`). */
   canScan?: boolean;
@@ -168,6 +178,7 @@ export function DeckCards({
   const t = useTranslations('decks');
   const format = useFormatter();
   const [view, setView] = useState<View>('visual');
+  const [order, setOrder] = useState<CardOrder>('number');
   const [zoomed, setZoomed] = useState<DeckTile | null>(null);
   const tiles = lines.flatMap(tilesOf);
   /** Cores fora da identidade do comandante (só no deck principal e na reserva). */
@@ -207,17 +218,22 @@ export function DeckCards({
           key: `${board}-${g.group}`,
           title: t(`types.${g.group}`),
           count: g.count,
-          lines: g.entries,
+          lines: sortDeckLines(g.entries, order),
         }))
       : [
           {
             key: board,
             title: t(`boards.${board}`),
             count: own.reduce((s, l) => s + l.quantity, 0),
-            lines: own,
+            lines: sortDeckLines(own, order),
           },
         ];
   });
+
+  /** A ordem do carrossel: a mesma da grade (grupo a grupo). */
+  const sequence = groups.flatMap((g) => g.lines);
+  const position = current ? sequence.findIndex((l) => l.key === current.key) : -1;
+  const neighbour = (delta: number) => sequence[position + delta] ?? null;
 
   const openZoom = (line: DeckTile, button: HTMLButtonElement) => {
     opener.current = button;
@@ -230,19 +246,27 @@ export function DeckCards({
         <h2 id="deck-cards-title" className="section-title mb-0">
           {t('cardsTitle')}
         </h2>
-        <div role="group" aria-label={t('view')} className="flex flex-wrap gap-2">
-          {views.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              className={view === v ? 'btn-primary' : 'btn-secondary'}
-              onClick={() => setView(v)}
-            >
-              <Icon name={v === 'visual' ? 'gallery' : 'list'} />
-              {t(`views.${v}`)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-end gap-2">
+          <Select
+            label={t('sortLabel')}
+            value={order}
+            onChange={(v) => setOrder(v)}
+            options={CARD_ORDERS.map((o) => ({ value: o, label: t(`sort.${o}`) }))}
+          />
+          <div role="group" aria-label={t('view')} className="flex flex-wrap gap-2">
+            {views.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                className={view === v ? 'btn-primary' : 'btn-secondary'}
+                onClick={() => setView(v)}
+              >
+                <Icon name={v === 'visual' ? 'gallery' : 'list'} />
+                {t(`views.${v}`)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -470,6 +494,18 @@ export function DeckCards({
       ))}
 
       <CardDialog
+        navigation={
+          position >= 0
+            ? {
+                index: position + 1,
+                total: sequence.length,
+                prev: neighbour(-1)?.name ?? null,
+                next: neighbour(1)?.name ?? null,
+                onPrev: () => setZoomed(neighbour(-1)),
+                onNext: () => setZoomed(neighbour(1)),
+              }
+            : undefined
+        }
         open={zoomed !== null && current !== null}
         name={current?.name ?? ''}
         card={current?.card ? { ...current.card, name: current.name } : null}
@@ -505,7 +541,15 @@ export function DeckCards({
           ) : undefined;
         })()}
       >
-        {isOwner && current && <LineEditor key={current.key} deckId={deckId} tile={current} />}
+        {isOwner && current && (
+          <LineEditor
+            key={current.key}
+            deckId={deckId}
+            tile={current}
+            format={deckFormat}
+            commanders={lines.filter((l) => l.board === 'commander')}
+          />
+        )}
       </CardDialog>
     </section>
   );
@@ -520,7 +564,18 @@ export function DeckCards({
 /** Espera depois da última mudança nos números antes de gravar (junta os toques no −/+). */
 const SAVE_DELAY_MS = 700;
 
-function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
+function LineEditor({
+  deckId,
+  tile,
+  format,
+  commanders,
+}: {
+  deckId: string;
+  tile: DeckTile;
+  format: string | null;
+  /** Linhas da zona de comando agora (para trocar ou formar par). */
+  commanders: DeckLineView[];
+}) {
   const t = useTranslations('decks');
   const { run, error, pending } = useApiAction();
   const confirmUnlink = useConfirmUnlink();
@@ -603,6 +658,46 @@ function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
     timer.current = setTimeout(() => flush.current(), SAVE_DELAY_MS);
   };
   useEffect(() => () => flush.current(), []);
+  /** "Tornar comandante": `replace` troca o atual (que volta ao deck principal); `add` forma par. */
+  const makeCommander = (mode: 'replace' | 'add') =>
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/commander`, {
+            method: 'POST',
+            body: { name: tile.name, from: tile.board, mode },
+          }),
+        () => setStatus(t('commanderSaved', { name: tile.name })),
+      );
+    });
+  /** Tira a carta da zona de comando: ela continua no deck, no deck principal. */
+  const leaveCommandZone = () =>
+    void confirmUnlink().then((ok) => {
+      if (!ok) return;
+      void run(
+        () =>
+          api(`/api/v1/decks/${deckId}/lines/move`, {
+            method: 'POST',
+            body: { name: tile.name, from: 'commander', to: 'mainboard' },
+          }),
+        () => setStatus(t('commanderRemoved', { name: tile.name })),
+      );
+    });
+  const commanderNames = [...new Set(commanders.map((c) => c.name))];
+  const eligible =
+    format !== null &&
+    tile.board !== 'commander' &&
+    tile.card !== null &&
+    canBeCommander({ typeLine: tile.card.typeLine, oracleText: tile.card.oracleText }, format);
+  const only = commanderNames.length === 1 ? commanders[0] : undefined;
+  const pairable =
+    eligible &&
+    only?.card != null &&
+    canPairCommanders(
+      { name: only.name, typeLine: only.card.typeLine, oracleText: only.card.oracleText ?? null },
+      { name: tile.name, typeLine: tile.card!.typeLine, oracleText: tile.card!.oracleText ?? null },
+    );
   /** Passa `n` cópias reais desta carta para o outro acabamento. */
   const moveFinish = (n: number) => {
     const f = isFoil ? groupFoils - n : groupFoils + n;
@@ -610,12 +705,13 @@ function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
   };
 
   return (
-    <fieldset className="space-y-3 rounded-xl border border-line px-3 pt-1 pb-3">
-      <legend className="px-1 text-sm font-semibold">
+    // Mesma caixa das janelas da coleção: título dentro, mesma borda e espaçamento.
+    <fieldset className="space-y-3 rounded-xl border border-line p-3">
+      <legend className="float-left mb-3 w-full text-sm font-semibold">
         {isFoil ? t('editLineFoil') : t('editLine')}
       </legend>
       {/* Linha 1: as cópias (quantidade, proxies e acabamento). Linha 2: as ações. */}
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <div className="clear-both flex flex-wrap items-end gap-x-4 gap-y-3">
         <div>
           <NumberField
             id={`${id}-q`}
@@ -656,6 +752,39 @@ function LineEditor({ deckId, tile }: { deckId: string; tile: DeckTile }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {tile.card && <PrintPicker deckId={deckId} line={{ ...tile, foil: isFoil }} />}
+        {tile.board === 'commander' && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={leaveCommandZone}
+          >
+            <Icon name="removeCommander" />
+            {t('removeCommander')}
+          </button>
+        )}
+        {eligible && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={() => makeCommander('replace')}
+          >
+            <Icon name="makeCommander" />
+            {commanderNames.length === 0 ? t('makeCommander') : t('swapCommander')}
+          </button>
+        )}
+        {pairable && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={() => makeCommander('add')}
+          >
+            <Icon name="add" />
+            {t('addCommander')}
+          </button>
+        )}
         {real >= 2 && (
           <button
             type="button"

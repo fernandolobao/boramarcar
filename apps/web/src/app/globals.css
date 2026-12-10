@@ -248,6 +248,14 @@ input[type='radio'] {
   background-repeat: repeat-x;
   animation: foil-shift var(--foil-dur, 11s) linear var(--foil-delay, 0s) infinite;
 }
+/* Painel do orbe flutuante: abre a partir do orbe (canto de baixo à direita). */
+@keyframes orb-panel {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+  }
+}
+
 @keyframes foil-shift {
   from {
     transform: translateX(0) skewX(-20deg);
@@ -372,7 +380,8 @@ input[type='radio'] {
   position: sticky;
   top: var(--stack-top, 1rem);
 }
-.stack-card[data-stack] > * {
+.stack-card[data-stack] > :not(.stack-row),
+.stack-card[data-stack] > .stack-row > * {
   box-shadow:
     0 -10px 24px -18px color-mix(in srgb, var(--color-noite) 45%, transparent),
     0 1px 3px color-mix(in srgb, var(--color-noite) 12%, transparent);
@@ -629,35 +638,6 @@ button[aria-busy='true']::before {
   }
 }
 
-/* Bracket Arcana calculando: o hexágono se preenche do centro às bordas, em ciclo (não há
-   progresso real para mostrar). Com "reduzir movimento", fica parado e meio preenchido. */
-.arcana-loading-fill {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: arcana-fill 1.8s ease-in-out infinite;
-}
-@keyframes arcana-fill {
-  0% {
-    transform: scale(0.05);
-    opacity: 0.35;
-  }
-  70% {
-    transform: scale(1);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .arcana-loading-fill {
-    animation: none;
-    transform: scale(0.5);
-    opacity: 0.6;
-  }
-}
-
 /* Barra no topo durante ações e mudanças de página (indeterminada). */
 .activity-bar {
   position: fixed;
@@ -821,5 +801,213 @@ button[aria-busy='true']::before {
   .screen-progress {
     animation: none;
     width: 100%;
+  }
+}
+
+/*
+ * Texto rico dos avisos (editor do /admin): o HTML chega limpo pelo servidor (lista branca em
+ * `server/rich-text.ts`). Mesmo visual no aviso, na prévia e dentro do editor.
+ */
+.rich-text > * + * {
+  margin-top: 0.5rem;
+}
+.rich-text h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.rich-text h3 {
+  font-weight: 700;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-inline-start: 1.25rem;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-inline-start: 1.25rem;
+}
+.rich-text li > p {
+  margin: 0;
+}
+.rich-text a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich-text blockquote {
+  border-inline-start: 3px solid var(--color-line-strong);
+  padding-inline-start: 0.75rem;
+  color: var(--color-fg-muted);
+}
+.rich-text img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+/* Orbe de mana (components/mana-orb.tsx). Sem placa de vídeo, a versão em CSS: a nebulosa
+   (cores da marca) gira por baixo de um vidro parado (reflexo e borda), mais rápido quando
+   trabalha; o erro vira brasa e o "pronto" dá um clarão. */
+.mana-orb {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.mana-orb > canvas {
+  display: block;
+}
+.mana-orb-fallback {
+  position: absolute;
+  inset: 13%;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-noite);
+  box-shadow:
+    0 0 0.6em color-mix(in oklab, var(--color-brand-400) 40%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-pergaminho) 30%, transparent);
+}
+.mana-orb-fallback::before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in oklab, var(--color-eter) 70%, transparent),
+      transparent 40%
+    ),
+    conic-gradient(
+      from 0deg,
+      var(--color-mana),
+      var(--color-dourado),
+      var(--color-teal-400),
+      var(--color-brand-400),
+      var(--color-arcano),
+      var(--color-mana)
+    );
+  filter: blur(3px) saturate(1.2);
+  opacity: 0.85;
+  animation: mana-orb-spin 9s linear infinite;
+}
+.mana-orb-fallback::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at 34% 28%,
+    color-mix(in oklab, var(--color-pergaminho) 75%, transparent),
+    transparent 24%
+  );
+  box-shadow: inset 0 -0.3em 0.7em color-mix(in oklab, var(--color-noite) 70%, transparent);
+}
+.mana-orb[data-state='working'] .mana-orb-fallback::before {
+  animation-duration: 2.4s;
+}
+.mana-orb[data-state='error'] .mana-orb-fallback::before {
+  filter: blur(3px) sepia(0.8) saturate(2) hue-rotate(-30deg) brightness(0.6);
+}
+.mana-orb[data-state='done'] .mana-orb-fallback {
+  animation: mana-orb-flash 0.9s ease-out 1;
+}
+@keyframes mana-orb-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes mana-orb-flash {
+  from {
+    box-shadow:
+      0 0 0 0 color-mix(in oklab, var(--color-pergaminho) 85%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-pergaminho) 30%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 0.5em transparent,
+      inset 0 0 0 1px color-mix(in oklab, var(--color-pergaminho) 30%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mana-orb-fallback,
+  .mana-orb-fallback::before {
+    animation: none;
+  }
+}
+
+/* ---------- Foil por raridade ([data-foil], components/foil.ts) ----------
+   Aro iridescente nas cores da raridade (--foil-stops, dos tokens): uma moldura feita com máscara,
+   que acompanha o border-radius do elemento. Parado, o brilho gira devagar; com a luz das cartas
+   (HoloEffects: mouse ou inclinação do celular), o brilho vai para o lado da luz. A mítica brilha
+   para fora. Com "reduzir movimento", fica parado. Decorativo. */
+@property --foil-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+[data-foil] {
+  position: relative;
+  isolation: isolate;
+}
+[data-foil]::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--foil-w, 2px) * -1);
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--foil-turn), var(--foil-stops));
+}
+[data-foil]::before {
+  padding: var(--foil-w, 2px);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 1;
+}
+[data-foil='rare']::before,
+[data-foil='mythic']::before {
+  animation: foil-turn 7s linear infinite;
+}
+/* A mítica brilha para fora (uma sombra do próprio elemento: um halo por trás cobriria o rosto
+   da peça, e a máscara do aro cortaria um filtro). */
+[data-foil='mythic'] {
+  box-shadow:
+    0 0 6px color-mix(in oklab, var(--foil-glow) 60%, transparent),
+    0 0 16px color-mix(in oklab, var(--foil-glow) 35%, transparent);
+}
+[data-foil][data-holo-active]::before {
+  animation: none;
+  --foil-turn: atan2(var(--hx, 0), calc(var(--hy, 0) * -1));
+}
+@keyframes foil-turn {
+  to {
+    --foil-turn: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-foil]::before {
+    animation: none;
+  }
+}
+
+/* Gravuras arcanas (components/sigil.tsx): cada traço se desenha uma vez ao aparecer, um depois
+   do outro (--len é o comprimento do traço; --delay e --dur vêm dos tokens). Com "reduzir
+   movimento", já aparecem desenhadas. */
+.sigil > * {
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  animation: sigil-draw var(--dur) var(--delay) cubic-bezier(0.3, 0.6, 0.2, 1) forwards;
+}
+@keyframes sigil-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigil > * {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }

@@ -127,28 +127,30 @@ export default async function AvailabilityPage({ searchParams }: Props) {
             {t('windows')}
           </h2>
           {windows.length === 0 ? (
-            <EmptyState>{t('empty')}</EmptyState>
+            <EmptyState sigil="event">{t('empty')}</EmptyState>
           ) : (
             <ul className="divide-y divide-ink-200 dark:divide-ink-800">
               {windows.map((w) => (
                 <li
                   key={`${w.start.toISOString()}-${w.locationId}`}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  className="flex flex-col items-start gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium">{range(w.start, w.end)}</p>
                     <p className="muted">
                       {w.locationName ?? tc('locationTbd')} · <PlayerLinks players={w.players} />
                     </p>
                   </div>
-                  <CreateEventFromWindowButton
-                    groupId={group.id}
-                    title={te('defaultTitle')}
-                    startsAt={w.start.toISOString()}
-                    endsAt={w.end.toISOString()}
-                    locationId={w.locationId}
-                    participantIds={w.userIds}
-                  />
+                  <div className="shrink-0">
+                    <CreateEventFromWindowButton
+                      groupId={group.id}
+                      title={te('defaultTitle')}
+                      startsAt={w.start.toISOString()}
+                      endsAt={w.end.toISOString()}
+                      locationId={w.locationId}
+                      participantIds={w.userIds}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -199,7 +201,7 @@ export default async function AvailabilityPage({ searchParams }: Props) {
             {t('myRules')}
           </h2>
           {myRules.length === 0 ? (
-            <EmptyState>{t('noRules')}</EmptyState>
+            <EmptyState sigil="event">{t('noRules')}</EmptyState>
           ) : (
             <ul className="divide-y divide-ink-200 dark:divide-ink-800">
               {myRules.map((rule) => (
@@ -253,7 +255,7 @@ export default async function AvailabilityPage({ searchParams }: Props) {
             {t('everyone')}
           </h2>
           {slots.length === 0 ? (
-            <EmptyState>{t('empty')}</EmptyState>
+            <EmptyState sigil="event">{t('empty')}</EmptyState>
           ) : (
             <ul className="divide-y divide-ink-200 dark:divide-ink-800">
               {slots.map((slot) => (

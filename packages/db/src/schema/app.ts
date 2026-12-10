@@ -241,6 +241,25 @@ export const learnProgress = pgTable(
 );
 
 /**
+ * Desafio do dia (17.6): uma resposta por pessoa por dia (o dia local de quem respondeu). Vale a
+ * primeira resposta; `itemId` é o item do revezamento (`challenge:…` ou `glossary:…`).
+ */
+export const dailyAnswers = pgTable(
+  'daily_answers',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    itemId: text('item_id').notNull(),
+    choice: integer('choice').notNull(),
+    correct: boolean('correct').notNull(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index('daily_answers_day_idx').on(t.day)],
+);
+
+/**
  * Feedback do beta (8.4): o que a pessoa contou pelo site ou pelo app. Some com a conta (LGPD);
  * a página guarda só o caminho, sem query string.
  */
@@ -391,6 +410,11 @@ export const games = pgTable(
     firstPlayerId: text('first_player_id').references(() => user.id, { onDelete: 'set null' }),
     winningTurn: integer('winning_turn'),
     durationMinutes: integer('duration_minutes'),
+    /**
+     * Mesa equilibrada (17.4): o que a mesa achou da partida, se respondeu no fim (`balanced` ou
+     * `dominated`, ver `GAME_BALANCE`). Para calibrar o Bracket Arcana.
+     */
+    balance: text('balance'),
     playedAt: timestamp('played_at', { withTimezone: true }).notNull().defaultNow(),
     notes: text('notes'),
     createdBy: text('created_by')
@@ -520,6 +544,11 @@ export const cards = pgTable(
     releasedAt: text('released_at'),
     rarity: text('rarity'),
     priceUsdFoil: text('price_usd_foil'),
+    /**
+     * Língua da impressão (`en`, `pt`…; nulo = não informada, como inglês). A imagem vem nessa
+     * língua; sem preço próprio no Scryfall, a impressão em outra língua usa o da edição em inglês.
+     */
+    lang: text('lang'),
     /** Bracket Arcana: poder/resistência (texto, como no Scryfall) e palavras-chave. */
     power: text('power'),
     toughness: text('toughness'),
@@ -660,6 +689,47 @@ export const externalCache = pgTable(
   (t) => [index('external_cache_expires_idx').on(t.expiresAt)],
 );
 
+/**
+ * Dicionário de nomes impressos em outros idiomas (português, por enquanto) para o nome em inglês
+ * que o app guarda: importar uma lista da LigaMagic ou ler uma carta pela câmera vira uma consulta
+ * aqui, sem chamar o Scryfall. A chave é o nome normalizado (`cardNameKey`: sem acentos, minúsculas,
+ * sem pontuação). Preenchido pelo cron do Scryfall em lotes e aprendido nas importações.
+ */
+export const cardNames = pgTable(
+  'card_names',
+  {
+    lang: text('lang').notNull(),
+    nameKey: text('name_key').notNull(),
+    /** Nome em inglês (o do Oracle, que o app guarda). */
+    nameEn: text('name_en').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.lang, t.nameKey] })],
+);
+
+/**
+ * Carta impressa num idioma (ex.: `pt`): nome, tipo e texto da impressão mais recente nesse
+ * idioma, por `oracle_id` (a mesma carta em qualquer edição). Preenchida pelo cron com as
+ * impressões do Scryfall; ~25 mil linhas em português. O texto impresso pode estar desatualizado
+ * em relação ao Oracle (a janela da carta oferece o inglês).
+ */
+export const cardTranslations = pgTable(
+  'card_translations',
+  {
+    oracleId: text('oracle_id').notNull(),
+    lang: text('lang').notNull(),
+    /** A impressão de onde veio o texto (a mais recente no idioma). */
+    scryfallId: text('scryfall_id').notNull(),
+    releasedAt: text('released_at').notNull().default(''),
+    name: text('name').notNull(),
+    typeLine: text('type_line'),
+    text: text('text'),
+    faces: jsonb('faces').$type<{ name: string; typeLine: string | null; text: string | null }[]>(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.oracleId, t.lang] })],
+);
+
 /** Contadores de limite de uso (janela fixa) por chave, ex.: `import:<usuário>`. */
 export const rateLimits = pgTable(
   'rate_limits',
@@ -721,6 +791,8 @@ export const announcements = pgTable('announcements', {
   kind: text('kind').notNull().default('admin'),
   title: text('title').notNull(),
   body: text('body').notNull(),
+  /** `text`: texto simples; `html`: texto rico do editor, já limpo pelo servidor (lista branca). */
+  format: text('format').notNull().default('text'),
   /** Grupo do aviso; `null` = todas as pessoas. */
   groupId: text('group_id').references(() => groups.id, { onDelete: 'cascade' }),
   status: text('status').notNull().default('draft'),

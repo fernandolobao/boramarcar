@@ -48,9 +48,12 @@ const PUBLIC_PAGES = [
   '/aprender/combate',
   '/aprender/identidade-de-cor',
   '/aprender/glossario',
+  '/guias',
   '/aprender/desafios/desafio-pilha',
   '/aprender/combate-avancado',
   '/aprender/desafios/desafio-dois-bloqueadores',
+  '/aprender/ler-a-mesa',
+  '/aprender/desafios/desafio-hora-do-truque',
   `/convite/${E2E_INVITE_CODE}`,
   '/convite/NAOEXISTE',
   `/resumo/${E2E_IDS.pastEvent}`,
@@ -63,6 +66,7 @@ const PUBLIC_PAGES = [
   `/lojas/${E2E_IDS.store}/eventos/${E2E_IDS.storeTournamentEvent}`,
   `/loja/convite/${E2E_IDS.storeInvite}`,
   `/retrospectiva/${E2E_IDS.group}/${PAST_MONTH}?k=${monthlyKey(E2E_IDS.group, PAST_MONTH)}`,
+  `/retrospectiva/${E2E_IDS.group}/${PAST_MONTH.slice(0, 4)}?k=${monthlyKey(E2E_IDS.group, PAST_MONTH.slice(0, 4))}`,
   '/entrar',
   '/cadastro',
   '/esqueci-senha',
@@ -73,6 +77,7 @@ const AUTH_PAGES = [
   '/aprender',
   '/aprender/mana-e-terrenos',
   '/painel',
+  `/retrospectiva/pessoa/e2e-ana/${PAST_MONTH.slice(0, 4)}`,
   '/boas-vindas?passo=1',
   '/boas-vindas?passo=2',
   '/boas-vindas?passo=3',
@@ -92,6 +97,7 @@ const AUTH_PAGES = [
   '/decks/importar',
   '/decks/novo',
   '/colecao',
+  '/aprender/desafio-do-dia',
   '/grupo',
   '/grupo?aba=locais',
   '/torneios',
@@ -146,5 +152,45 @@ for (const scheme of ['light', 'dark'] as const) {
         });
       }
     });
+  });
+}
+
+/**
+ * Tablet (iPad em pé, a menor largura de tablet): as telas principais, sem violações e sem
+ * rolagem horizontal. Só no projeto de computador (o `mobile` já é um celular).
+ */
+const TABLET = { width: 768, height: 1024 };
+const TABLET_PAGES = [
+  '/painel',
+  '/disponibilidade',
+  `/eventos/${E2E_IDS.upcomingEvent}`,
+  `/mesa/${E2E_IDS.upcomingEvent}`,
+  '/ranking',
+  '/decks',
+  `/decks/${E2E_IDS.deck}`,
+  '/colecao',
+  '/grupo',
+  `/torneios/${E2E_IDS.tournament}`,
+  '/perfil',
+  `/lojas/${E2E_IDS.store}`,
+];
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`acessibilidade no tablet (${scheme}) @a11y`, () => {
+    test.skip(!hasDb, 'requer banco (E2E_DATABASE_URL)');
+    test.skip(({ isMobile }) => isMobile, 'só no projeto de computador');
+    test.use({ colorScheme: scheme, viewport: TABLET, hasTouch: true, storageState: AUTH_STATE });
+    for (const path of TABLET_PAGES) {
+      test(path, async ({ page }) => {
+        await page.goto(path);
+        await expect(page.locator('main')).toBeVisible();
+        await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, 'rolagem horizontal no tablet').toBeLessThanOrEqual(0);
+        await expectNoViolations(page);
+      });
+    }
   });
 }

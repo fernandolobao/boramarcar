@@ -22,9 +22,12 @@ afterEach(() => {
   delete process.env.ADMIN_EMAILS;
 });
 
+// `ADMIN_EMAILS` é lido uma vez (cache do ambiente): os dois testes usam o mesmo admin.
+let admin: Awaited<ReturnType<typeof createTestUser>>;
+
 describe('avisos do ArcanaKin (API de admin)', () => {
   it('admin escreve, edita e publica; todo mundo recebe na central', async () => {
-    const admin = await createTestUser(testState.db!, { name: 'Admin' });
+    admin = await createTestUser(testState.db!, { name: 'Admin' });
     const bia = await createTestUser(testState.db!, { name: 'Bia' });
     process.env.ADMIN_EMAILS = admin.email;
     asUser(admin);
@@ -43,7 +46,7 @@ describe('avisos do ArcanaKin (API de admin)', () => {
     await call(one.PATCH, {
       method: 'PATCH',
       params: { announcementId: id },
-      body: { body: 'Texto final' },
+      body: { body: 'Texto final', format: 'text' },
     });
     const done = await call(publish.POST, { method: 'POST', params: { announcementId: id } });
     expect(done.body).toMatchObject({ published: true, recipients: 2 });
@@ -59,5 +62,38 @@ describe('avisos do ArcanaKin (API de admin)', () => {
       kind: 'announcement',
       announcement: { title: 'Novidade', body: 'Texto final' },
     });
+  });
+
+  it('texto rico: o servidor limpa o HTML; texto novo sem o formato é recusado', async () => {
+    process.env.ADMIN_EMAILS = admin.email;
+    asUser(admin);
+    const created = await call(list.POST, {
+      method: 'POST',
+      body: {
+        title: 'Rico',
+        body: '<p style="text-align: center"><strong>Oi</strong><script>alert(1)</script></p><img src="https://evil.example/x.gif">',
+        format: 'html',
+        groupId: null,
+      },
+    });
+    expect(created.status).toBe(201);
+    expect(created.body!.announcement).toMatchObject({
+      format: 'html',
+      body: '<p style="text-align:center"><strong>Oi</strong></p>',
+    });
+    const id = created.body!.announcement.id as string;
+    const noFormat = await call(one.PATCH, {
+      method: 'PATCH',
+      params: { announcementId: id },
+      body: { body: '<img src=x onerror=alert(1)>' },
+    });
+    expect(noFormat.status).toBe(400);
+    const onlyScript = await call(one.PATCH, {
+      method: 'PATCH',
+      params: { announcementId: id },
+      body: { body: '<script>alert(1)</script>', format: 'html' },
+    });
+    // Depois de limpo não sobra nada para ler: recusa.
+    expect(onlyScript.status).toBe(400);
   });
 });

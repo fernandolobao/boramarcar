@@ -10,6 +10,7 @@ import {
   type GameFormat,
   type GamePlayerInput,
 } from '@boramarcar/core';
+import type { GameBalance } from '@boramarcar/core/table';
 import { and, asc, desc, eq, ilike, inArray, isNull, lte, max, ne, or, sql } from 'drizzle-orm';
 import type { Database } from '../client';
 import {
@@ -328,6 +329,8 @@ export interface GameInput {
 export interface RecordGameInput extends GameInput {
   eventId: string;
   userId: string;
+  /** Mesa equilibrada (17.4): a opinião da mesa no fim, se respondeu. Só ao registrar. */
+  balance?: GameBalance | null;
 }
 
 /** Valida regras do formato, participação no grupo e dono de cada deck. */
@@ -408,6 +411,7 @@ export async function recordGame(db: Database, input: RecordGameInput) {
         eventId: event.id,
         groupId: event.groupId,
         number: (lastNumber ?? 0) + 1,
+        balance: input.balance ?? null,
         playedAt: input.playedAt ?? new Date(),
         createdBy: input.userId,
       })

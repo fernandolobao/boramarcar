@@ -1,6 +1,7 @@
 import type { DeckLine } from '@boramarcar/api-client';
 import { useState } from 'react';
-import { Image, Modal, ScrollView, View } from 'react-native';
+import { Animated, Image, Modal, ScrollView, View } from 'react-native';
+import { CarouselBar, useCardCarousel, type CarouselNavigation } from '@/components/card-carousel';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ManaCost, ManaText } from '@/components/mana';
 import { AppText, Button, styles } from '@/components/ui';
@@ -10,10 +11,25 @@ import { useColors } from '@/lib/theme';
 /** Proporção das cartas de Magic (63 × 88 mm). */
 const CARD_RATIO = 63 / 88;
 
-/** Carta em tela cheia: imagem grande, verso (cartas de duas faces), edição e texto. */
-export function CardViewer({ line, onClose }: { line: DeckLine | null; onClose: () => void }) {
+export type { CarouselNavigation as CardViewerNavigation } from '@/components/card-carousel';
+
+/**
+ * Carta em tela cheia: imagem grande, verso (cartas de duas faces), edição e texto. Com
+ * `navigation`, passa para a anterior e a próxima deslizando para o lado (ou pelos botões
+ * embaixo), com a carta saindo e a próxima entrando de lado, como no site.
+ */
+export function CardViewer({
+  line,
+  onClose,
+  navigation,
+}: {
+  line: DeckLine | null;
+  onClose: () => void;
+  navigation?: CarouselNavigation;
+}) {
   const colors = useColors();
   const [back, setBack] = useState(false);
+  const carousel = useCardCarousel(navigation, () => setBack(false));
   const card = line?.card ?? null;
   const image = back ? card?.backImageUri : card?.imageUri;
   const name = back && card?.backName ? card.backName : (card?.name ?? line?.name ?? '');
@@ -26,20 +42,25 @@ export function CardViewer({ line, onClose }: { line: DeckLine | null; onClose: 
       onShow={() => setBack(false)}
     >
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12, alignItems: 'stretch' }}>
+        <ScrollView
+          {...carousel.panHandlers}
+          contentContainerStyle={{ padding: 16, gap: 12, alignItems: 'stretch' }}
+        >
           <AppText accessibilityRole="header" style={styles.title}>
             {name}
           </AppText>
-          {image ? (
-            <Image
-              source={{ uri: image }}
-              accessibilityLabel={name}
-              resizeMode="contain"
-              style={{ width: '100%', aspectRatio: CARD_RATIO, borderRadius: 16 }}
-            />
-          ) : (
-            <AppText muted>{t('deckNoImage')}</AppText>
-          )}
+          <Animated.View style={carousel.style}>
+            {image ? (
+              <Image
+                source={{ uri: image }}
+                accessibilityLabel={name}
+                resizeMode="contain"
+                style={{ width: '100%', aspectRatio: CARD_RATIO, borderRadius: 16 }}
+              />
+            ) : (
+              <AppText muted>{t('deckNoImage')}</AppText>
+            )}
+          </Animated.View>
           {card?.backImageUri && (
             <Button
               label={back ? t('deckFront') : t('deckBack')}
@@ -69,6 +90,7 @@ export function CardViewer({ line, onClose }: { line: DeckLine | null; onClose: 
           )}
           <Button label={t('deckClose')} onPress={onClose} />
         </ScrollView>
+        {navigation && <CarouselBar navigation={navigation} onGo={carousel.go} />}
       </SafeAreaView>
     </Modal>
   );

@@ -45,10 +45,11 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'aprender',
             question: 'Nunca joguei Magic. Por onde começo?',
             intro: [
-              'Abra "Aprender a jogar" (no rodapé de todas as páginas do site; no app, na aba Conta): lições curtas sobre cartas, mana, o turno, combate e a pilha e, depois, "Commander para iniciantes" (comandante, identidade de cor, a mesa com várias pessoas, Rule 0 e brackets) e "Além do básico", para quem já joga (prioridade, combate avançado, habilidades, ações baseadas em estado, vantagem de cartas e Commander a fundo), com cartas de exemplo. Os desafios ficam separados em básico e "Além do básico". Não precisa de conta; com conta, o seu progresso fica salvo.',
-              'Depois das lições, os "Desafios" mostram situações de mesa (o oponente ataca com uma criatura que voa, um Raio nos seus Ursos…): escolha o que fazer e veja o porquê de cada resposta.',
+              'Abra "Aprender a jogar" (no rodapé de todas as páginas do site; no app, na aba Conta): lições curtas sobre cartas, mana, o turno, combate e a pilha e, depois, "Commander para iniciantes" (comandante, identidade de cor, a mesa com várias pessoas, Rule 0 e brackets) e "Além do básico", para quem já joga (prioridade, combate avançado, habilidades, ações baseadas em estado, vantagem de cartas e Commander a fundo) e "Cenários de batalha" (ler a mesa, atacar ou segurar, truques de combate, remoção e limpa-mesa), com cartas de exemplo. Os desafios ficam separados em básico, "Além do básico" e "Cenários de batalha". Não precisa de conta; com conta, o seu progresso fica salvo.',
+              'Na aba "Desafios" (ao lado de "Lições"; cada aba diz quantos faltam), os desafios mostram situações de mesa (o oponente ataca com uma criatura que voa, um Raio nos seus Ursos…): escolha o que fazer e veja o porquê de cada resposta.',
               'Quem conclui as lições do básico e ainda não jogou nenhuma partida aparece na página do grupo como "Pronto para a primeira mesa": dá para o grupo chamar a pessoa para o próximo encontro.',
               'Esqueceu o que faz uma palavra-chave (voar, atropelar, toque mortífero…)? O glossário fica em "Aprender a jogar" e também no botão do centro do modo mesa.',
+              'Todo dia tem um "Desafio do dia" (no Painel e em "Aprender a jogar"; precisa de conta): uma situação de mesa ou um termo do jogo, a mesma pergunta para todo mundo. Vale a primeira resposta. Responder dias seguidos, certo ou errado, aumenta a sua sequência; os acertos do mês entram num ranking com as pessoas dos seus grupos, que zera todo mês.',
             ],
           },
           {
@@ -105,6 +106,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
             notes: [
               'Numa semana em que você não pode, use "Não posso nesta data" na regra semanal: só aquele dia é pulado.',
+              'Para uma hora solta, use a "Grade da semana": toque na célula para marcar ou desmarcar aquela hora. O número em cada célula é quantas pessoas podem jogar.',
               'Os horários valem no seu fuso horário (Configurações).',
             ],
           },
@@ -202,13 +204,14 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'No encontro, toque em "Começar uma partida", no destaque do modo mesa no topo da página.',
               'Escolha o tipo de jogo (a vida inicial já vem certa: 40 no Commander), marque quem está jogando e, se quiser, o deck de cada um. Toque em "Começar".',
               'Deite o celular no meio da mesa: cada um tem uma área do mesmo tamanho, virada para quem está daquele lado (com 3 ou 5 jogadores sobra um canto vazio, como um lugar livre na mesa). Toque para tirar ou somar 1 de vida, segure para 10.',
-              'O botão do centro tem dado, moeda, sorteio de quem começa (o menu fecha e a área do sorteado brilha por alguns segundos), desfazer e trocar lugares. O botão de cada jogador abre, virados para ele, "Saiu do jogo" (morreu por outro motivo ou concedeu), o dano de cada comandante pelo nome, veneno e outros marcadores.',
+              'O botão do centro tem dado, moeda, sorteio de quem começa (o menu fecha e a área do sorteado brilha por alguns segundos), desfazer, trocar lugares e a "Disposição da mesa" (onde cada um está sentado, no site e no app). O botão de cada jogador abre, virados para ele, "Saiu do jogo" (morreu por outro motivo ou concedeu), o dano de cada comandante pelo nome, veneno e outros marcadores.',
               'Deck com dois comandantes (parceiros)? Se o deck foi escolhido na mesa, o dano de cada comandante já aparece separado, com o nome dele. Sem deck, abra as opções de quem joga com parceiros e ligue "Dois comandantes": 21 de dano do mesmo comandante derrubam.',
               'Quando sobrar um jogador, o app sugere o vencedor. Toque em "Encerrar e registrar", confira e salve.',
             ],
             notes: [
               'A tela fica acesa enquanto a mesa está aberta. No iPhone, para usar a tela toda, adicione o ArcanaKin à tela inicial pelo botão Compartilhar.',
               'A partida fica salva no aparelho até você registrar ou descartar: dá para fechar e voltar depois.',
+              'Mesa equilibrada: em Commander, se um deck escolhido está 2 brackets ou mais acima do resto da mesa (ex.: um 4–5 com decks 1–2), aparece um aviso antes de começar e, se a pessoa tiver um deck mais perto da mesa, o botão para trocar. É só um aviso: dá para jogar assim mesmo. No fim, "A partida foi equilibrada?" é opcional e ajuda a calibrar a análise dos decks.',
               'Várias mesas no mesmo encontro? Cada partida em andamento aparece no topo do encontro, com quem está jogando. Quem está na partida pode retomá-la em qualquer aparelho pelo "Retomar"; os outros só veem.',
               'No app, durante a partida, o gesto de voltar do celular não fecha a mesa (quem está na lateral desliza no próprio cartão sem sair sem querer). Para sair, use "Sair" no botão do centro.',
             ],
@@ -257,7 +260,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'deck-do-zero',
             question: 'Como monto um deck do zero?',
             steps: [
-              'No site, abra Decks e toque em "Novo deck".',
+              'No site ou no app, abra Decks e toque em "Novo deck".',
               'Dê um nome, escolha o tipo de jogo e, em Commander, o comandante (pode ficar para depois).',
               'Na página do deck, toque em "Editar" e acrescente as cartas pela busca.',
             ],
@@ -290,6 +293,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             steps: [
               'No deck, no modo Editar, toque em "Edição" na carta.',
               'Filtre pelo código e número ("ltr 268"), por parte do nome da edição ou pelo ilustrador ("tedin"), útil em cartas antigas sem número.',
+              'As edições em português aparecem junto, com o selo "Português" (filtre por "português"): a carta passa a mostrar a imagem em português. Quem importa ou adiciona a carta pelo nome em português já a recebe na edição em português, quando ela existe.',
               'Escolha a impressão e quantas cópias mudam. As outras continuam na edição atual.',
               'Ao adicionar à coleção, a edição é escolhida antes; se a carta só tem uma edição, ela já vem escolhida.',
               'Na coleção, se a carta está em algum deck, toda alteração (edição, foil, quantidade ou remover) pede confirmação numa janela que diz quais decks e o que acontece com eles: trocar edição ou foil vale também nas cópias dos decks.',
@@ -306,6 +310,30 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Formatos de 60 cartas (Standard, Pioneer, Modern, Pauper…): terrenos (22 a 26), curva, interação (remoção e board wipes) e consistência (mágicas em 3 ou 4 cópias).',
               'Draft e Sealed (40 cartas): terrenos (16 a 18), curva, interação e criaturas (15 a 17).',
               'Toque num item da nota para ver o cálculo e as cartas que contam. A análise tem abas: "Visão geral" (nota e validação), "Mana" (curva, cores e base de mana), "Mão inicial", "Funções" (e sugestões), "Bracket" e, em Commander, "Bracket Arcana".',
+            ],
+          },
+          {
+            id: 'melhorar-com-a-colecao',
+            question: 'Como melhoro o deck com as cartas que já tenho?',
+            steps: [
+              'Abra o deck. No site, vá à aba "Funções" da análise; no app, desça até "Melhore com o que você já tem". Toque em "Procurar na minha coleção".',
+              'Para cada função abaixo da meta (ramp, compra, remoção, board wipes), aparecem as cartas da sua coleção que cabem no deck: na identidade de cor, legais no formato e que ainda não estão nele. As que têm cópia livre (fora dos seus outros decks) vêm primeiro.',
+              'Toque em "Adicionar ao deck" para pôr a carta. Se não tiver nenhuma, "Ver as mais baratas para comprar" mostra as opções mais em conta, com o preço em reais.',
+            ],
+          },
+          {
+            id: 'guias-precons',
+            question: 'Comprei um deck pré-montado. Como melhoro?',
+            intro: [
+              'Em "Guias de decks" (no rodapé de todas as páginas, sem precisar de conta), escolha o deck. O guia mostra o que falta nele (ramp, compra, remoção e board wipes, comparados com as metas de Commander) e as trocas mais baratas: o que sai, o que entra, a função e o preço em reais. É um ponto de partida: troque o que combinar com o seu jeito de jogar.',
+            ],
+          },
+          {
+            id: 'procuro-tenho',
+            question: 'Como acho alguém do grupo que tenha a carta que eu procuro?',
+            intro: [
+              'Você não precisa marcar nada: o que você procura vem dos seus decks. Nas proxies dos decks prontos e, nos rascunhos, nas cartas que você ainda não tem livres na coleção. Cada deck mostra "O que falta neste deck", e a lista de Decks traz o resumo de todos, com quem dos seus grupos tem uma cópia livre (fora dos decks).',
+              'Na Coleção, em "Procuro / Tenho", ligue "Participar do Procuro / Tenho do grupo" (vem desligado). Aí o grupo vê os nomes das cartas que faltam nos seus decks e, do que alguém procura, quantas cópias livres você tem; nunca a coleção inteira nem os seus rascunhos. Ali também aparece "O grupo procura e você tem", com o que dá para trocar ou emprestar.',
             ],
           },
           {
@@ -354,6 +382,25 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'No modo Editar, marque quantas cópias de cada carta são proxy. Em "Opções do deck" (no canto do topo), "Imprimir proxies" monta a folha em tamanho real, só com os proxies ou com o deck todo. No mesmo menu ficam copiar e baixar a lista e atualizar o deck.',
             ],
           },
+          {
+            id: 'trocar-comandante',
+            question: 'Como troco o comandante do deck?',
+            intro: [
+              'Na página do deck, toque na carta que vai ser o novo comandante: na janela dela, "Tornar comandante" (ou "Substituir comandante", se o deck já tem um) coloca a carta na zona de comando e o comandante atual volta para o deck principal. O botão só aparece em carta que pode ser comandante no formato (criatura lendária no Commander; planeswalker no Oathbreaker, por exemplo).',
+              'Se as duas cartas formam par (Partner, Background e afins), "Adicionar como 2º comandante" mantém o atual e junta a nova.',
+              'Para tirar uma carta da zona de comando sem tirá-la do deck, abra a carta do comandante e toque em "Tirar do comando (fica no deck)": ela vai para o deck principal.',
+            ],
+          },
+          {
+            id: 'navegar-cartas',
+            question: 'Como passo de uma carta para a outra no deck?',
+            intro: [
+              'Abra uma carta do deck: as setas dos lados da janela (no celular, a barra embaixo) passam para a anterior e a próxima; também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular. A ordem é a da página, escolhida em "Ordem": número de coleção (padrão), nome ou valor de mana. Na coleção é igual, na ordem e nos filtros escolhidos.',
+            ],
+            notes: [
+              'No app, deslize a carta para o lado ou toque em Anterior/Próxima embaixo (no deck e na coleção); no deck, a ordem se escolhe em "Ordem".',
+            ],
+          },
         ],
       },
       {
@@ -371,8 +418,9 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'conquistas',
             question: 'O que são as conquistas?',
             intro: [
-              'Selos que aparecem no perfil conforme você joga: primeira partida, primeira vitória, sequências, vitória rápida, fiel ao deck, campeão da temporada, 100 partidas, vencer cada pessoa do grupo, jogar em 4 encontros seguidos, jogar os 12 meses do ano, estreia em torneio, chegar ao top cut, campeão de torneio, as lições e os desafios de "Aprender a jogar" (inclusive "Além do básico" e "Mestre da trilha", com tudo) e outros. Abra o perfil (toque no seu nome no ranking): a aba "Em aberto" mostra o que falta, as mais perto de sair primeiro, e "Finalizadas" mostra as que você já ganhou, com a data.',
+              'Selos que aparecem no perfil conforme você joga: primeira partida, primeira vitória, sequências, vitória rápida, fiel ao deck, campeão da temporada, 100 partidas, vencer cada pessoa do grupo, jogar em 4 encontros seguidos, jogar os 12 meses do ano, estreia em torneio, chegar ao top cut, campeão de torneio, as lições e os desafios de "Aprender a jogar" (inclusive "Além do básico" e "Mestre da trilha", com tudo), da coleção (100 e 500 cópias, 10 e 25 edições, 10 foils, as cinco cores, a mesma carta em 3 edições, 20 lendárias) e outros. Abra o perfil (toque no seu nome no ranking): a aba "Em aberto" mostra o que falta, as mais perto de sair primeiro, e "Finalizadas" mostra as que você já ganhou, com a data.',
               'Quando você ganha conquistas novas, uma janela mostra todas juntas na próxima vez que abrir o painel ou o seu perfil, mesmo que tenham vindo de várias partidas.',
+              'Cada conquista tem uma raridade, como as cartas: comum, incomum (aro prateado), rara (foil dourado) e mítica (foil laranja e vermelho, com brilho). O foil reflete a luz como as cartas foil: segue o mouse ou a inclinação do celular. O comandante do deck também ganha o foil dourado.',
             ],
           },
           {
@@ -413,7 +461,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'torneios',
             question: 'Como funciona um torneio do grupo?',
             intro: [
-              'O dono ou um admin cria o torneio num encontro (no próprio encontro, em "Criar torneio neste encontro", ou em Encontros → Torneios), em qualquer formato. Nos formatos multijogador (Commander, Brawl, Oathbreaker) as mesas são pods de 4, de 3 quando a conta não fecha; no um contra um (Duel Commander, Modern, Pauper, Draft…) são pares em melhor de 3 (ou de 1), e no Two-Headed Giant cada inscrição é uma dupla.',
+              'O dono ou um admin cria o torneio num encontro (no próprio encontro, em "Criar torneio neste encontro", ou em Encontros → Torneios, onde o padrão é o próximo encontro e, sem nenhum marcado, dá para marcar o encontro junto no site), em qualquer formato. Nos formatos multijogador (Commander, Brawl, Oathbreaker) as mesas são pods de 4, de 3 quando a conta não fecha; no um contra um (Duel Commander, Modern, Pauper, Draft…) são pares em melhor de 3 (ou de 1), e no Two-Headed Giant cada inscrição é uma dupla.',
               'Cada pessoa se inscreve em "Me inscrever" (quem organiza inscreve qualquer pessoa do grupo). Ao começar, a 1ª rodada é sorteada; as seguintes juntam quem tem pontos parecidos e evitam repetir adversários, e com número ímpar alguém fica de bye (vale vitória). Quem está na mesa registra o resultado, que vale na hora; quem organiza corrige quando precisar e libera a próxima rodada quando todas as mesas têm resultado.',
               'A classificação usa os pontos do torneio (3/1/0 por padrão) e desempata pelos critérios oficiais: % de vitórias dos oponentes, % de jogos vencidos e % de jogos vencidos dos oponentes. Se o torneio conta no ranking, cada jogo também vira uma partida do grupo.',
               'Top cut (opcional, na criação do torneio ou, na loja, ao começar): depois do suíço, os melhores seguem em eliminação. No um contra um, top 4 ou 8 em chave (1º contra o último do top), e cada mesa precisa de um vencedor. Nos pods, top 4 (mesa final direta), 10 (os dois primeiros esperam na final) ou 16 (quatro pods misturados); empate na mesa leva quem ficou melhor no suíço. Quem vence a final é o campeão; o suíço fica fechado quando o top começa.',
@@ -426,6 +474,8 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'O que é a retrospectiva do mês?',
             intro: [
               'Todo dia 1, quem é de um grupo que jogou no mês anterior recebe no sino o aviso da retrospectiva: quantas partidas e noites, o destaque do mês, as estreias, os feitos do mês (com os recordes do grupo que caíram) e o duelo do mês. Ela também fica na tela do grupo, em "Retrospectiva de…". Dá para compartilhar o link: cada mês tem o seu (quem recebe o de outubro não abre os outros meses), e a página mostra só o primeiro nome de quem jogou, sem o nome do grupo, local ou e-mail.',
+              'De dezembro a janeiro, também há a retrospectiva do ano: no painel e na tela do grupo, em "Retrospectiva de 2026" (em dezembro, com os números até agora). Ela traz o mês a mês, o mês mais movimentado e uma imagem vertical para compartilhar no WhatsApp ou nos stories. Em 1º de janeiro, o aviso chega no sino.',
+              'No mesmo cartão do painel, "O seu ano" mostra o seu ano em todos os seus grupos: partidas, vitórias, o deck e as cores do ano, o seu rival, o melhor mês e a maior sequência. Só você vê, a menos que compartilhe o link ou a imagem.',
             ],
           },
           {
@@ -522,10 +572,11 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'aprender',
             question: "I've never played Magic. Where do I start?",
             intro: [
-              'Open "Learn to play" (in the footer of every page on the site; in the app, on the Account tab): short lessons about cards, mana, the turn, combat and the stack, then "Commander for beginners" (the commander, color identity, the multiplayer table, Rule 0 and brackets) and "Beyond the basics", for players who already play (priority, advanced combat, abilities, state-based actions, card advantage and Commander in depth), with example cards. Challenges are split into basics and "Beyond the basics". No account needed; with one, your progress is saved.',
-              'After the lessons, the "Challenges" show table situations (an opponent attacks with a flyer, a Bolt on your Bears…): choose what to do and see why for each answer.',
+              'Open "Learn to play" (in the footer of every page on the site; in the app, on the Account tab): short lessons about cards, mana, the turn, combat and the stack, then "Commander for beginners" (the commander, color identity, the multiplayer table, Rule 0 and brackets) and "Beyond the basics", for players who already play (priority, advanced combat, abilities, state-based actions, card advantage and Commander in depth) and "Battle scenarios" (reading the board, attacking or holding back, combat tricks, removal and board wipes), with example cards. Challenges are split into basics, "Beyond the basics" and "Battle scenarios". No account needed; with one, your progress is saved.',
+              'In the "Challenges" tab (next to "Lessons"; each tab says how many are left), the challenges show table situations (an opponent attacks with a flyer, a Bolt on your Bears…): choose what to do and see why for each answer.',
               'Whoever completes the basics lessons and hasn\u2019t played any game yet shows up on the group page as "Ready for the first table", so the group can invite them to the next meetup.',
               'Forgot what a keyword does (flying, trample, deathtouch…)? The glossary is in "Learn to play" and also in the centre button of table mode.',
+              'Every day there\u2019s a "Daily challenge" (on the Dashboard and in "Learn to play"; you need an account): a board situation or a game term, the same question for everyone. Your first answer counts. Answering on consecutive days, right or wrong, grows your streak; the month\u2019s right answers go into a ranking with the people in your groups, which resets every month.',
             ],
           },
           {
@@ -582,6 +633,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
             notes: [
               'For a week you can’t make it, use "Can’t make this date" on the weekly rule: only that day is skipped.',
+              'For a single hour, use the "Week grid": tap the cell to mark or unmark that hour. The number in each cell is how many people can play.',
               'Times are in your time zone (Settings).',
             ],
           },
@@ -679,13 +731,14 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'In the meetup, tap "Start a game" in the table mode highlight at the top of the page.',
               'Choose the game type (starting life is already right: 40 in Commander), mark who is playing and, optionally, each deck. Tap "Start".',
               'Lay the phone in the middle of the table: everyone gets an area of the same size, facing the person on that side (with 3 or 5 players one corner stays empty, like a free seat). Tap to lose or gain 1 life, hold for 10.',
-              'The centre button has a die, a coin, a first-player draw (the menu closes and the chosen player’s area glows for a few seconds), undo and swap seats. Each player’s button opens, facing that player, "Out of the game" (died another way or conceded), damage from each commander by name, poison and other counters.',
+              'The centre button has a die, a coin, a first-player draw (the menu closes and the chosen player’s area glows for a few seconds), undo, swap seats and the "Table layout" (where everyone is sitting, on the site and in the app). Each player’s button opens, facing that player, "Out of the game" (died another way or conceded), damage from each commander by name, poison and other counters.',
               'Deck with two commanders (partners)? If the deck was chosen at the table, each commander’s damage already shows separately, with its name. Without a deck, open the options of whoever plays partners and turn on "Two commanders": 21 damage from the same commander knocks a player out.',
               'When one player is left, the app suggests the winner. Tap "End and record", check and save.',
             ],
             notes: [
               'The screen stays on while the table is open. On iPhone, to use the whole screen, add ArcanaKin to your Home Screen from the Share button.',
               'The game stays saved on the device until you record or discard it: you can close and come back later.',
+              'Balanced table: in Commander, if a chosen deck is 2 brackets or more above the rest of the table (e.g. a 4–5 with 1–2 decks), a warning shows before you start and, if that person has a deck closer to the table, a button to switch. It’s only a warning: you can play anyway. At the end, "Was the game balanced?" is optional and helps calibrate the deck analysis.',
               'Several tables at the same meetup? Each game in progress shows at the top of the meetup, with who is playing. Players in the game can resume it on any device with "Resume"; everyone else can only see it.',
               'In the app, during a game, the phone\u2019s back gesture does not close the table (players on the sides can swipe on their own area without leaving by accident). To leave, use "Leave" in the center button.',
             ],
@@ -734,7 +787,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'deck-do-zero',
             question: 'How do I build a deck from scratch?',
             steps: [
-              'On the website, open Decks and tap "New deck".',
+              'On the website or in the app, open Decks and tap "New deck".',
               'Give it a name, pick the game type and, in Commander, the commander (it can wait).',
               'On the deck page, tap "Edit" and add cards through the search.',
             ],
@@ -767,6 +820,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             steps: [
               'In the deck, in Edit mode, tap "Edition" on the card.',
               'Filter by set code and number ("ltr 268"), by part of the set name or by artist ("tedin"), handy for old cards without a number.',
+              'Portuguese printings show up too, with the "Portuguese" badge (filter by "portuguese"): the card then shows the Portuguese image. Cards imported or added by their Portuguese name already come in a Portuguese printing, when there is one.',
               'Pick the printing and how many copies change. The rest keep the current edition.',
               'When adding to your collection, you pick the edition first; if the card has only one edition, it comes already picked.',
               'In your collection, if the card is in a deck, every change (printing, foil, quantity or removing) asks for confirmation in a window that says which decks and what happens to them: changing printing or foil also applies to the copies in the decks.',
@@ -783,6 +837,30 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions), "Bracket" and, in Commander, "Arcana Bracket".',
+            ],
+          },
+          {
+            id: 'melhorar-com-a-colecao',
+            question: 'How do I improve the deck with cards I already own?',
+            steps: [
+              'Open the deck. On the website, go to the "Roles" tab of the analysis; in the app, scroll to "Improve with what you already have". Tap "Search my collection".',
+              'For each role below target (ramp, draw, removal, board wipes), you see the cards in your collection that fit the deck: in its color identity, legal in the format and not in it yet. Cards with a free copy (outside your other decks) come first.',
+              'Tap "Add to deck" to add the card. If you own none, "See the cheapest to buy" shows the most affordable options, priced in reais.',
+            ],
+          },
+          {
+            id: 'guias-precons',
+            question: 'I bought a precon deck. How do I upgrade it?',
+            intro: [
+              'Under "Deck guides" (in the footer of every page, no account needed), pick the deck. The guide shows what it lacks (ramp, draw, removal and board wipes, compared with Commander targets) and the cheapest swaps: what goes out, what comes in, the role and the price in reais. It’s a starting point: swap what fits your play style.',
+            ],
+          },
+          {
+            id: 'procuro-tenho',
+            question: 'How do I find someone in my group who has the card I want?',
+            intro: [
+              'You don’t need to mark anything: what you’re looking for comes from your decks. The proxies in finished decks and, in drafts, the cards you don’t have free in your collection yet. Each deck shows "Missing from this deck", and the Decks list has a summary of all of them, with who in your groups has a free copy (outside their decks).',
+              'In Collection, under "Wanted / Have", turn on "Take part in the group’s Wanted / Have" (it starts off). Then your group sees the names of the cards missing from your decks and, of what someone wants, how many free copies you have; never your whole collection or your drafts. That’s also where "Your group wants and you have" shows what you could trade or lend.',
             ],
           },
           {
@@ -831,6 +909,25 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'In Edit mode, mark how many copies of each card are proxies. In "Deck options" (top corner), "Print proxies" builds the real-size sheet with only the proxies or the whole deck. The same menu has copying and downloading the list and updating the deck.',
             ],
           },
+          {
+            id: 'trocar-comandante',
+            question: 'How do I change the deck’s commander?',
+            intro: [
+              'On the deck page, tap the card that will be the new commander: in its window, "Make commander" (or "Replace commander", when the deck already has one) puts the card in the command zone and the current commander goes back to the main deck. The button only shows on cards that can be commander in the format (a legendary creature in Commander; a planeswalker in Oathbreaker, for example).',
+              'If both cards can pair (Partner, Background and the like), "Add as 2nd commander" keeps the current one and adds the new card.',
+              'To take a card out of the command zone without removing it from the deck, open the commander card and tap "Remove from command zone (stays in deck)": it moves to the main deck.',
+            ],
+          },
+          {
+            id: 'navegar-cartas',
+            question: 'How do I move from one card to the next in a deck?',
+            intro: [
+              'Open a deck card: the arrows beside the window (on a phone, the bar at the bottom) go to the previous and next card; also with the ← → keys, or by swiping the card sideways on a phone. The order is the page order, chosen in "Order": collector number (default), name or mana value. The collection works the same way, in the chosen order and filters.',
+            ],
+            notes: [
+              'In the app, swipe the card sideways or tap Previous/Next at the bottom (in the deck and the collection); in the deck, the order is chosen in "Order".',
+            ],
+          },
         ],
       },
       {
@@ -848,8 +945,9 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'conquistas',
             question: 'What are achievements?',
             intro: [
-              'Badges that appear on your profile as you play: first game, first win, streaks, lightning win, loyal to the deck, season champion, 100 games, beating everyone in your group, playing 4 meetups in a row, playing all 12 months of a year, a tournament debut, making the top cut, tournament champion, the "Learn to play" lessons and challenges (including "Beyond the basics" and "Path master", for all of them) and more. Open a profile (tap a name in the ranking): the "Open" tab shows what is left, closest first, and "Completed" shows the ones you already have, with the date.',
+              'Badges that appear on your profile as you play: first game, first win, streaks, lightning win, loyal to the deck, season champion, 100 games, beating everyone in your group, playing 4 meetups in a row, playing all 12 months of a year, a tournament debut, making the top cut, tournament champion, the "Learn to play" lessons and challenges (including "Beyond the basics" and "Path master", for all of them), collection ones (100 and 500 copies, 10 and 25 sets, 10 foils, all five colors, the same card in 3 sets, 20 legendaries) and more. Open a profile (tap a name in the ranking): the "Open" tab shows what is left, closest first, and "Completed" shows the ones you already have, with the date.',
               'When you earn new achievements, a window shows them all together the next time you open the dashboard or your profile, even if they came from several games.',
+              'Each achievement has a rarity, like the cards: common, uncommon (silver rim), rare (gold foil) and mythic (orange and red foil, with a glow). The foil catches the light like foil cards: it follows the mouse or the tilt of your phone. The deck commander gets the gold foil too.',
             ],
           },
           {
@@ -890,7 +988,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'torneios',
             question: 'How does a group tournament work?',
             intro: [
-              'The owner or an admin creates the tournament at a meetup (on the meetup itself, under "Create a tournament at this meetup", or in Meetups → Tournaments), in any format. In multiplayer formats (Commander, Brawl, Oathbreaker) tables are pods of 4, or 3 when the numbers don’t work out; in one-on-one formats (Duel Commander, Modern, Pauper, Draft…) they are best-of-3 (or best-of-1) pairs, and in Two-Headed Giant each entry is a duo.',
+              'The owner or an admin creates the tournament at a meetup (on the meetup itself, under "Create a tournament at this meetup", or in Meetups → Tournaments, where the default is the next meetup and, with none scheduled, you can schedule it right there on the site), in any format. In multiplayer formats (Commander, Brawl, Oathbreaker) tables are pods of 4, or 3 when the numbers don’t work out; in one-on-one formats (Duel Commander, Modern, Pauper, Draft…) they are best-of-3 (or best-of-1) pairs, and in Two-Headed Giant each entry is a duo.',
               'Everyone enters with "Enter myself" (organizers can enter anyone in the group). When it starts, round 1 is drawn at random; later rounds group players with similar points and avoid repeat opponents, and with an odd number someone gets a bye (counts as a win). Players at a table report the result, which counts right away; organizers correct it when needed and open the next round once every table has a result.',
               'Standings use the tournament points (3/1/0 by default) and break ties with the official criteria: opponents’ match-win %, game-win % and opponents’ game-win %. If the tournament counts in the ranking, each game also becomes a group game.',
               'Top cut (optional, when creating the tournament or, at a store, when starting it): after the Swiss rounds, the best go on to elimination. In one-on-one, a top 4 or 8 bracket (1st against the last of the cut), and each table needs a winner. In pods, a top 4 (straight to the final table), 10 (the first two wait at the final) or 16 (four mixed pods); a drawn table goes to whoever finished higher in the Swiss. The winner of the final is the champion; the Swiss is locked once the top cut starts.',
@@ -903,6 +1001,8 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'What is the monthly recap?',
             intro: [
               'On the 1st of each month, people in a group that played the month before get the recap notice in the bell: how many games and nights, the player of the month, first-timers, the month’s feats (including group records that fell) and the duel of the month. It also lives on the group screen, under "… recap". You can share the link: each month has its own (whoever gets October’s can’t open other months), and the page shows only first names, with no group name, place or e-mail.',
+              'From December to January there is also the year in review: on the dashboard and the group screen, under "2026 in review" (in December, with the numbers so far). It shows month by month, the busiest month and a vertical image to share on WhatsApp or stories. On January 1st, the notice arrives in the bell.',
+              'On the same dashboard card, "Your year" shows your year across all your groups: games, wins, the deck and colors of the year, your rival, your best month and your longest streak. Only you see it, unless you share the link or the image.',
             ],
           },
           {

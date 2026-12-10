@@ -3,13 +3,15 @@
 import type { CardRole } from '@boramarcar/core';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '@/lib/api';
 import { Icon } from './icons';
 import { ManaCost } from './mana';
 import { FormError, useApiAction } from './use-api-action';
-import { CardNames } from './card-dialog';
+import { CardName, CardNames } from './card-dialog';
 import { Select } from '@/components/ds/select';
+import type { FlowStop } from '@boramarcar/tokens/flow';
+import { ManaOrb } from './mana-orb';
 
 interface Alternative {
   name: string;
@@ -20,12 +22,37 @@ interface Alternative {
   gameChanger: boolean;
 }
 
+/** Quanto tempo o orbe do resultado fica no botão antes de o ícone voltar. */
+const RESULT_ORB_MS = 1500;
+
 /** Botão "Atualizar análise" (Tagger + Spellbook) com o resultado anunciado. */
-export function RefreshAnalysis({ deckId, stale }: { deckId: string; stale: boolean }) {
+export function RefreshAnalysis({
+  deckId,
+  stale,
+  stops,
+}: {
+  deckId: string;
+  stale: boolean;
+  /** Cores do deck para o orbe (sem elas, o espectro padrão). */
+  stops?: FlowStop[];
+}) {
   const t = useTranslations('analysis');
   const { run, error, pending } = useApiAction();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [outcome, setOutcome] = useState<'done' | 'partial' | null>(null);
+  // Depois do resultado, o orbe fica um instante no botão (clarão ou brasa) e o ícone volta.
+  const [lingering, setLingering] = useState(false);
+  const linger = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(linger.current), []);
+  // No lugar do ícone: o orbe canaliza enquanto atualiza e dá o clarão (ou vira brasa) no fim.
+  const orb = busy
+    ? 'working'
+    : lingering
+      ? error || outcome === 'partial'
+        ? 'error'
+        : 'done'
+      : null;
   return (
     <div className="space-y-2">
       {stale && !message && <p className="muted text-sm">{t('stale')}</p>}
@@ -36,25 +63,36 @@ export function RefreshAnalysis({ deckId, stale }: { deckId: string; stale: bool
         onClick={() => {
           setBusy(true);
           setMessage('');
+          setOutcome(null);
+          clearTimeout(linger.current);
+          setLingering(false);
           void run(
             () => api<{ errors: string[] }>(`/api/v1/decks/${deckId}/analysis`, { method: 'POST' }),
-            (r) =>
+            (r) => {
+              setOutcome(r.errors.length ? 'partial' : 'done');
               setMessage(
                 r.errors.length
                   ? t('refreshPartial', { services: r.errors.join(', ') })
                   : t('refreshed'),
-              ),
-          ).finally(() => setBusy(false));
+              );
+            },
+          ).finally(() => {
+            setBusy(false);
+            setLingering(true);
+            linger.current = setTimeout(() => setLingering(false), RESULT_ORB_MS);
+          });
         }}
       >
-        <Icon
-          name="refresh"
-          className={`size-4 shrink-0 ${busy ? 'animate-spin motion-reduce:animate-none' : ''}`}
-        />
+        {orb ? (
+          // Do tamanho do ícone (o halo passa por fora, sem mudar a altura do botão).
+          <ManaOrb state={orb} size={26} stops={stops} className="-m-[5px]" />
+        ) : (
+          <Icon name="refresh" className="size-4 shrink-0" />
+        )}
         {busy ? t('refreshing') : t('refresh')}
       </button>
       <p role="status" className="text-sm">
-        {!error && message}
+        {!busy && !error && message}
       </p>
       <FormError message={error} />
     </div>
@@ -125,7 +163,12 @@ function RoleAlternatives({ deckId, role }: { deckId: string; role: CardRole }) 
         </button>
       </div>
       <div id={`${id}-list`} hidden={!open} aria-live="polite" className="space-y-2">
-        {state.kind === 'loading' && <p className="muted text-sm">{t('loadingAlternatives')}</p>}
+        {state.kind === 'loading' && (
+          <p className="muted flex items-center gap-2 text-sm">
+            <ManaOrb size={28} />
+            {t('loadingAlternatives')}
+          </p>
+        )}
         {state.kind === 'error' && <FormError message={state.message} />}
         {state.kind === 'done' && (
           <>
@@ -152,7 +195,7 @@ function RoleAlternatives({ deckId, role }: { deckId: string; role: CardRole }) 
                       </div>
                     )}
                     <p className="flex flex-wrap items-center gap-1 text-sm font-medium">
-                      {card.name}
+                      <CardName name={card.name} />
                       {card.manaCost && <ManaCost cost={card.manaCost} />}
                     </p>
                     {card.gameChanger && <p className="muted text-xs">Game Changer</p>}

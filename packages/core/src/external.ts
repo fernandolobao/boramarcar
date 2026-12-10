@@ -36,6 +36,39 @@ export function withTimeout(fetchFn: FetchLike, timeoutMs: number, service: stri
   };
 }
 
+/** Respostas de "ocupado" que valem uma nova tentativa: limite de pedidos e falhas passageiras. */
+const BUSY_STATUS = new Set([429, 502, 503, 504]);
+
+/**
+ * Tenta de novo quando o serviço responde "ocupado" (429 ou 502–504): espera o `Retry-After`
+ * (até `maxWaitMs`) ou um tempo crescente, no máximo `retries` vezes. Esgotadas as tentativas,
+ * devolve a última resposta para o chamador tratar como sempre. Com vários usuários ao mesmo
+ * tempo, o servidor passa do limite do Scryfall por um instante, e uma importação inteira não
+ * deve falhar por isso.
+ */
+export function withRetry(
+  fetchFn: FetchLike,
+  {
+    retries = 2,
+    baseMs = 400,
+    maxWaitMs = 2_000,
+  }: { retries?: number; baseMs?: number; maxWaitMs?: number } = {},
+): FetchLike {
+  return async (input, init) => {
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetchFn(input, init);
+      if (!BUSY_STATUS.has(response.status) || attempt >= retries) return response;
+      const header = Number(response.headers.get('retry-after'));
+      const wait = Math.min(
+        maxWaitMs,
+        Number.isFinite(header) && header > 0 ? header * 1000 : baseMs * (attempt + 1),
+      );
+      await response.body?.cancel().catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  };
+}
+
 /** Tamanho máximo de uma resposta de importador (um deck grande em JSON tem ~1 MB). */
 export const MAX_IMPORT_RESPONSE_BYTES = 5 * 1024 * 1024;
 

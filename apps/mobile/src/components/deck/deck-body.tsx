@@ -1,17 +1,21 @@
 import type { DeckDetail, DeckLine } from '@boramarcar/api-client';
 import type { BracketEstimate } from '@boramarcar/core/analysis';
-import { groupEntriesByType } from '@boramarcar/core/decks';
+import { groupEntriesByType, sortDeckLines, type CardOrder } from '@boramarcar/core/decks';
 import type { GameFormat } from '@boramarcar/core/games';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { BracketChecklist } from './bracket-checklist';
 import { DeckCompare, RoleAlternatives } from './deck-compare';
+import { DeckUpgrades } from './deck-upgrades';
+import { deckFormatProfile } from '@boramarcar/core/analysis';
 import { api } from '@/lib/api';
 import { useAsync } from '@/lib/use-async';
 import { CardGrid, CardTile } from '@/components/card-tile';
 import { Choices } from '@/components/ds/choices';
 import { CardViewer } from './card-viewer';
 import { AddCardForm, LineEditor, usePrintPicker } from './deck-edit';
+import { colorNames, commanderIdentity, IdentityFix, OutsideIdentityBadge } from './identity';
+import { outsideIdentity } from '@boramarcar/core/analysis';
 import { ManaCost, manaCostLabel } from '@/components/mana';
 import { formatLabel } from '@/components/table/labels';
 import { StackSection } from '@/components/stack';
@@ -23,6 +27,7 @@ import { Icon } from '@/components/icons';
 import { useLayout } from '@/lib/layout';
 import { router } from 'expo-router';
 import { confirmUnlink, linkedSource } from '@/lib/deck-unlink';
+import { Foil } from '@/components/foil';
 
 const cap = (s: string) =>
   s
@@ -61,8 +66,19 @@ function Section({
   );
 }
 
-/** Uma linha de carta: toque abre a carta grande (imagem, verso, edição e texto). */
-function LineRow({ line, onOpen }: { line: DeckLine; onOpen: () => void }) {
+/**
+ * Uma linha de carta: toque abre a carta grande (imagem, verso, edição e texto). `outside`: as
+ * cores fora da identidade do comandante (11.5), com o selo.
+ */
+function LineRow({
+  line,
+  outside = [],
+  onOpen,
+}: {
+  line: DeckLine;
+  outside?: readonly string[];
+  onOpen: () => void;
+}) {
   const colors = useColors();
   const set = line.card?.setCode?.toUpperCase();
   return (
@@ -73,6 +89,7 @@ function LineRow({ line, onOpen }: { line: DeckLine; onOpen: () => void }) {
         manaCostLabel(line.card?.manaCost),
         set,
         line.proxies ? t('deckProxiesOf', { count: line.proxies }) : '',
+        outside.length ? t('deckIdentityBadgeLabel', { colors: colorNames(outside) }) : '',
       ]
         .filter(Boolean)
         .join(', ')}
@@ -90,9 +107,10 @@ function LineRow({ line, onOpen }: { line: DeckLine; onOpen: () => void }) {
       <AppText style={{ minWidth: 28, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
         {line.quantity}
       </AppText>
-      <AppText style={{ flex: 1 }} numberOfLines={2}>
-        {line.name}
-      </AppText>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText numberOfLines={2}>{line.name}</AppText>
+        <OutsideIdentityBadge colors={outside} />
+      </View>
       <ManaCost cost={line.card?.manaCost} size={14} />
       {line.proxies > 0 && (
         <AppText
@@ -134,6 +152,8 @@ export function DeckBody({
   const [open, setOpen] = useState<DeckLine | null>(null);
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<'list' | 'gallery'>('list');
+  /** Ordem das cartas (como no site): número de coleção, nome ou valor de mana. */
+  const [order, setOrder] = useState<CardOrder>('number');
   // Editando, sempre em lista (cada linha tem os controles).
   const gallery = view === 'gallery' && !editing;
   const [editMessage, setEditMessage] = useState('');
@@ -142,6 +162,8 @@ export function DeckBody({
     await onChanged?.();
   };
   const printPicker = usePrintPicker(deck.id, changed);
+  /** Identidade de cor do comandante (11.5): selo, aviso ao adicionar e busca filtrada. */
+  const identity = commanderIdentity(deck);
   const tile = (line: DeckLine) => (
     <CardTile
       name={line.name}
@@ -173,7 +195,16 @@ export function DeckBody({
         onPickPrint={printPicker.open}
       />
     ) : (
-      <LineRow key={line.key} line={line} onOpen={() => setOpen(line)} />
+      <LineRow
+        key={line.key}
+        line={line}
+        outside={
+          identity && line.card && (line.board === 'mainboard' || line.board === 'sideboard')
+            ? outsideIdentity(line.card.colorIdentity ?? [], identity.colors)
+            : []
+        }
+        onOpen={() => setOpen(line)}
+      />
     );
   const a = deck.analysis;
   // Comparação com outros decks do mesmo comandante (só com comandante; carrega depois).
@@ -181,17 +212,44 @@ export function DeckBody({
     () => (a.commanders.length ? api.decks.comparison(deck.id) : Promise.resolve(null)),
     [deck.id, a.commanders.join('|')],
   );
-  const commanders = deck.lines.filter((l) => l.board === 'commander');
+  const commanders = sortDeckLines(
+    deck.lines.filter((l) => l.board === 'commander'),
+    order,
+  );
   const art = commanders.find((l) => l.card?.imageUri)?.card?.imageUri;
   const maxCurve = Math.max(1, ...CURVE.map((b) => a.manaCurve[b] ?? 0));
   const roles = Object.entries(a.roles).filter(([, count]) => count > 0);
   const groups = groupEntriesByType(
     deck.lines.filter((l) => l.board === 'mainboard').map((l) => ({ ...l, isProxy: false })),
-  );
+  ).map((g) => ({ ...g, entries: sortDeckLines(g.entries, order) }));
   const others = (['sideboard', 'maybeboard', 'tokens'] as const)
-    .map((board) => ({ board, lines: deck.lines.filter((l) => l.board === board) }))
+    .map((board) => ({
+      board,
+      lines: sortDeckLines(
+        deck.lines.filter((l) => l.board === board),
+        order,
+      ),
+    }))
     .filter((b) => b.lines.length > 0);
   const count = (lines: readonly DeckLine[]) => lines.reduce((sum, l) => sum + l.quantity, 0);
+  /** Carrossel: a mesma ordem da tela (comandante, tipos do deck principal, outros boards). */
+  const sequence: DeckLine[] = [
+    ...commanders,
+    ...groups.flatMap((g) => g.entries as DeckLine[]),
+    ...others.flatMap((o) => o.lines),
+  ];
+  const position = open ? sequence.findIndex((l) => l.key === open.key) : -1;
+  const navigation =
+    position >= 0
+      ? {
+          index: position + 1,
+          total: sequence.length,
+          prev: sequence[position - 1]?.name ?? null,
+          next: sequence[position + 1]?.name ?? null,
+          onPrev: () => setOpen(sequence[position - 1] ?? null),
+          onNext: () => setOpen(sequence[position + 1] ?? null),
+        }
+      : undefined;
   // Posição de cada seção na pilha (algumas só aparecem quando há dados).
   let stackIndex = 0;
   const next = () => stackIndex++;
@@ -247,13 +305,24 @@ export function DeckBody({
           </View>
         ) : (
           a.validation.map((issue, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
-              <View style={{ paddingTop: 3 }}>
-                <Icon name="warning" color={colors.danger} />
+            <View key={i} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+                <View style={{ paddingTop: 3 }}>
+                  <Icon name="warning" color={colors.danger} />
+                </View>
+                <AppText style={{ color: colors.danger, flex: 1 }}>
+                  {tKey('deckIssue', issue.code, issue as Record<string, string | number>)}
+                </AppText>
               </View>
-              <AppText style={{ color: colors.danger, flex: 1 }}>
-                {tKey('deckIssue', issue.code, issue as Record<string, string | number>)}
-              </AppText>
+              {/* Fora da identidade (11.5): as cores e, para o dono, mover ou remover. */}
+              {issue.code === 'color_identity' && (
+                <IdentityFix
+                  deck={deck}
+                  name={String((issue as { name?: string }).name ?? '')}
+                  colors={(issue as { colors?: string[] }).colors ?? []}
+                  onChanged={onChanged}
+                />
+              )}
             </View>
           ))
         )}
@@ -346,6 +415,13 @@ export function DeckBody({
         </Section>
       )}
 
+      {/* Melhore com o que você já tem (17.2): só o dono, em formatos com metas por função. */}
+      {deck.isOwner && onChanged && deckFormatProfile(deck.format).roleTargets && (
+        <Section title={t('upgradesTitle')} index={next()}>
+          <DeckUpgrades deck={deck} onChanged={changed} />
+        </Section>
+      )}
+
       {roles.length > 0 && (
         <Section title={t('deckRoles')} index={next()}>
           {roles.map(([role, value]) => (
@@ -382,7 +458,7 @@ export function DeckBody({
           <AppText muted accessibilityLiveRegion="polite">
             {editMessage}
           </AppText>
-          {editing && <AddCardForm deckId={deck.id} onChanged={changed} />}
+          {editing && <AddCardForm deckId={deck.id} identity={identity} onChanged={changed} />}
         </View>
       )}
       {!editing && (
@@ -396,6 +472,16 @@ export function DeckBody({
           onChange={setView}
         />
       )}
+      <Choices
+        label={t('deckOrderLabel')}
+        value={order}
+        options={[
+          { value: 'number', label: t('deckOrderNumber') },
+          { value: 'name', label: t('deckOrderName') },
+          { value: 'mana', label: t('deckOrderMana') },
+        ]}
+        onChange={setOrder}
+      />
       {commanders.length > 0 && (
         <View>
           <AppText accessibilityRole="header" style={{ fontWeight: '700', marginTop: 4 }}>
@@ -430,12 +516,15 @@ export function DeckBody({
     <>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         {art ? (
-          <Image
-            source={{ uri: art }}
-            accessibilityIgnoresInvertColors
-            accessible={false}
-            style={{ width: 96, aspectRatio: 63 / 88, borderRadius: 8 }}
-          />
+          // O comandante leva o foil raro (como no site).
+          <Foil rarity="rare" radius={8}>
+            <Image
+              source={{ uri: art }}
+              accessibilityIgnoresInvertColors
+              accessible={false}
+              style={{ width: 96, aspectRatio: 63 / 88, borderRadius: 8 }}
+            />
+          </Foil>
         ) : null}
         <View style={{ flex: 1, gap: 4 }}>
           <AppText accessibilityRole="header" style={styles.title}>
@@ -477,7 +566,7 @@ export function DeckBody({
       )}
 
       {printPicker.picker}
-      <CardViewer line={open} onClose={() => setOpen(null)} />
+      <CardViewer line={open} onClose={() => setOpen(null)} navigation={navigation} />
     </>
   );
 }

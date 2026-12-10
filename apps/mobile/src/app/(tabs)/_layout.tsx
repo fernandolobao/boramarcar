@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 import type { ColorValue } from 'react-native';
 import { Icon, type IconName } from '@/components/icons';
-import { Logo } from '@/components/logo';
+import { BrandMark } from '@/components/brand-mark';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { t } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
@@ -37,8 +37,8 @@ export default function TabsLayout() {
         options={{
           title: t('tabHome'),
           tabBarIcon: icon('dashboard'),
-          // Na aba inicial, o cabeçalho mostra o logotipo (a tela tem o próprio título).
-          headerTitle: () => <Logo height={20} />,
+          // Na aba inicial, o cabeçalho mostra a marca com o orbe (a tela tem o próprio título).
+          headerTitle: () => <BrandMark />,
           // Sino da central de notificações.
           headerRight: () => <NotificationsBell />,
         }}

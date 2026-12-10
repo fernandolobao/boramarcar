@@ -7,6 +7,7 @@ import { readCardText } from '@boramarcar/core';
 import { api } from '@/lib/api';
 import { Checkbox } from './ds/checkbox';
 import { Icon } from './icons';
+import { ManaOrb } from './mana-orb';
 import { PrintPicker } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
 import { isOwnEvent } from '@/lib/own-close';
@@ -179,20 +180,27 @@ function ScannerPanel({
   const [cameraError, setCameraError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  // Baixando e preparando o leitor de texto (só na primeira vez): o orbe canaliza.
+  const [preparing, setPreparing] = useState(false);
   const [cards, setCards] = useState<ScannedCard[]>([]);
   const [saving, setSaving] = useState(false);
 
   const getWorker = () => {
     worker.current ??= import('tesseract.js').then(async ({ createWorker }) => {
       setStatus(t('loading'));
-      const w = await createWorker('eng', 1, {
-        workerPath: '/ocr/worker.min.js',
-        corePath: '/ocr/core',
-        langPath: '/ocr',
-        workerBlobURL: false,
-      });
-      setStatus('');
-      return w;
+      setPreparing(true);
+      try {
+        const w = await createWorker('eng', 1, {
+          workerPath: '/ocr/worker.min.js',
+          corePath: '/ocr/core',
+          langPath: '/ocr',
+          workerBlobURL: false,
+        });
+        setStatus('');
+        return w;
+      } finally {
+        setPreparing(false);
+      }
     });
     return worker.current;
   };
@@ -271,8 +279,10 @@ function ScannerPanel({
     try {
       const w = await getWorker();
       const prepared = prepare(image, maxWidth);
-      const { data } = await w.recognize(prepared);
-      const lines = (data.lines ?? []).slice(0, 120).map((l) => ({
+      // Desde a versão 6, as linhas (com a posição) só vêm pedindo os blocos.
+      const { data } = await w.recognize(prepared, {}, { text: true, blocks: true });
+      const ocrLines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
+      const lines = ocrLines.slice(0, 120).map((l) => ({
         text: l.text.slice(0, 300),
         top: Math.min(1, Math.max(0, l.bbox.y0 / prepared.height)),
       }));
@@ -466,9 +476,19 @@ function ScannerPanel({
               }`}
               style={{ bottom: `calc(50% - ${guide.gh / 2}px + 0.75rem)` }}
             >
-              <Icon
-                name={phase === 'found' ? 'done' : phase === 'reading' ? 'camera' : 'info'}
-                className="size-4 shrink-0"
+              {/* O orbe mostra a etapa (lendo, achei, não achei); o texto diz o mesmo. */}
+              <ManaOrb
+                size={24}
+                className="-my-1 -ml-2"
+                state={
+                  preparing || phase === 'reading'
+                    ? 'working'
+                    : phase === 'found'
+                      ? 'done'
+                      : phase === 'miss'
+                        ? 'error'
+                        : 'idle'
+                }
               />
               <span className="truncate">{label}</span>
             </p>

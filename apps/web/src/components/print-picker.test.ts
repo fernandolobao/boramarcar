@@ -32,6 +32,14 @@ describe('filtro de impressões', () => {
     expect(matchesPrint(ltr, '  ')).toBe(true);
   });
 
+  it('"pt" ou "português" acha as edições em português (e só elas)', () => {
+    const ptPca = { ...pca, lang: 'pt' };
+    expect(matchesPrint(ptPca, 'português')).toBe(true);
+    expect(matchesPrint(ptPca, 'PT')).toBe(true);
+    expect(matchesPrint({ ...pca, lang: 'en' }, 'português')).toBe(false);
+    expect(matchesPrint(ptPca, 'pca 137')).toBe(true);
+  });
+
   it('nome do ilustrador (cartas antigas não têm número na carta)', () => {
     expect(matchesPrint(alpha, 'tedin')).toBe(true);
     expect(matchesPrint(alpha, 'Mark Tedin')).toBe(true);

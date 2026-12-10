@@ -1,6 +1,8 @@
+import { PERSON_LINK_CLASS } from '@/components/player-link';
 import { isGameFormat } from '@boramarcar/core';
 import {
   getGroupAttendance,
+  currentRecapYear,
   lastRecapMonth,
   listLocations,
   listMembers,
@@ -61,6 +63,8 @@ export default async function GroupPage() {
         }),
       }))
     : null;
+  // Retrospectiva do ano (17.1): de dezembro a janeiro.
+  const recapYear = active ? await currentRecapYear(getDb(), { groupId: active.id }) : null;
   const invite = active
     ? await (async () => {
         const url = inviteUrl(active.inviteCode);
@@ -173,6 +177,15 @@ export default async function GroupPage() {
                           {tm('link', { month: recapMonth.label })}
                         </Link>
                       )}
+                      {recapYear && (
+                        <Link
+                          href={`/retrospectiva/${active.id}/${recapYear}`}
+                          className="btn-secondary"
+                        >
+                          <Icon name="events" />
+                          {tm('linkYear', { year: recapYear })}
+                        </Link>
+                      )}
                     </div>
                   </div>
                   <p className="muted mt-2">{t('membersCount', { count: members.length })}</p>
@@ -195,7 +208,7 @@ export default async function GroupPage() {
                           <span className="min-w-0">
                             <Link
                               href={m.userId === user.id ? '/perfil' : `/jogadores/${m.userId}`}
-                              className="font-medium underline-offset-2 hover:underline"
+                              className={`font-medium ${PERSON_LINK_CLASS}`}
                             >
                               {m.name}
                             </Link>

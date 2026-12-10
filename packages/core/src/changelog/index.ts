@@ -42,6 +42,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'The deck analysis now lives in a single card with tabs: overview, mana, opening hand, roles and bracket. Nothing is hidden under "more details".',
   },
   {
+    date: '2026-12-09',
+    pt: 'A aura do fundo chegou ao app: o mesmo véu de luz do site, desenhado pela placa de vídeo do celular e do tablet. No site ela ficou mais leve para carregar.',
+    en: "The background aura is now in the app: the same veil of light as the website, drawn by the phone's and tablet's graphics chip. On the website it is now lighter to load.",
+  },
+  {
     date: '2026-12-02',
     pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
     en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
@@ -50,6 +55,16 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-18',
     pt: 'A busca de cartas em português agora encontra cartas de duas faces, como "Ídolo do Rei das Profundezas".',
     en: 'Searching cards in Portuguese now finds double-faced cards too.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'A janela de conquistas novas fica em duas colunas quando chegam muitas de uma vez.',
+    en: 'The new achievements window uses two columns when many arrive at once.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'A orbe ao lado do logotipo agora tem as cores da aura da tela e muda de cor com suavidade junto com ela, no site e no app.',
+    en: 'The orb next to the logo now takes on the colors of the aura on screen and smoothly changes color along with it, on the website and in the app.',
   },
   {
     date: '2026-11-19',
@@ -82,6 +97,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'When you add a card with a single edition to your collection, it comes already picked.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Ao criar um torneio, o encontro já vem como o próximo marcado; sem nenhum, dá para marcar o encontro ali mesmo, e os que já aconteceram aparecem identificados.',
+    en: 'When creating a tournament, the meetup defaults to the next scheduled one; with none, you can schedule it right there, and past meetups are labeled.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Ao publicar um rascunho, a lista "Edição da coleção" abre e dá para escolher a edição; antes ela abria escondida atrás da janela.',
     en: 'When publishing a draft, the "Collection printing" list opens and lets you choose the printing; before, it opened hidden behind the window.',
@@ -102,6 +122,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'When you change the printing of a foil card, the list of printings shows the foil price.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Aprender a jogar ganhou abas: lições numa, desafios na outra, cada uma dizendo quantos ainda faltam (no site e no app).',
+    en: 'Learn to play now has tabs: lessons in one, challenges in the other, each saying how many are left (on the site and in the app).',
+  },
+  {
     date: '2026-11-18',
     pt: 'As conquistas no perfil ganharam abas: "Em aberto", com as mais perto de sair primeiro, e "Finalizadas".',
     en: 'Achievements on the profile now have tabs: "Open", closest first, and "Completed".',
@@ -110,6 +135,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     pt: 'As dicas (ⓘ ao lado dos títulos e "?" da mesa de testes) agora abrem num bloco flutuante, sem empurrar a tela.',
     en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'As esperas ganharam o orbe de mana: uma bola de cristal que gira enquanto o ArcanaKin trabalha, acende quando dá certo e vira brasa quando dá erro. No site e no app.',
+    en: 'Waiting now shows the mana orb: a crystal ball that swirls while ArcanaKin works, flares when it succeeds and turns to embers on errors. On the website and in the app.',
   },
   {
     date: '2026-11-19',
@@ -125,6 +155,16 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-19',
     pt: 'Atualizamos a política de privacidade: a equipe do ArcanaKin pode ver decks privados só para suporte e moderação, e cada acesso fica registrado nos seus dados.',
     en: 'We updated the privacy policy: the ArcanaKin team can view private decks only for support and moderation, and each access is logged in your data.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Avisos de rodada de torneio sempre mostram o nome do torneio, e apagar um torneio tira os avisos dele do sino.',
+    en: 'Tournament round notifications always show the tournament name, and deleting a tournament removes its notifications.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Avisos do ArcanaKin agora chegam com formatação: negrito, itálico, sublinhado, subtítulos, listas, alinhamento, links e imagens (no app, o texto aparece sem a formatação).',
+    en: 'ArcanaKin announcements now arrive formatted: bold, italic, underline, subheadings, lists, alignment, links and images (in the app, the text shows without formatting).',
   },
   {
     date: '2026-11-19',
@@ -147,6 +187,26 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Camera: changing a scanned card’s printing no longer closes the scanner or loses the list, and marking foil on a phone no longer blacks out the screen.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Cartas com nome em português (listas da LigaMagic, câmera, coleção) agora são reconhecidas, com ou sem acento.',
+    en: 'Cards with Portuguese names (LigaMagic lists, camera, collection) are now recognized, with or without accents.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Cartas de duas faces, aventuras e cartas divididas (ex.: Monster Manual // Zoological Study) agora são encontradas ao adicionar e importar.',
+    en: 'Double-faced, adventure and split cards (e.g. Monster Manual // Zoological Study) are now found when adding and importing.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Cartas em português com imagem em português: a edição em português aparece para escolher, e quem importa ou adiciona pelo nome em português já recebe essa edição.',
+    en: 'Portuguese cards with Portuguese images: Portuguese printings can be chosen, and cards imported or added by their Portuguese name already come in that printing.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Cartas em português: na janela da carta, quem usa o ArcanaKin em português vê o nome, o tipo e o texto da carta impressa em português (quando existe), com "Ver em inglês" para o texto oficial atual.',
+    en: 'Cards in Portuguese: in the card window, people using ArcanaKin in Portuguese see the name, type and text of the card printed in Portuguese (when it exists), with "Show in English" for the current official text.',
+  },
+  {
     date: '2026-12-02',
     pt: 'Cartas foil agora contam pelo preço foil no valor do deck, na carta ampliada do deck e na coleção do app.',
     en: 'Foil cards now count at their foil price in the deck value, the enlarged deck card and the app collection.',
@@ -162,14 +222,34 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Group tournaments are here, in any format: Commander pods, best-of-3 one-on-one matches and Two-Headed Giant duos, with rounds, tables, standings with official tiebreakers and a timeline.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Chegou a retrospectiva do ano do grupo: o ano mês a mês, os destaques, o duelo e uma imagem para compartilhar. Fica no painel e no grupo até janeiro.',
+    en: 'The group’s year in review is here: the year month by month, the highlights, the duel and an image to share. It is on the dashboard and the group screen until January.',
+  },
+  {
     date: '2026-11-18',
     pt: 'Chegou o sino de notificações: partidas suas e do grupo, conquistas, mudanças no pódio e avisos do ArcanaKin.',
     en: 'Meet the notifications bell: your games and your group’s, achievements, podium changes and ArcanaKin announcements.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Clicar no aviso de conquista nova abre o perfil já na aba "Finalizadas", no site e no app.',
+    en: 'Tapping a new-achievement notification opens your profile on the "Completed" tab, on the site and in the app.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Coleção mais arrumada: o resumo fica ao lado do Procuro / Tenho, os filtros abrem numa janela e a busca, a ordem e o modo de ver ficam numa linha só.',
+    en: 'A tidier Collection: the summary sits next to Wanted / Have, filters open in a window, and search, sort and view share a single row.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Conquista nova, "Enturmado": jogue ao menos uma partida com cada pessoa do seu grupo.',
     en: 'New achievement, "One of the gang": play at least one game with each person in your group.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Conquistas agora têm raridade, como as cartas: incomuns com aro prateado, raras com foil dourado e míticas com foil laranja e vermelho que reflete a luz. O comandante do deck brilha em dourado.',
+    en: 'Achievements now have a rarity, like the cards: uncommon ones get a silver rim, rare ones gold foil and mythic ones orange and red foil that catches the light. The deck commander shines in gold too.',
   },
   {
     date: '2026-11-19',
@@ -180,6 +260,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-18',
     pt: 'Convidar para o grupo ficou mais simples: "Copiar link" ao lado do link e "Baixar QR Code" logo abaixo do QR Code.',
     en: 'Inviting people is simpler: "Copy link" next to the link and "Download QR code" right below the QR code.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Dá para tirar uma carta da zona de comando sem tirá-la do deck: na janela do comandante, "Tirar do comando" a leva para o deck principal.',
+    en: 'You can take a card out of the command zone without removing it from the deck: in the commander window, "Remove from command zone" moves it to the main deck.',
   },
   {
     date: '2026-11-25',
@@ -205,6 +290,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-18',
     pt: 'Decks públicos podem ser compartilhados por link, QR Code ou WhatsApp.',
     en: 'Public decks can be shared by link, QR code or WhatsApp.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Desafio do dia: uma pergunta de Magic por dia, a mesma para todo mundo, com sequência e ranking do mês entre as pessoas dos seus grupos. No Painel e em Aprender.',
+    en: 'Daily challenge: one Magic question a day, the same for everyone, with a streak and a monthly ranking among the people in your groups. On the Dashboard and in Learn.',
   },
   {
     date: '2026-11-27',
@@ -247,9 +337,19 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Keyword glossary in "Learn to play", searchable in English or Portuguese. In table mode it opens from the centre button, without leaving the game.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Guias para melhorar decks pré-montados de Commander: o que falta em cada um e as trocas mais baratas, com o preço em reais. Abertos para todos, no rodapé.',
+    en: 'Guides to upgrade Commander precon decks: what each one lacks and the cheapest swaps, priced in reais. Open to everyone, in the footer.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Histórico do deck: na aba "Histórico", cada versão mostra o que mudou nas cartas e a nota, o bracket e a curva daquele momento, e dá para voltar a uma versão anterior.',
     en: 'Deck history: in the "History" tab, each version shows what changed in the cards plus the score, bracket and curve at that moment, and you can go back to an earlier version.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Importar decks e buscar cartas falha menos nos horários de movimento: quando o banco de cartas pede uma pausa, o ArcanaKin espera um instante e tenta de novo.',
+    en: 'Importing decks and searching cards fails less at busy times: when the card database asks for a pause, ArcanaKin waits a moment and tries again.',
   },
   {
     date: '2026-11-25',
@@ -287,6 +387,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Playtest table: play fake turns with your deck (opening hand, lands, available mana, tokens and undo) to see if it runs well. It’s in "Deck options" → "Playtest the deck".',
   },
   {
+    date: '2026-12-09',
+    pt: 'Modo mesa no site: o menu do centro ganhou a "Disposição da mesa", como no app, para escolher rápido onde cada um está sentado.',
+    en: 'Table mode on the site: the centre menu now has the "Table layout", like the app, to quickly choose where everyone is sitting.',
+  },
+  {
     date: '2026-11-26',
     pt: 'Modo mesa: "Saiu do jogo" nas opções de cada jogador, para quem morreu por outro motivo (deck vazio, efeito de carta) ou concedeu.',
     en: 'Table mode: "Out of the game" in each player’s options, for a player who died another way (empty library, a card effect) or conceded.',
@@ -295,6 +400,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-26',
     pt: 'Modo mesa: ao sortear quem começa, o menu fecha e a área do sorteado brilha como carta foil. O dano de comandante e os marcadores ficaram maiores e mostram só o nome do comandante.',
     en: 'Table mode: when you draw who goes first, the menu closes and that player’s area glows like a foil card. Commander damage and counters are bigger and show just the commander’s name.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Na análise do deck, "Melhore com o que você já tem" mostra, para cada função em falta, as cartas da sua coleção que cabem no deck e, se quiser, as mais baratas para comprar, em reais.',
+    en: 'In the deck analysis, "Improve with what you already have" shows, for each missing role, the cards in your collection that fit the deck and, if you like, the cheapest ones to buy, priced in reais.',
   },
   {
     date: '2026-11-25',
@@ -307,6 +417,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In the store and event search, "Use my location" now works on the website: events are sorted by distance from where you are (your position is not stored).',
   },
   {
+    date: '2026-12-09',
+    pt: 'Na coleção, a janela da carta também passa para a anterior e a próxima (setas, teclado ou deslizando), na ordem e nos filtros da página.',
+    en: 'In the collection, the card window also moves to the previous and next card (arrows, keyboard or swiping), in the page order and filters.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Na coleção, alterar uma carta que está em decks (edição, foil, quantidade ou remover) pede confirmação, dizendo quais decks e o que acontece com eles.',
     en: 'In your collection, changing a card that is in decks (printing, foil, quantity or removing) asks for confirmation, saying which decks and what happens to them.',
@@ -317,9 +432,34 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In your collection, the cards show up on the first screen. On phones, the top tabs show when there are more to the side.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Na coleção, vários toques seguidos no + ou − da quantidade agora contam todos, e o número da janela da carta fica igual ao da coleção.',
+    en: 'In the collection, several quick taps on the quantity + or − now all count, and the number in the card window matches the collection.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Na grade de disponibilidade, a célula muda na hora em que você toca, sem esperar a página atualizar (no celular, parecia que o toque não tinha funcionado).',
     en: 'In the availability grid, a cell changes as soon as you tap it, without waiting for the page to refresh (on phones it looked like the tap had not worked).',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Na grade de disponibilidade, tocar em várias células seguidas marca todas, mesmo com a internet lenta (antes, alguns toques se perdiam).',
+    en: 'In the availability grid, tapping several cells in a row marks all of them, even on a slow connection (some taps used to get lost).',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Na janela da carta, palavras-chave e termos do texto (voar, atropelar, grimório…) mostram a definição ao passar o mouse ou tocar.',
+    en: 'In the card window, keywords and terms in the text (flying, trample, library…) show their definition on hover or tap.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Na janela de uma carta (deck, coleção e nomes de carta), o texto dela aparece escrito ao lado da imagem, com poder/resistência e a face à mostra nas cartas de duas faces.',
+    en: 'In a card window (deck, collection and card names), its rules text appears written next to the image, with power/toughness and the visible face on double-faced cards.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Na janela de uma carta do deck, passe para a anterior e a próxima (setas, teclado ou deslizando no celular), na ordem escolhida: número de coleção, nome ou valor de mana.',
+    en: 'In a deck card window, move to the previous and next card (arrows, keyboard or swiping on a phone), in the chosen order: collector number, name or mana value.',
   },
   {
     date: '2026-11-26',
@@ -342,9 +482,34 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'On tournament tables (pods and best of 1), "Open in table mode" brings the players and format; when you save, the result goes straight to the tournament table.',
   },
   {
+    date: '2026-12-09',
+    pt: 'No app, a carta aberta da coleção também passa para a anterior e a próxima deslizando para o lado.',
+    en: 'In the app, an open collection card also moves to the previous and next one by swiping sideways.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'No app, a carta aberta do deck passa para a anterior e a próxima deslizando para o lado, e as cartas do deck podem ser ordenadas por número de coleção, nome ou mana.',
+    en: 'In the app, an open deck card moves to the previous and next one by swiping sideways, and deck cards can be sorted by collector number, name or mana.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'No app, a Disponibilidade ganhou a grade da semana: toque numa hora para marcar ou desmarcar e veja quantas pessoas podem jogar em cada uma.',
+    en: 'In the app, Availability now has the week grid: tap an hour to mark or unmark it and see how many people can play at each one.',
+  },
+  {
     date: '2026-11-20',
     pt: 'No app, Conta → "Lojas e eventos": a sua cidade (salva no perfil) ou a localização mostram torneios e lojas por perto, com "Adicionar à agenda". No site, a cidade também fica em Configurações.',
     en: 'In the app, Account → "Stores and events": your city (saved to your profile) or your location shows tournaments and stores nearby, with "Add to calendar". On the website, the city also lives in Settings.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'No app, dá para criar um deck do zero (nome, tipo de jogo e comandante) e publicar um rascunho, escolhendo quem vê e quais cartas da coleção ele usa.',
+    en: 'In the app, you can create a deck from scratch (name, game type and commander) and publish a draft, choosing who sees it and which collection cards it uses.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'No app, o convite para o grupo oferece a trilha "Aprender a jogar" para quem nunca jogou, e a lista do grupo mostra quem está pronto para a primeira mesa.',
+    en: 'In the app, the group invite offers the "Learn to play" path to anyone who has never played, and the group list shows who is ready for their first table.',
   },
   {
     date: '2026-11-27',
@@ -355,6 +520,16 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-27',
     pt: 'No app, o deck mostra a comparação com outros decks do mesmo comandante e, em cada função, as alternativas para trocar, como no site.',
     en: 'In the app, decks show the comparison with other decks of the same commander and, for each role, alternatives to swap in, like on the site.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'No app, o deck também mostra "Melhore com o que você já tem": as cartas da sua coleção para cada função em falta e as mais baratas para comprar, em reais.',
+    en: 'In the app, the deck also shows "Improve with what you already have": the cards in your collection for each missing role and the cheapest ones to buy, priced in reais.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'No app, o painel mostra a atividade do grupo, o encontro tem os botões para abrir o local nos apps de mapa e o torneio tem o link público para compartilhar.',
+    en: 'In the app, the dashboard shows the group activity, meetups have buttons to open the place in map apps and tournaments have the public link to share.',
   },
   {
     date: '2026-11-27',
@@ -382,6 +557,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In Commander, "Add card" search shows only cards in the commander’s identity, and ArcanaKin warns before adding a card outside it, with the colors that break the rule.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No editor de deck do app, a busca mostra só cartas da identidade de cor do comandante, avisa quando uma carta fica fora dela e ajuda a mover ou remover essas cartas.',
+    en: 'In the app’s deck editor, the search shows only cards in the commander’s color identity, warns when a card falls outside it and helps move or remove those cards.',
+  },
+  {
     date: '2026-11-18',
     pt: 'No editor de deck, vários toques no − ou + agora viram uma gravação só, sem travar o campo.',
     en: 'In the deck editor, several taps on − or + now save once, without locking the field.',
@@ -407,6 +587,26 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In table mode, decks with two commanders (partners) now track each commander’s damage separately, by name, on the website and in the app.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No modo mesa, o aviso de mesa desequilibrada aparece quando um deck está bem acima dos outros (pelo bracket), com a sugestão de outro deck; no fim, dá para dizer se a partida foi equilibrada.',
+    en: 'In table mode, an unbalanced-table warning shows when one deck is well above the others (by bracket), with a suggested alternative deck; at the end, you can say whether the game was balanced.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'No tablet, os horários em que a mesa fecha (no painel e em Disponibilidade) mostram o botão "Marcar encontro" sempre ao lado, alinhado.',
+    en: 'On tablets, the times when the table fills up (on the dashboard and in Availability) always show the "Schedule game night" button alongside, aligned.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Nomes de pessoas com link têm o mesmo visual em todo o site, e as caixas de edição da janela da carta ficaram iguais entre si.',
+    en: 'Linked names of people look the same across the site, and the edit boxes in the card window now match each other.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Nos guias de decks, nas sugestões para melhorar o deck e nas retrospectivas, tocar no nome de uma carta abre a carta, no site e no app.',
+    en: 'In the deck guides, the deck upgrade suggestions and the year in review, tapping a card name opens the card, on the website and in the app.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Nos rascunhos de deck, as cartas que você já tem livres na coleção ganham um selo. Ao publicar, você escolhe carta a carta se usa a que já tem ou se adiciona uma nova à coleção.',
     en: 'In draft decks, cards you already have free in your collection get a badge. When publishing, you choose card by card whether to use the one you have or add a new one to your collection.',
@@ -422,6 +622,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Notifications: "Mark as read" now sits inside each notification, lined up with "Mark all as read".',
   },
   {
+    date: '2026-12-09',
+    pt: 'Notificações: "Marcar como lida" fica no topo do aviso, perto do título, mesmo nos avisos longos.',
+    en: 'Notifications: "Mark as read" sits at the top of the notice, next to the title, even on long notices.',
+  },
+  {
     date: '2026-11-20',
     pt: 'Nova página "Lojas e eventos": escolha a sua cidade (ou use a localização) e veja torneios, noites de jogo e lojas a até 50 km, com "Adicionar à agenda". Funciona sem conta.',
     en: 'New "Stores and events" page: pick your city (or use your location) and see tournaments, game nights and stores within 50 km, with "Add to calendar". Works without an account.',
@@ -435,6 +640,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-25',
     pt: 'Nova trilha "Aprender a jogar" (no rodapé): sete lições curtas para quem nunca jogou Magic, com o progresso salvo na conta e três conquistas para quem fizer a trilha.',
     en: 'New "Learn to play" path (in the footer): seven short lessons for anyone new to Magic, with progress saved to your account and three achievements for completing it.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Nova trilha "Cenários de batalha" em Aprender a jogar: ler a mesa, atacar ou segurar, truques de combate, remoção e limpa-mesa, com cinco desafios de situações de mesa.',
+    en: 'New "Battle scenarios" path in Learn to play: reading the board, attacking or holding back, combat tricks, removal and board wipes, with five table-situation challenges.',
   },
   {
     date: '2026-11-25',
@@ -457,9 +667,19 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Group invites now offer "Learn to play", and whoever completes the basics and hasn’t played yet shows up in the group as ready for the first table.',
   },
   {
+    date: '2026-12-09',
+    pt: 'O fundo com a faixa de luz ficou mais bonito: agora ele é desenhado pela placa de vídeo, com brilho de verdade no tema escuro.',
+    en: 'The background light ribbon looks better: it is now drawn by the graphics card, with a real glow in the dark theme.',
+  },
+  {
     date: '2026-11-27',
     pt: 'O glossário de palavras-chave chegou ao app: em "Aprender a jogar" e no botão do centro do modo mesa, sem sair da partida.',
     en: 'The keyword glossary is now in the app: in "Learn to play" and in table mode’s center button, without leaving the game.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'O glossário ganhou 24 mecânicas que aparecem muito nos decks: proeza, reforço, reciclar, convocar, tempestade, infectar, veneno, tesouro, monarca, descobrir, explorar, parceiro e outras.',
+    en: 'The glossary has 24 new mechanics common in decks: prowess, kicker, cycling, convoke, storm, infect, poison, treasure, monarch, discover, explore, partner and more.',
   },
   {
     date: '2026-11-20',
@@ -470,6 +690,21 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     pt: 'O modo mesa ganhou destaque no topo do encontro, com as partidas que estão acontecendo e quem está em cada uma; quem joga pode retomar a partida em qualquer aparelho.',
     en: 'Table mode now has a highlight at the top of the meetup, with the games in progress and who is in each one; players can resume their game on any device.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'O modo mesa ganhou o portal: ao começar a partida, a mesa escurece e um túnel de cartas se abre nas cores dos jogadores; quando sobra um só, ele explode da área do vencedor.',
+    en: "Table mode got the portal: when the game starts, the table dims and a tunnel of cards opens in the players' colors; when one player is left, it bursts from the winner's area.",
+  },
+  {
+    date: '2026-12-10',
+    pt: 'O orbe agora acompanha a rolagem: quando o menu do topo sai da tela, ele aparece no canto e abre o menu e os links do rodapé.',
+    en: 'The orb now follows you as you scroll: when the top menu leaves the screen, it shows up in the corner and opens the menu and the footer links.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'O orbe de mana agora mora ao lado do logotipo, no site e no app: fica calmo e se agita enquanto algo carrega.',
+    en: 'The mana orb now lives next to the logo, on the website and in the app: it stays calm and swirls while something loads.',
   },
   {
     date: '2026-11-19',
@@ -487,6 +722,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'The site no longer "shakes" when you switch sections from the menu: items and content stay in place.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Oito conquistas novas de coleção: 100 e 500 cópias, cartas de 10 e 25 edições, 10 foils, as cinco cores, a mesma carta em 3 edições e 20 lendárias.',
+    en: 'Eight new collection achievements: 100 and 500 copies, cards from 10 and 25 sets, 10 foils, all five colors, the same card in 3 sets and 20 legendaries.',
+  },
+  {
     date: '2026-11-27',
     pt: 'Página do grupo em abas: "Grupo" e "Locais". Criar um grupo novo ou entrar em outro agora fica em Configurações → Grupos.',
     en: 'The group page now has tabs: "Group" and "Places". Creating a new group or joining another one is now under Settings → Groups.',
@@ -495,6 +735,16 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-26',
     pt: 'Página inicial nova: mostra o app de verdade e responde às dúvidas mais comuns. A metodologia da análise ganhou página própria.',
     en: 'A new home page: it shows the real app and answers common questions. The analysis methodology has its own page.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Painel mais compacto no computador: o pódio fica ao lado do desafio do dia e as outras seções, em pares. Menos rolagem para ver tudo.',
+    en: 'A more compact Dashboard on computers: the podium sits next to the daily challenge and the other sections come in pairs. Less scrolling to see everything.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Procuro / Tenho: cada deck mostra as cartas que faltam (proxies e, nos rascunhos, o que você não tem) e quem do grupo tem uma cópia livre. Participar é opcional. No site e no app.',
+    en: 'Wanted / Have: each deck shows the cards it’s missing (proxies and, in drafts, what you don’t own) and who in your group has a free copy. Taking part is optional. On the website and in the app.',
   },
   {
     date: '2026-11-18',
@@ -510,6 +760,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-19',
     pt: 'Recordes do grupo: vitória mais rápida, partida mais longa, maior sequência e mais, além da cara do grupo (cores e comandantes).',
     en: 'Group records: fastest win, longest game, longest streak and more, plus the group’s identity (colors and commanders).',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Retrospectiva de cada pessoa ("O seu ano"): as suas partidas, o deck e as cores do ano e o seu rival em todos os grupos, com uma imagem para compartilhar.',
+    en: 'Each person’s year in review ("Your year"): your games, the deck and colors of the year and your rival across all groups, with an image to share.',
   },
   {
     date: '2026-11-19',
@@ -537,6 +792,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Follow your stores: with "Follow store", their new events and notices arrive in your bell and on your phone. The store team sends short notices to followers.',
   },
   {
+    date: '2026-12-09',
+    pt: 'Símbolos de mana no meio do texto (texto da carta, lições) ficam alinhados com as letras.',
+    en: 'Mana symbols inside text (card text, lessons) now line up with the letters.',
+  },
+  {
     date: '2026-12-02',
     pt: 'Telão ao vivo: o modo mesa de cada mesa do torneio manda a vida, o veneno e o dano de comandante, e o telão mostra os números mudando.',
     en: 'Live big screen: table mode on each tournament table sends life, poison and commander damage, and the big screen shows the numbers as they change.',
@@ -545,6 +805,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-02',
     pt: 'Telão do torneio: em "Abrir telão", uma tela para projetar no evento, com o caminho do torneio, a classificação e uma mesa por vez em destaque.',
     en: 'Tournament big screen: "Open big screen" gives a page to project at the event, with the tournament path, the standings and one featured table at a time.',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Telas vazias ganharam gravuras arcanas: desenhos de linha fina do assunto (decks, encontros, ranking, torneios, coleção) que se desenham ao aparecer, no site e no app.',
+    en: 'Empty screens got arcane engravings: fine-line drawings of the topic (decks, meetups, ranking, tournaments, collection) that draw themselves in, on the website and in the app.',
   },
   {
     date: '2026-11-25',
@@ -585,6 +850,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-19',
     pt: 'Torneios também no app, e um aviso no sino a cada rodada com a sua mesa (ou o bye) e quando o torneio termina.',
     en: 'Tournaments in the app too, plus a bell notice every round with your table (or bye) and when the tournament ends.',
+  },
+  {
+    date: '2026-12-09',
+    pt: 'Trocar de comandante: na janela de uma carta que pode comandar o deck, "Tornar comandante" troca o atual (que volta ao deck) ou, com Partner e afins, junta os dois.',
+    en: 'Change commanders: in the window of a card that can lead the deck, "Make commander" swaps the current one (who goes back to the deck) or, with Partner and the like, pairs them.',
   },
   {
     date: '2026-11-19',

@@ -18,6 +18,16 @@ export function withoutIp(event: ErrorEvent): ErrorEvent {
 }
 
 /**
+ * Erros do navegador que não são do ArcanaKin nem têm o que fazer (vistos no Sentry em 12/2026):
+ * a transição de página do navegador interrompida (aba escondida, demora no DOM) — a página
+ * troca normalmente — e extensões que chamam `postMessage` numa janela que já fechou.
+ */
+export const IGNORED_ERRORS: (string | RegExp)[] = [
+  /Transition was aborted because of (invalid state|timeout)/,
+  "Cannot read properties of null (reading 'postMessage')",
+];
+
+/**
  * Opções do Sentry comuns ao navegador, ao servidor e ao edge. Sem DSN, o Sentry não é ligado
  * (desenvolvimento, testes e previews sem a variável). Sem dados pessoais: nada de IP, cookies
  * ou cabeçalhos (`sendDefaultPii: false` + `withoutIp`), sem gravação de tela. Rastreamento de
@@ -32,6 +42,7 @@ export function sentryOptions(env: Record<string, string | undefined> = process.
     environment,
     sendDefaultPii: false,
     tracesSampleRate: environment === 'development' ? 1 : 0.1,
+    ignoreErrors: IGNORED_ERRORS,
     beforeSend: withoutIp,
   };
 }

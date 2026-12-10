@@ -47,6 +47,12 @@ test.describe('aprender a jogar (12.1)', () => {
 
   test('desafios: a mesa, a pergunta e a resposta comentada (12.4)', async ({ page }) => {
     await page.goto('/aprender');
+    // Lições e desafios em abas, cada uma com quantos faltam.
+    await expect(page.getByRole('tab', { name: /^Lições \(/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await page.getByRole('tab', { name: /^Desafios \(/ }).click();
     const block = page.getByRole('region', { name: 'Desafios' });
     await block.getByRole('link', { name: /Desafio 1 de 7: Um anjo no ar/ }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Um anjo no ar' })).toBeVisible();
@@ -69,6 +75,7 @@ test.describe('aprender a jogar (12.1)', () => {
     await page.goto('/aprender');
     const block = page.getByRole('region', { name: 'Além do básico' }).first();
     await expect(block.getByRole('link', { name: /Lição 2 de 6: Combate avançado/ })).toBeVisible();
+    await page.getByRole('tab', { name: /^Desafios \(/ }).click();
     const hard = page.getByRole('region', { name: 'Desafios' }).getByRole('region', {
       name: 'Além do básico',
     });
@@ -101,13 +108,48 @@ test.describe('aprender a jogar (12.1)', () => {
         'true',
       );
       await page.goto('/aprender');
-      await expect(page.getByText(/de 17 lições concluídas/)).toBeVisible();
+      await expect(page.getByText(/de 21 lições concluídas/)).toBeVisible();
       await expect(page.getByRole('link', { name: /A pilha e as respostas/ })).toContainText(
         'Concluída',
       );
       // Depois de passear pelas lições, "Voltar" leva ao painel, não à última lição aberta.
       await page.getByRole('link', { name: 'Voltar', exact: true }).click();
       await expect(page).toHaveURL(/\/painel$/);
+    });
+  });
+});
+
+test.describe('desafio do dia (17.6)', () => {
+  test('sem conta, pede para entrar', async ({ page }) => {
+    await page.goto('/aprender/desafio-do-dia');
+    await expect(page).toHaveURL(
+      /\/entrar\?para=%2Faprender%2Fdesafio-do-dia|\/entrar\?para=\/aprender\/desafio-do-dia/,
+    );
+  });
+
+  test.describe('com conta', () => {
+    test.use({ storageState: AUTH_STATE });
+    test('responde uma vez, vê o porquê, a sequência e o ranking; o Painel mostra que respondeu', async ({
+      page,
+    }) => {
+      test.skip(test.info().project.name !== 'chromium', 'cria dados: só no desktop');
+      await page.goto('/aprender/desafio-do-dia');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const options = page.getByRole('radio');
+      await options.first().check({ force: true });
+      await page.getByRole('button', { name: 'Responder' }).click();
+      const status = page.getByRole('status').filter({ hasText: /Certo!|Não foi dessa vez\./ });
+      await expect(status).toBeVisible();
+      await expect(status.getByText('Resposta certa', { exact: false }).first()).toBeVisible();
+      // Vale a primeira resposta: as opções ficam travadas.
+      await expect(options.first()).toBeDisabled();
+      await expect(page.getByText('Sequência: 1 dia')).toBeVisible();
+      await expect(page.getByRole('table')).toBeVisible();
+
+      await page.goto('/painel');
+      const card = page.getByRole('region', { name: 'Desafio do dia' });
+      await expect(card.getByText(/Você (acertou|respondeu) o de hoje\./)).toBeVisible();
+      await expect(card.getByRole('link', { name: 'Ver o desafio' })).toBeVisible();
     });
   });
 });

@@ -6,7 +6,12 @@
   "description": "Design tokens do ArcanaKin: paleta da marca, escalas e cores por função (tema claro e escuro), para o site e o app.",
   "exports": {
     ".": "./src/index.ts",
-    "./flow": "./src/flow.ts"
+    "./flow": "./src/flow.ts",
+    "./aura-shader": "./src/aura-shader.ts",
+    "./orb-shader": "./src/orb-shader.ts",
+    "./shader-kit": "./src/shader-kit.ts",
+    "./sigils": "./src/sigils.ts",
+    "./portal-shader": "./src/portal-shader.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -15,6 +20,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.19.0",
+    "canvaskit-wasm": "0.41.0",
     "typescript": "~6.0.3",
     "vitest": "5.1.2"
   }

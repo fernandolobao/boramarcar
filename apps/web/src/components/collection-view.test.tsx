@@ -93,6 +93,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A janela aberta por último (a da carta, ou a de edições por cima da de adicionar). */
+const lastDialog = () => {
+  const open = Array.from(document.querySelectorAll<HTMLElement>('dialog[open]')).filter(
+    (d) => d.getAttribute('role') !== 'alertdialog',
+  );
+  return open[open.length - 1]!;
+};
+
 describe('CollectionView', () => {
   it('totais com valor (foil pelo preço foil) em reais e dólar', async () => {
     const { container } = wrap(
@@ -125,6 +133,8 @@ describe('CollectionView', () => {
       screen.getByRole('button', { name: /^Ver e editar Cultivate \(.*, Foil\)$/ }),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Ver e editar Sol Ring \([^,]*\)$/ })).toBeTruthy();
+    // Os filtros ficam numa janela, aberta pelo botão "Filtros".
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
     fireEvent.click(screen.getByRole('button', { name: /verde/i }));
     expect(status()).toMatch(/^1 linha de 2/);
     expect(screen.getByRole('button', { name: /verde/i }).getAttribute('aria-pressed')).toBe(
@@ -165,11 +175,11 @@ describe('CollectionView', () => {
     vi.stubGlobal('fetch', fetchMock);
     wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
     fireEvent.click(screen.getByRole('button', { name: /^Ver e editar Sol Ring/ }));
-    const link = within(document.querySelector('dialog')!).getByRole('link', {
+    const link = within(lastDialog()).getByRole('link', {
       name: /Omnath Ramp: 1 cópia/,
     });
     expect(link.getAttribute('href')).toBe('/decks/d1');
-    const dialog = document.querySelector('dialog')!;
+    const dialog = lastDialog();
     const confirm = () => document.querySelector('dialog[role="alertdialog"][open]') as HTMLElement;
     const qty = within(dialog).getByLabelText('Cópias');
     fireEvent.change(qty, { target: { value: '5' } });
@@ -227,6 +237,8 @@ describe('CollectionView', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     const { container } = wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
+    // Com cartas na coleção, "Adicionar cartas" abre numa janela.
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar cartas' }));
     const form = screen.getByRole('form', { name: 'Adicionar cartas' });
     const add = within(form).getByRole('button', { name: 'Adicionar' });
     fireEvent.change(within(form).getByRole('combobox', { name: 'Carta' }), {
@@ -237,7 +249,7 @@ describe('CollectionView', () => {
     await act(async () => {
       fireEvent.click(within(form).getByRole('button', { name: /Escolher edição/ }));
     });
-    const picker = document.querySelector('dialog[open]') as HTMLElement;
+    const picker = lastDialog();
     await act(async () => {
       fireEvent.click(within(picker).getByRole('radio', { name: /Dominaria United/ }));
     });
@@ -285,6 +297,8 @@ describe('CollectionView', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
     wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
+    // Com cartas na coleção, "Adicionar cartas" abre numa janela.
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar cartas' }));
     const form = screen.getByRole('form', { name: 'Adicionar cartas' });
     fireEvent.change(within(form).getByRole('combobox', { name: 'Carta' }), {
       target: { value: 'Idol of' },
@@ -319,7 +333,7 @@ describe('CollectionView', () => {
     vi.stubGlobal('fetch', fetchMock);
     wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
     fireEvent.click(screen.getByRole('button', { name: /^Ver e editar Sol Ring/ }));
-    const dialog = document.querySelector('dialog')!;
+    const dialog = lastDialog();
     const split = within(dialog).getByRole('form', { name: 'Separar ou mudar cópias' });
     // Nada muda ainda: o botão espera outra edição ou outro acabamento.
     expect(within(split).getByRole('button', { name: 'Mover 1 cópia' })).toBeDisabled();
@@ -343,5 +357,51 @@ describe('CollectionView', () => {
         body: JSON.stringify({ foil: true, copies: 2 }),
       }),
     );
+  });
+
+  it('diálogo: vários toques rápidos no + viram uma gravação só, e o campo mostra o total', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ removed: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Ver e editar Cultivate/ }));
+    const dialog = lastDialog();
+    const qty = within(dialog).getByLabelText('Cópias') as HTMLInputElement;
+    const plus = () => within(dialog).getByRole('button', { name: /^Cópias: aumentar/ });
+    fireEvent.click(plus());
+    fireEvent.click(plus());
+    expect(qty.value).toBe('3');
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 800));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/collection/e2',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ quantity: 3 }) }),
+    );
+    expect(qty.value).toBe('3');
+  });
+
+  it('carrossel: passa para a próxima carta na ordem da página e grava a quantidade da anterior', async () => {
+    const fetchMock = vi.fn(async () => Response.json({ removed: false }));
+    vi.stubGlobal('fetch', fetchMock);
+    wrap(<CollectionView entries={entries} brlRate={null} rateDate={null} />);
+    // Ordem por nome: Cultivate, Sol Ring.
+    fireEvent.click(screen.getByRole('button', { name: /^Ver e editar Cultivate/ }));
+    const dialog = lastDialog();
+    expect(within(dialog).getAllByText('1 de 2')[0]).toBeInTheDocument();
+    fireEvent.click(within(dialog).getAllByRole('button', { name: /^Cópias: aumentar/ })[0]!);
+    await act(async () => {
+      fireEvent.click(
+        within(dialog).getAllByRole('button', { name: 'Próxima carta: Sol Ring' })[0]!,
+      );
+    });
+    // A quantidade pendente da Cultivate foi gravada antes de trocar, na carta certa.
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/collection/e2',
+      expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ quantity: 2 }) }),
+    );
+    expect(within(dialog).getByRole('heading', { name: 'Sol Ring' })).toBeInTheDocument();
+    expect((within(dialog).getByLabelText('Cópias') as HTMLInputElement).value).toBe('3');
   });
 });

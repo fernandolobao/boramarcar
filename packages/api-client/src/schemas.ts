@@ -67,6 +67,8 @@ export const memberSchema = z
     name: z.string(),
     image: z.string().nullish(),
     role: z.enum(['owner', 'admin', 'member']),
+    /** Concluiu "Aprender a jogar" e ainda não jogou (servidores antigos não mandam). */
+    readyForFirstTable: z.boolean().optional(),
   })
   .loose();
 export type Member = z.infer<typeof memberSchema>;
@@ -104,7 +106,17 @@ export const eventDetailSchema = z
     endsAt: date.nullable(),
     status: eventStatusSchema,
     canManage: z.boolean(),
-    location: z.object({ id: z.string(), name: z.string() }).loose().nullable(),
+    location: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        /** Endereço e coordenadas (para os apps de mapa); servidores antigos podem não mandar. */
+        address: z.string().nullish(),
+        lat: z.number().nullish(),
+        lng: z.number().nullish(),
+      })
+      .loose()
+      .nullable(),
     participants: z.array(personSchema.extend({ rsvp: rsvpSchema })),
     games: z.array(
       z
@@ -235,6 +247,14 @@ export const ACHIEVEMENT_IDS = [
   'learn_intermediate',
   'learn_challenges_intermediate',
   'learn_master',
+  'collection_100',
+  'collection_500',
+  'collection_sets_10',
+  'collection_sets_25',
+  'collection_foils_10',
+  'collection_colors_5',
+  'collection_prints_3',
+  'collection_legends_20',
 ] as const;
 export type AchievementId = (typeof ACHIEVEMENT_IDS)[number];
 
@@ -385,6 +405,11 @@ export const tableSetupSchema = z
             name: z.string(),
             /** Comandantes do deck (dois com parceiros); servidores antigos não mandam. */
             commanders: z.array(z.string()).default([]),
+            /** Bracket estimado (2 = 1–2, 3, 4 = 4–5) para a mesa equilibrada (17.4). */
+            bracket: z
+              .union([z.literal(2), z.literal(3), z.literal(4)])
+              .nullable()
+              .default(null),
           }),
         ),
         /**
@@ -397,6 +422,10 @@ export const tableSetupSchema = z
               id: z.string(),
               name: z.string(),
               commanders: z.array(z.string()).default([]),
+              bracket: z
+                .union([z.literal(2), z.literal(3), z.literal(4)])
+                .nullable()
+                .default(null),
             }),
           )
           .default([]),
@@ -413,6 +442,8 @@ export interface GameInput {
   winningTurn?: number | null;
   durationMinutes?: number | null;
   notes?: string | null;
+  /** Mesa equilibrada (17.4): a opinião da mesa no fim, se respondeu (só ao registrar). */
+  balance?: 'balanced' | 'dominated' | null;
   players: {
     userId: string;
     result: 'win' | 'loss' | 'draw';
@@ -555,6 +586,8 @@ export const cardPrintSchema = z
     /** Preço da versão foil (US$); servidores antigos não mandam. */
     priceUsdFoil: z.string().nullish(),
     artist: z.string().nullish(),
+    /** Língua da impressão (`en`, `pt`); servidores antigos não mandam. */
+    lang: z.string().nullish(),
   })
   .loose();
 export type CardPrint = z.infer<typeof cardPrintSchema>;
@@ -694,7 +727,15 @@ export const notificationSchema = z
     eventTitle: z.string().nullable(),
     people: z.record(z.string(), z.string()),
     /** Título e texto, nos avisos do ArcanaKin. */
-    announcement: z.object({ title: z.string(), body: z.string() }).nullable().optional(),
+    announcement: z
+      .object({
+        title: z.string(),
+        body: z.string(),
+        /** `html`: texto rico (o app mostra o texto simples com `announcementText`). */
+        format: z.enum(['text', 'html']).default('text'),
+      })
+      .nullable()
+      .optional(),
     /** Nome do torneio, nos avisos de torneio. */
     tournamentName: z.string().nullable().optional(),
     /** Evento de loja, nos avisos de evento de loja. */
@@ -985,3 +1026,45 @@ export const discoverySchema = z
   })
   .loose();
 export type Discovery = z.infer<typeof discoverySchema>;
+
+/** Área de um jogador numa situação de mesa (desafios da trilha e desafio do dia). */
+const challengeSideSchema = z.object({
+  life: z.number(),
+  cards: z.array(z.object({ name: z.string(), note: z.string().optional() })),
+  extra: z.string().optional(),
+});
+
+/** Resposta do desafio do dia (17.6): a escolhida, se acertou e as respostas comentadas. */
+export const dailyResultSchema = z.object({
+  choice: z.number(),
+  correct: z.boolean(),
+  options: z.array(z.object({ text: z.string(), correct: z.boolean(), why: z.string() })),
+});
+export type DailyResult = z.infer<typeof dailyResultSchema>;
+
+/** Desafio do dia (17.6): a pergunta sem as respostas certas, a sequência e o ranking do mês. */
+export const dailyViewSchema = z.object({
+  day: z.string(),
+  question: z.object({
+    day: z.string(),
+    itemId: z.string(),
+    kind: z.enum(['challenge', 'glossary']),
+    title: z.string(),
+    question: z.string(),
+    situation: z.string().optional(),
+    you: challengeSideSchema.optional(),
+    opponent: challengeSideSchema.optional(),
+    lesson: z.string().optional(),
+    options: z.array(z.string()),
+  }),
+  answer: dailyResultSchema.nullable(),
+  streak: z.number(),
+  month: z.string(),
+  ranking: z.array(
+    z.object({ userId: z.string(), name: z.string(), correct: z.number(), answered: z.number() }),
+  ),
+  history: z.array(
+    z.object({ day: z.string(), title: z.string().nullable(), correct: z.boolean() }),
+  ),
+});
+export type DailyView = z.infer<typeof dailyViewSchema>;

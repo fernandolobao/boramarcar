@@ -51,13 +51,28 @@ export default function NewTournamentScreen() {
   if (!group) return <NoGroup />;
   if (data.error || !data.data) return <ErrorState error={data.error} onRetry={data.refresh} />;
   const [events, settings] = data.data;
-  const options = events
-    .filter((e) => e.status !== 'cancelled')
-    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())
-    .map((e) => ({ value: e.id, label: `${e.title} · ${formatDateMedium(e.startsAt)}` }));
+  // Próximos primeiro (o mais perto no topo), depois os que já aconteceram. O padrão é o próximo
+  // encontro; sem nenhum marcado, nada vem escolhido (antes caía em silêncio num encontro passado).
+  const now = new Date().getTime();
+  const live = events.filter((e) => e.status !== 'cancelled');
+  const upcoming = live
+    .filter((e) => e.startsAt.getTime() >= now)
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const past = live
+    .filter((e) => e.startsAt.getTime() < now)
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+  const options = [
+    ...upcoming.map((e) => ({
+      value: e.id,
+      label: `${e.title} · ${formatDateMedium(e.startsAt)}`,
+    })),
+    ...past.map((e) => ({
+      value: e.id,
+      label: t('tourPastEvent', { title: e.title, date: formatDateMedium(e.startsAt) }),
+    })),
+  ];
   const chosenEvent =
-    eventId ??
-    (options.some((o) => o.value === encontro) ? encontro! : (options[0]?.value ?? null));
+    eventId ?? (options.some((o) => o.value === encontro) ? encontro! : (upcoming[0]?.id ?? null));
   const chosenFormat: GameFormat =
     format ?? (isGameFormat(settings.defaultFormat) ? settings.defaultFormat : 'commander');
   const shape = tournamentShape(chosenFormat);
@@ -99,6 +114,7 @@ export default function NewTournamentScreen() {
             value={chosenEvent}
             onChange={setEventId}
             options={options}
+            description={upcoming.length === 0 ? t('tourNoUpcoming') : undefined}
           />
           <TextField label={t('tourName')} value={name} onChangeText={setName} maxLength={120} />
           <Select

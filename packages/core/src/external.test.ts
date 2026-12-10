@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DomainError } from './errors';
-import { readJsonLimited, withTimeout } from './external';
+import { readJsonLimited, withRetry, withTimeout } from './external';
 
 describe('withTimeout', () => {
   it('passa a resposta adiante e manda um signal', async () => {
@@ -80,5 +80,26 @@ describe('readJsonLimited', () => {
     await expect(readJsonLimited(new Response('<html>'), { service: 'X' })).rejects.toThrow(
       'não é JSON',
     );
+  });
+});
+
+describe('nova tentativa quando o serviço está ocupado', () => {
+  it('tenta de novo depois de um 429 e devolve a resposta boa', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('', { status: 429, headers: { 'Retry-After': '0' } }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    const response = await withRetry(fetchFn, { baseMs: 1 })('https://x.test');
+    expect(response.status).toBe(200);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it('desiste depois das tentativas e devolve a última resposta; 404 não repete', async () => {
+    const busy = vi.fn(async () => new Response('', { status: 503 }));
+    expect((await withRetry(busy, { retries: 2, baseMs: 1 })('https://x.test')).status).toBe(503);
+    expect(busy).toHaveBeenCalledTimes(3);
+    const missing = vi.fn(async () => new Response('', { status: 404 }));
+    await withRetry(missing, { baseMs: 1 })('https://x.test');
+    expect(missing).toHaveBeenCalledTimes(1);
   });
 });

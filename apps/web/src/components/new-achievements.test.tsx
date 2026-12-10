@@ -44,7 +44,7 @@ describe('NewAchievements', () => {
     expect(within(dialog).getByText('Embalado')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: 'Ver todas no perfil' })).toHaveAttribute(
       'href',
-      '/perfil',
+      '/perfil?conquistas=finalizadas#conquistas',
     );
     const results = await axe.run(dialog, { runOnly: ['wcag2a', 'wcag2aa'] });
     expect(results.violations.map((v) => v.id)).toEqual([]);
@@ -65,5 +65,26 @@ describe('NewAchievements', () => {
   it('sem conquistas novas, não mostra nada', () => {
     const { container } = wrap(<NewAchievements achievements={[]} />);
     expect(container.querySelector('dialog')).toBeNull();
+  });
+
+  it('muitas conquistas de uma vez: lista em duas colunas (a partir do tablet)', () => {
+    const ids = [
+      'first_game',
+      'first_win',
+      'games_10',
+      'collection_100',
+      'collection_500',
+      'collection_foils_10',
+    ] as const;
+    render(
+      <NextIntlClientProvider locale="pt-BR" messages={messages} timeZone="America/Sao_Paulo">
+        <NewAchievements
+          achievements={ids.map((id) => ({ id, unlockedAt: '2026-11-11T12:00:00Z' }))}
+        />
+      </NextIntlClientProvider>,
+    );
+    const list = screen.getAllByRole('list')[0]!;
+    expect(list).toHaveClass('sm:grid-cols-2');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
   });
 });

@@ -20,6 +20,8 @@ import { Icon } from '@/components/icons';
 import { ACHIEVEMENT_ICON } from '@/components/achievement-icons';
 import { SplitColumns } from '@/components/split-columns';
 import { useLayout } from '@/lib/layout';
+import { Foil } from '@/components/foil';
+import { ACHIEVEMENT_RARITY } from '@boramarcar/core/achievements';
 
 const ROLE_LABEL: Record<PlayerProfile['groups'][number]['role'], MessageKey> = {
   owner: 'roleOwner',
@@ -49,10 +51,17 @@ function achievementStatus(a: Achievement) {
   return [when, times].filter(Boolean).join(' · ');
 }
 
-function Achievements({ achievements }: { achievements: readonly Achievement[] }) {
+function Achievements({
+  achievements,
+  initial = 'pending',
+}: {
+  achievements: readonly Achievement[];
+  initial?: 'pending' | 'done';
+}) {
   const colors = useColors();
   // "Para conquistar" abre por padrão (as mais perto de sair primeiro); "Conquistadas" ao lado.
-  const [tab, setTab] = useState<'pending' | 'done'>('pending');
+  // Vindo do aviso de conquista nova, abre em "Conquistadas".
+  const [tab, setTab] = useState<'pending' | 'done'>(initial);
   const { pending, done } = splitAchievements(achievements);
   const shown = tab === 'pending' ? pending : done;
   return (
@@ -94,22 +103,24 @@ function Achievements({ achievements }: { achievements: readonly Achievement[] }
               opacity: a.unlocked ? 1 : 0.6,
             }}
           >
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: a.unlocked ? colors.accent : colors.surfaceMuted,
-              }}
-            >
-              <Icon
-                name={a.unlocked ? ACHIEVEMENT_ICON[a.id] : 'private'}
-                size={20}
-                color={a.unlocked ? colors.onAccent : colors.muted}
-              />
-            </View>
+            <Foil rarity={a.unlocked ? ACHIEVEMENT_RARITY[a.id] : null} radius={18}>
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: a.unlocked ? colors.accent : colors.surfaceMuted,
+                }}
+              >
+                <Icon
+                  name={a.unlocked ? ACHIEVEMENT_ICON[a.id] : 'private'}
+                  size={20}
+                  color={a.unlocked ? colors.onAccent : colors.muted}
+                />
+              </View>
+            </Foil>
             <View style={{ flex: 1 }}>
               <AppText style={{ fontWeight: '600' }}>{name}</AppText>
               <AppText muted>{description}</AppText>
@@ -125,7 +136,7 @@ function Achievements({ achievements }: { achievements: readonly Achievement[] }
 /** Perfil de um jogador (o próprio ou alguém de um grupo em comum): resumo, títulos, conquistas e decks. */
 export default function PlayerScreen() {
   const layout = useLayout();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, conquistas } = useLocalSearchParams<{ id: string; conquistas?: string }>();
   const profile = useAsync(() => api.players.get(id), [id]);
   const colors = useColors();
   // Placar entre você e a pessoa (8.11), das estatísticas do grupo ativo.
@@ -235,7 +246,10 @@ export default function PlayerScreen() {
               )}
             </Card>
 
-            <Achievements achievements={p.achievements} />
+            <Achievements
+              achievements={p.achievements}
+              initial={conquistas === 'finalizadas' ? 'done' : 'pending'}
+            />
           </>
         }
         right={

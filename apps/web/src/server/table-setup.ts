@@ -2,6 +2,7 @@ import { isGameFormat, type GameFormat } from '@boramarcar/core';
 import { tableModeEligible } from '@boramarcar/core/tournaments';
 import {
   deckCommanderNames,
+  getDeckRatings,
   getEventDetail,
   getGroupSettings,
   getStoreEventPublic,
@@ -21,10 +22,13 @@ export interface TableSetup {
     userId: string;
     name: string;
     confirmed: boolean;
-    /** `commanders`: nomes dos comandantes do deck (dois com parceiros). */
-    decks: { id: string; name: string; commanders: string[] }[];
+    /**
+     * `commanders`: nomes dos comandantes do deck (dois com parceiros). `bracket`: o estimado
+     * (2 = 1–2, 3, 4 = 4–5), para a mesa equilibrada (17.4); `null` fora do Commander.
+     */
+    decks: { id: string; name: string; commanders: string[]; bracket: 2 | 3 | 4 | null }[];
     /** Decks em rascunho (só os de quem abre a mesa): entram só em partida de Draft. */
-    draftDecks: { id: string; name: string; commanders: string[] }[];
+    draftDecks: { id: string; name: string; commanders: string[]; bracket: 2 | 3 | 4 | null }[];
   }[];
 }
 
@@ -43,10 +47,17 @@ export async function getTableSetup(
     members.map((m) => m.userId),
     input.userId,
   );
-  const commanders = await deckCommanderNames(
-    db,
-    decks.map((d) => d.id),
-  );
+  const [commanders, ratings] = await Promise.all([
+    deckCommanderNames(
+      db,
+      decks.map((d) => d.id),
+    ),
+    getDeckRatings(
+      db,
+      decks.map((d) => d.id),
+    ),
+  ]);
+  const bracketOf = (id: string) => ratings.get(id)?.bracket ?? null;
   const confirmed = new Set(
     event.participants.filter((p) => p.rsvp === 'yes').map((p) => p.userId),
   );
@@ -58,10 +69,20 @@ export async function getTableSetup(
       confirmed: confirmed.has(m.userId),
       decks: decks
         .filter((d) => d.ownerId === m.userId && !d.draft)
-        .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
+        .map((d) => ({
+          id: d.id,
+          name: d.name,
+          commanders: commanders.get(d.id) ?? [],
+          bracket: bracketOf(d.id),
+        })),
       draftDecks: decks
         .filter((d) => d.ownerId === m.userId && d.draft)
-        .map((d) => ({ id: d.id, name: d.name, commanders: commanders.get(d.id) ?? [] })),
+        .map((d) => ({
+          id: d.id,
+          name: d.name,
+          commanders: commanders.get(d.id) ?? [],
+          bracket: bracketOf(d.id),
+        })),
     }));
   return {
     eventId: event.id,

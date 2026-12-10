@@ -36,7 +36,8 @@ test.describe('deck', () => {
 
   test('lista de decks em cartões com capa e um único link por deck', async ({ page }) => {
     await page.goto('/decks');
-    const deck = page.getByRole('listitem').filter({ hasText: 'Omnath Ramp' });
+    // O primeiro item é o cartão; no fim da página, o resumo do que falta (17.5) também cita o deck.
+    const deck = page.getByRole('listitem').filter({ hasText: 'Omnath Ramp' }).first();
     await expect(deck.getByRole('link')).toHaveCount(1);
     await expect(deck.getByText('Commander', { exact: true })).toBeVisible();
     await expect(deck.getByText('Omnath, Locus of Mana')).toBeVisible();
@@ -53,6 +54,8 @@ test.describe('deck', () => {
     await page.getByRole('link', { name: 'Voltar', exact: true }).click();
     await expect(page).toHaveURL(/\/decks$/);
     await expect(page.getByRole('link', { name: 'Voltar', exact: true })).toHaveCount(0);
+    const missing = page.getByRole('region', { name: 'O que falta nos seus decks' });
+    await expect(missing.getByRole('link', { name: 'Omnath Ramp' }).first()).toBeVisible();
   });
 
   test('Voltar sem página anterior leva à página mãe', async ({ page }) => {
@@ -82,7 +85,10 @@ test.describe('deck', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('button', { name: /^Sol Ring/ })).toBeVisible();
+    // Sol Ring é proxy: aparece também em "O que falta neste deck" (17.5), antes das cartas.
+    const missing = page.getByRole('region', { name: 'O que falta neste deck' });
+    await expect(missing.getByRole('button', { name: /^Sol Ring/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Sol Ring/ }).last()).toBeVisible();
   });
 
   test('rascunho aponta cartas livres na coleção; publicar pergunta carta a carta', async ({
@@ -144,6 +150,9 @@ test.describe('deck', () => {
     await expect(page).toHaveURL(/aba=funcoes/);
     await expect(page.getByRole('heading', { name: 'Funções das cartas' })).toBeVisible();
     await expect(page.getByRole('heading', { name: /^Ramp/ })).toContainText('meta: 10');
+    // Melhore com o que você já tem (17.2): as funções em falta, pela coleção da Ana.
+    await page.getByRole('button', { name: 'Procurar na minha coleção' }).click();
+    await expect(page.getByRole('heading', { level: 3, name: /^Ramp: \d+ de 10$/ })).toBeVisible();
     await chooseTab(tabs.getByRole('tab', { name: 'Bracket', exact: true }));
     await expect(page.getByRole('heading', { name: 'Bracket estimado' })).toBeVisible();
     await expect(page.getByTestId('deck-bracket')).toHaveText('1–2 · Exhibition ou Core');

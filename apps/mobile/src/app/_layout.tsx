@@ -72,6 +72,7 @@ function RootLayout() {
         <Stack.Screen name="decks/[id]" options={{ title: t('tabDecks') }} />
         <Stack.Screen name="testar/[id]" options={{ title: t('ptTitle') }} />
         <Stack.Screen name="decks/importar" options={{ title: t('deckImportTitle') }} />
+        <Stack.Screen name="decks/novo" options={{ title: t('deckCreateTitle') }} />
         <Stack.Screen name="colecao" options={{ title: t('collectionTitle') }} />
         <Stack.Screen name="jogadores/[id]" options={{ title: t('profileTitle') }} />
         <Stack.Screen name="feedback" options={{ title: t('feedbackTitle') }} />

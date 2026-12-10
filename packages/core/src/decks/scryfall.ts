@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { DomainError } from '../errors';
 import type { CardData, DeckEntry, FetchLike } from './types';
-import { EXTERNAL_TIMEOUT_MS, withTimeout } from '../external';
+import { EXTERNAL_TIMEOUT_MS, withRetry, withTimeout } from '../external';
+
+/** Pedido ao Scryfall: tempo máximo por tentativa e nova tentativa quando ele diz "ocupado". */
+const scryfallFetch = (fetchFn: FetchLike): FetchLike =>
+  withRetry(withTimeout(fetchFn, EXTERNAL_TIMEOUT_MS.scryfall, 'Scryfall'));
 
 export const SCRYFALL_API = 'https://api.scryfall.com';
 /** Limite de identificadores por requisição em /cards/collection. */
@@ -49,6 +53,8 @@ const scryfallCardSchema = z.object({
   power: z.string().optional(),
   toughness: z.string().optional(),
   keywords: z.array(z.string()).optional(),
+  /** Língua da impressão (`en`, `pt`…). */
+  lang: z.string().optional(),
 });
 
 const collectionSchema = z.object({
@@ -105,6 +111,7 @@ export function mapScryfallCard(raw: unknown): CardData {
     power: card.power ?? front?.power ?? null,
     toughness: card.toughness ?? front?.toughness ?? null,
     keywords: card.keywords ?? [],
+    lang: card.lang ?? 'en',
     faces:
       card.card_faces && card.card_faces.length > 1
         ? card.card_faces.map((f) => ({
@@ -137,6 +144,9 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Busca os dados das cartas na Scryfall usando `/cards/collection` em lotes de 75.
  * Usa o id Scryfall quando disponível; caso contrário, o nome.
  */
+/** Primeira face de um nome "Frente // Verso" (ou o nome todo, se tiver uma face só). */
+const frontName = (name: string) => name.split(' // ')[0]!.trim();
+
 export async function fetchScryfallCollection(
   entries: readonly Pick<DeckEntry, 'name' | 'scryfallId' | 'setCode' | 'collectorNumber'>[],
   { fetch: fetchFn, userAgent = 'ArcanaKin/0.1', delayMs = 100 }: ScryfallClientOptions,
@@ -151,7 +161,9 @@ export async function fetchScryfallCollection(
             `print:${entry.setCode.toLowerCase()}:${entry.collectorNumber}`,
             { set: entry.setCode.toLowerCase(), collector_number: entry.collectorNumber },
           ]
-        : [`name:${entry.name.toLowerCase()}`, { name: entry.name }];
+        : // Pelo nome, só a primeira face: a coleção do Scryfall não acha "Frente // Verso"
+          // (dividida, aventura, transformar), mas acha pela frente.
+          [`name:${entry.name.toLowerCase()}`, { name: frontName(entry.name) }];
     if (!unique.has(key)) unique.set(key, { identifier, name: entry.name });
   }
   const cards: CardData[] = [];
@@ -162,11 +174,7 @@ export async function fetchScryfallCollection(
     for (let i = 0; i < identifiers.length; i += SCRYFALL_COLLECTION_LIMIT) {
       if ((i > 0 || !allowRetry) && delayMs > 0) await sleep(delayMs);
       const batch = identifiers.slice(i, i + SCRYFALL_COLLECTION_LIMIT);
-      const response = await withTimeout(
-        fetchFn,
-        EXTERNAL_TIMEOUT_MS.scryfall,
-        'Scryfall',
-      )(`${SCRYFALL_API}/cards/collection`, {
+      const response = await scryfallFetch(fetchFn)(`${SCRYFALL_API}/cards/collection`, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
@@ -190,7 +198,14 @@ export async function fetchScryfallCollection(
             ? identifiers.findIndex((x) => x.set === set && x.collector_number === number)
             : -1;
         if (allowRetry && index >= 0) retryByName.push({ name: names[index]! });
-        else notFound.push(String(missing.name ?? missing.id ?? 'desconhecida'));
+        else {
+          // Devolve o nome como veio na lista (com as duas faces), não o que foi pedido.
+          const asked = typeof missing.name === 'string' ? missing.name : null;
+          const original = asked
+            ? names[identifiers.findIndex((x) => x.name === asked)]
+            : undefined;
+          notFound.push(String(original ?? missing.name ?? missing.id ?? 'desconhecida'));
+        }
       }
     }
   };
@@ -202,7 +217,7 @@ export async function fetchScryfallCollection(
   );
   if (retryByName.length) {
     await run(
-      retryByName,
+      retryByName.map((r) => ({ name: frontName(r.name) })),
       retryByName.map((r) => r.name),
       false,
     );
@@ -273,13 +288,12 @@ export async function fetchScryfallAutocomplete(
 ): Promise<string[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const response = await withTimeout(
-    fetchFn,
-    EXTERNAL_TIMEOUT_MS.scryfall,
-    'Scryfall',
-  )(`${SCRYFALL_API}/cards/autocomplete?q=${encodeURIComponent(q)}`, {
-    headers: { Accept: 'application/json', 'User-Agent': userAgent },
-  });
+  const response = await scryfallFetch(fetchFn)(
+    `${SCRYFALL_API}/cards/autocomplete?q=${encodeURIComponent(q)}`,
+    {
+      headers: { Accept: 'application/json', 'User-Agent': userAgent },
+    },
+  );
   if (!response.ok) {
     throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
   }
@@ -309,11 +323,7 @@ export async function fetchScryfallPrintedNames(
     .filter((w) => w.length > 0 && !w.startsWith('-'));
   if (words.join('').length < 3) return [];
   const q = `lang:${lang} ${words.join(' ')}`;
-  const response = await withTimeout(
-    fetchFn,
-    EXTERNAL_TIMEOUT_MS.scryfall,
-    'Scryfall',
-  )(
+  const response = await scryfallFetch(fetchFn)(
     `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&include_multilingual=true&unique=cards&order=edhrec`,
     { headers: { Accept: 'application/json', 'User-Agent': userAgent } },
   );
@@ -382,13 +392,12 @@ export async function fetchScryfallNamesInIdentity(
     .filter((w) => w.length > 0 && !w.startsWith('-'));
   if (words.join('').length < 2) return [];
   const q = `${words.join(' ')} ${identityQuery(identity)}`;
-  const response = await withTimeout(
-    fetchFn,
-    EXTERNAL_TIMEOUT_MS.scryfall,
-    'Scryfall',
-  )(`${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=cards&order=edhrec`, {
-    headers: { Accept: 'application/json', 'User-Agent': userAgent },
-  });
+  const response = await scryfallFetch(fetchFn)(
+    `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=cards&order=edhrec`,
+    {
+      headers: { Accept: 'application/json', 'User-Agent': userAgent },
+    },
+  );
   if (response.status === 404) return [];
   if (!response.ok) {
     throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
@@ -417,13 +426,12 @@ export async function fetchScryfallSearch(
     order = 'edhrec',
   }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent'> & { order?: string },
 ): Promise<CardData[]> {
-  const response = await withTimeout(
-    fetchFn,
-    EXTERNAL_TIMEOUT_MS.scryfall,
-    'Scryfall',
-  )(`${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&order=${order}&unique=cards`, {
-    headers: { Accept: 'application/json', 'User-Agent': userAgent },
-  });
+  const response = await scryfallFetch(fetchFn)(
+    `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&order=${order}&unique=cards`,
+    {
+      headers: { Accept: 'application/json', 'User-Agent': userAgent },
+    },
+  );
   if (response.status === 404) return [];
   if (!response.ok) {
     throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
@@ -444,6 +452,8 @@ export interface CardPrint {
   priceUsdFoil?: string | null;
   /** Ilustrador: cartas antigas não trazem código nem número, então é por ele que se acha. */
   artist: string | null;
+  /** Língua da impressão: as em português aparecem junto das em inglês. */
+  lang?: string;
 }
 
 /**
@@ -469,17 +479,14 @@ export async function fetchScryfallPrints(
     delayMs = 100,
   }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent' | 'delayMs'>,
 ): Promise<CardPrint[]> {
-  const q = `!"${name.replace(/"/g, '')}" game:paper`;
+  // Inglês e português: quem tem a carta impressa em português escolhe essa edição (e a imagem).
+  const q = `!"${name.replace(/"/g, '')}" game:paper (lang:en or lang:pt)`;
   let url: string | undefined =
-    `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released&dir=desc`;
+    `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released&dir=desc&include_multilingual=true`;
   const prints: CardPrint[] = [];
   for (let page = 0; url && page < MAX_PRINT_PAGES; page++) {
     if (page > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
-    const response = await withTimeout(
-      fetchFn,
-      EXTERNAL_TIMEOUT_MS.scryfall,
-      'Scryfall',
-    )(url, {
+    const response = await scryfallFetch(fetchFn)(url, {
       headers: { Accept: 'application/json', 'User-Agent': userAgent },
     });
     if (response.status === 404) break;
@@ -500,11 +507,50 @@ export async function fetchScryfallPrints(
         priceUsd: c.priceUsd ?? null,
         priceUsdFoil: c.priceUsdFoil ?? null,
         artist: c.artist ?? null,
+        lang: c.lang ?? 'en',
       });
     }
     url = body.has_more ? body.next_page : undefined;
   }
   return dedupePrints(prints);
+}
+
+/** Quantos `oracle_id` por busca de impressões numa língua (a busca tem limite de tamanho). */
+const LANG_PRINTS_CHUNK = 15;
+
+/**
+ * Uma impressão em outra língua (ex.: português) de cada carta, pelo `oracle_id`: buscas em lote
+ * (`lang:pt (oracleid:… or …)`, uma impressão por carta). Cartas sem impressão nessa língua não
+ * vêm. Devolve por `oracle_id`.
+ */
+export async function fetchScryfallPrintsInLang(
+  oracleIds: readonly string[],
+  lang: string,
+  {
+    fetch: fetchFn,
+    userAgent = 'ArcanaKin/0.1',
+    delayMs = 100,
+  }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent' | 'delayMs'>,
+): Promise<Map<string, CardData>> {
+  const found = new Map<string, CardData>();
+  const ids = [...new Set(oracleIds)];
+  for (let i = 0; i < ids.length; i += LANG_PRINTS_CHUNK) {
+    if (i > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    const chunk = ids.slice(i, i + LANG_PRINTS_CHUNK);
+    const q = `lang:${lang} game:paper (${chunk.map((id) => `oracleid:${id}`).join(' or ')})`;
+    const response = await scryfallFetch(fetchFn)(
+      `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=cards&include_multilingual=true`,
+      { headers: { Accept: 'application/json', 'User-Agent': userAgent } },
+    );
+    if (response.status === 404) continue;
+    if (!response.ok)
+      throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
+    for (const card of searchSchema.parse(await response.json()).data.map(mapScryfallCard)) {
+      if (card.oracleId && card.lang === lang && !found.has(card.oracleId))
+        found.set(card.oracleId, card);
+    }
+  }
+  return found;
 }
 
 /** Uma carta pelo id do Scryfall; `null` se não existir. */
@@ -515,11 +561,7 @@ export async function fetchScryfallCard(
     userAgent = 'ArcanaKin/0.1',
   }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent'>,
 ): Promise<CardData | null> {
-  const response = await withTimeout(
-    fetchFn,
-    EXTERNAL_TIMEOUT_MS.scryfall,
-    'Scryfall',
-  )(`${SCRYFALL_API}/cards/${encodeURIComponent(id)}`, {
+  const response = await scryfallFetch(fetchFn)(`${SCRYFALL_API}/cards/${encodeURIComponent(id)}`, {
     headers: { Accept: 'application/json', 'User-Agent': userAgent },
   });
   if (response.status === 404) return null;
@@ -540,13 +582,12 @@ export async function fetchScryfallFuzzy(
     userAgent = 'ArcanaKin/0.1',
   }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent'>,
 ): Promise<CardData | null> {
-  const response = await withTimeout(
-    fetchFn,
-    EXTERNAL_TIMEOUT_MS.scryfall,
-    'Scryfall',
-  )(`${SCRYFALL_API}/cards/named?fuzzy=${encodeURIComponent(name)}`, {
-    headers: { Accept: 'application/json', 'User-Agent': userAgent },
-  });
+  const response = await scryfallFetch(fetchFn)(
+    `${SCRYFALL_API}/cards/named?fuzzy=${encodeURIComponent(name)}`,
+    {
+      headers: { Accept: 'application/json', 'User-Agent': userAgent },
+    },
+  );
   if (response.status === 404) return null;
   if (!response.ok) {
     throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
@@ -569,11 +610,7 @@ export async function fetchScryfallBySetNumber(
   const base = `${SCRYFALL_API}/cards/${encodeURIComponent(input.set.toLowerCase())}/${encodeURIComponent(input.number)}`;
   const urls = input.lang && input.lang !== 'en' ? [`${base}/${input.lang}`, base] : [base];
   for (const url of urls) {
-    const response = await withTimeout(
-      fetchFn,
-      EXTERNAL_TIMEOUT_MS.scryfall,
-      'Scryfall',
-    )(url, {
+    const response = await scryfallFetch(fetchFn)(url, {
       headers: { Accept: 'application/json', 'User-Agent': userAgent },
     });
     if (response.status === 404) continue;
