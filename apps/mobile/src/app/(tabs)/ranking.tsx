@@ -18,6 +18,7 @@ import { EmptyState } from '@/components/empty-state';
 import { useLayout } from '@/lib/layout';
 import { Tip } from '@/components/tip';
 import { RankingStats } from '@/components/ranking-stats';
+import { EloCard } from '@/components/elo-card';
 
 /** Ranking do grupo ativo: classificação e, abaixo, as estatísticas do mesmo filtro. */
 
@@ -78,7 +79,13 @@ export default function RankingScreen() {
           }}
         />
       }
-      ListFooterComponent={stats.data ? <RankingStats stats={stats.data} /> : undefined}
+      ListFooterComponent={
+        <View style={{ gap: 12, marginTop: 8 }}>
+          {/* Força (ELO), só para análise: a ordem acima continua pelos pontos. */}
+          <EloCard groupId={group.id} />
+          {stats.data ? <RankingStats stats={stats.data} /> : null}
+        </View>
+      }
       ListHeaderComponent={
         <View style={{ gap: 12, marginBottom: 8 }}>
           <AppText accessibilityRole="header" style={[styles.title, { marginBottom: 0 }]}>

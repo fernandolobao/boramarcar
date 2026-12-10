@@ -153,14 +153,7 @@ const SYSTEMS = {
   'E1b: ELO puro, farm espalhado': (games, attendance) => elo()(shuffle([...games]), attendance),
 };
 
-/** Correlação de Spearman entre a habilidade real e a posição (1 = ordena todo mundo certo). */
-const spearman = (order) => {
-  const n = order.length;
-  const bySkill = [...PLAYERS].sort((a, b) => b.skill - a.skill).map((p) => p.id);
-  const rankSkill = new Map(bySkill.map((id, i) => [id, i]));
-  const d2 = order.reduce((s, id, i) => s + (i - rankSkill.get(id)) ** 2, 0);
-  return 1 - (6 * d2) / (n * (n * n - 1));
-};
+// Acerto (correlação de Spearman entre a habilidade real e a posição), calculado no laço abaixo.
 const fairness = {};
 
 const RUNS = 2000;

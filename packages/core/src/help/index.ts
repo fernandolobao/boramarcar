@@ -415,6 +415,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'forca-elo',
+            question: 'O que é a força (ELO) no Ranking?',
+            intro: [
+              'É um número que mostra como cada pessoa (e cada deck) vem jogando contra quem estava na mesa. Por enquanto é só para análise: a ordem do ranking continua pelos pontos.',
+              'Todo mundo começa com 1500. Quem vence ganha força de cada pessoa que perdeu na mesa, e quem perde cede; ganhar de quem tem força alta rende mais. Numa mesa de 4, vencer vale o mesmo que vencer um 1×1 (o ganho é dividido entre os adversários).',
+              'Só contam partidas de encontros com 3 ou mais pessoas, e a força não zera com a temporada. Com menos de 5 partidas, ela aparece como provisória. A força dos decks é calculada do mesmo jeito, contra os decks da mesa (deck privado só aparece para o dono). Em "Como funciona", no próprio Ranking, está a explicação com um exemplo.',
+            ],
+          },
+          {
             id: 'conquistas',
             question: 'O que são as conquistas?',
             intro: [
@@ -939,6 +948,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'How does the ranking work?',
             intro: [
               'Each recorded game gives points to everyone who played, with more for the winner. The group ranking adds it all up; tied on points, whoever has more wins goes first, then the better win %, then whoever played fewer games (players tied on everything share the position). Filters show a period, a season or a game type, and the ⓘ button next to the title sums up these rules. Seasons are created by the organizer at the bottom of the ranking screen (under "New season"), and whoever finishes 1st gets the title on their profile. The top three in the standings show a gold, silver or bronze medal.',
+            ],
+          },
+          {
+            id: 'forca-elo',
+            question: 'What is strength (ELO) in the Ranking?',
+            intro: [
+              'It’s a number that shows how each person (and each deck) has been doing against whoever was at the table. For now it’s for analysis only: the ranking is still ordered by points.',
+              'Everyone starts at 1500. Whoever wins gains strength from each person who lost at the table, and the losers give it up; beating someone strong gains more. At a table of 4, winning is worth the same as winning a 1v1 (the gain is split among the opponents).',
+              'Only games from meetups with 3 or more people count, and strength doesn’t reset with the season. With fewer than 5 games, it shows as provisional. Deck strength is calculated the same way, against the decks at the table (a private deck only shows up for its owner). "How it works", in the Ranking itself, has the explanation with an example.',
             ],
           },
           {

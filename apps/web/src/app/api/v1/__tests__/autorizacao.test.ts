@@ -87,6 +87,7 @@ const r = {
   attendance: await import('../groups/[groupId]/attendance/route'),
   members: await import('../groups/[groupId]/members/route'),
   ranking: await import('../groups/[groupId]/ranking/route'),
+  elo: await import('../groups/[groupId]/elo/route'),
   seasons: await import('../groups/[groupId]/seasons/route'),
   settings: await import('../groups/[groupId]/settings/route'),
   stats: await import('../groups/[groupId]/stats/route'),
@@ -489,6 +490,7 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
 const outsiderCases: Case[] = [
   ['GET grupo: membros', r.members.GET as Handler, 'GET', () => ({ groupId: ids.group! })],
   ['GET grupo: ranking', r.ranking.GET as Handler, 'GET', () => ({ groupId: ids.group! })],
+  ['GET grupo: força (ELO)', r.elo.GET as Handler, 'GET', () => ({ groupId: ids.group! })],
   ['GET grupo: estatísticas', r.stats.GET as Handler, 'GET', () => ({ groupId: ids.group! })],
   ['GET grupo: com quem jogar', r.partners.GET as Handler, 'GET', () => ({ groupId: ids.group! })],
   [

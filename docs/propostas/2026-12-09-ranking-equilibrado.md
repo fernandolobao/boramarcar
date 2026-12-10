@@ -1,6 +1,6 @@
 # Proposta: ranking equilibrado (em espera)
 
-**Situação:** proposta, **não implementada**. O dono pediu para guardar e decidir depois (09/12/2026).
+**Situação:** força (ELO) implementada **só para análise** (10/12/2026); a ordem do ranking continua pelos pontos até o dono pedir a troca.
 
 ## Problema
 
@@ -100,6 +100,17 @@ também para o pódio (resultado parecido), aceitando a dependência da ordem.
 | E0: ELO + só encontros com 3+, sem régua | 19%                 | 83% | 76% | 60% | 0,68   |
 
 Pronto para implementar: pódio pela D0 e o ELO (E0) como "força" de cada pessoa e de cada deck.
+
+**Nova decisão do dono (10/12/2026): primeiro o ELO só para análise.** O ranking continua pela soma
+de pontos de hoje; a troca da ordem (D0) fica para quando o dono pedir. Implementado neste PR:
+
+- `computeElo`/`eloGames` (`packages/core/src/ranking/elo.ts`): variante E0 (pares vencedor ×
+  perdedor, K 32 ÷ (_n_ − 1), início 1500, só encontros com 3+ pessoas, histórico todo do grupo,
+  "provisória" com menos de 5 partidas). Mesmo resultado em qualquer ordem da lista (entra pela data).
+- `getGroupElo` (pessoas e decks; deck privado só para o dono) e `GET /groups/:id/elo`.
+- Seção "Força (ELO)" no Ranking (site e app), abaixo da tabela de pontos, com a explicação à
+  vista e "Como funciona" (regras e exemplo); a lista de decks fica recolhida. Ajuda `forca-elo`.
+- Fica para depois: o "+N / −N" no fim da partida (modo mesa) e a força na página do deck.
 
 ## Para decidir
 

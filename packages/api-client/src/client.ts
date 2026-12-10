@@ -1100,6 +1100,43 @@ export function createApiClient(options: ApiClientOptions) {
         ),
     },
     ranking: {
+      /** Força (ELO) de cada pessoa e deck do grupo, só para análise (o ranking segue pelos pontos). */
+      elo: (groupId: string) =>
+        request(
+          'GET',
+          `/groups/${encodeURIComponent(groupId)}/elo`,
+          z.object({
+            counted: z.number(),
+            total: z.number(),
+            people: z.array(
+              z
+                .object({
+                  rating: z.number(),
+                  games: z.number(),
+                  wins: z.number(),
+                  last: z.number(),
+                  provisional: z.boolean(),
+                })
+                .extend({ userId: z.string(), name: z.string() }),
+            ),
+            decks: z.array(
+              z
+                .object({
+                  rating: z.number(),
+                  games: z.number(),
+                  wins: z.number(),
+                  last: z.number(),
+                  provisional: z.boolean(),
+                })
+                .extend({
+                  deckId: z.string(),
+                  name: z.string(),
+                  ownerId: z.string(),
+                  ownerName: z.string(),
+                }),
+            ),
+          }),
+        ),
       get: (groupId: string, filters: { from?: Date; to?: Date; format?: string } = {}) =>
         request(
           'GET',

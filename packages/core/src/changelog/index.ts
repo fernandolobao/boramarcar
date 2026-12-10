@@ -332,6 +332,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Store events: stores post tournaments and open-play nights with spots, prizes and rules; sign up on the site or with the counter code, and the waitlist moves on its own.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Força (ELO) no Ranking: um número para cada pessoa e cada deck que mostra como vêm jogando contra quem estava na mesa, com a explicação na tela. A ordem do ranking continua pelos pontos.',
+    en: 'Strength (ELO) in the Ranking: a number for each person and deck showing how they’ve been doing against whoever was at the table, explained on screen. The ranking is still ordered by points.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Glossário de palavras-chave em "Aprender a jogar", com busca em português ou inglês. No modo mesa, ele abre pelo botão do centro, sem sair da partida.',
     en: 'Keyword glossary in "Learn to play", searchable in English or Portuguese. In table mode it opens from the centre button, without leaving the game.',
