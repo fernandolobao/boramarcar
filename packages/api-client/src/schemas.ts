@@ -67,6 +67,8 @@ export const memberSchema = z
     name: z.string(),
     image: z.string().nullish(),
     role: z.enum(['owner', 'admin', 'member']),
+    /** Concluiu "Aprender a jogar" e ainda não jogou (servidores antigos não mandam). */
+    readyForFirstTable: z.boolean().optional(),
   })
   .loose();
 export type Member = z.infer<typeof memberSchema>;

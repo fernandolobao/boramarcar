@@ -467,6 +467,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'In the app, Account → "Stores and events": your city (saved to your profile) or your location shows tournaments and stores nearby, with "Add to calendar". On the website, the city also lives in Settings.',
   },
   {
+    date: '2026-12-10',
+    pt: 'No app, o convite para o grupo oferece a trilha "Aprender a jogar" para quem nunca jogou, e a lista do grupo mostra quem está pronto para a primeira mesa.',
+    en: 'In the app, the group invite offers the "Learn to play" path to anyone who has never played, and the group list shows who is ready for their first table.',
+  },
+  {
     date: '2026-11-27',
     pt: 'No app, o deck mostra a base de mana e as chances da mão inicial, como no site, e as conquistas novas da trilha aparecem no perfil.',
     en: 'In the app, decks show the mana base and opening hand odds, like on the site, and the new learning path achievements show on profiles.',

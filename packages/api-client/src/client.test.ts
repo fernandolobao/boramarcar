@@ -440,7 +440,11 @@ describe('cliente da API', () => {
         }),
       )
       .mockResolvedValueOnce(
-        json({ members: [{ userId: 'u1', name: 'Ana', image: null, role: 'owner' }] }),
+        json({
+          members: [
+            { userId: 'u1', name: 'Ana', image: null, role: 'owner', readyForFirstTable: true },
+          ],
+        }),
       );
     const api = createApiClient({
       baseUrl: 'https://www.arcanakin.com.br',
@@ -461,7 +465,7 @@ describe('cliente da API', () => {
     expect(fetchMock.mock.calls[1]![0]).toBe(
       'https://www.arcanakin.com.br/api/v1/groups/g1/members',
     );
-    expect(members[0]).toMatchObject({ name: 'Ana', role: 'owner' });
+    expect(members[0]).toMatchObject({ name: 'Ana', role: 'owner', readyForFirstTable: true });
   });
 
   it('perfil do jogador: datas convertidas e conquistas tipadas', async () => {
