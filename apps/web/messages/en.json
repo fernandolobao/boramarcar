@@ -1613,7 +1613,7 @@
         "colecao": {
           "tab": "Collection",
           "caption": "The cards you own, with the estimated value and which decks each one is in.",
-          "alt": "Collection with 136 copies of 84 cards, the estimated value in reais and the card gallery with quantity, foil and how many decks each card is in."
+          "alt": "Collection with 136 copies of 84 cards and the estimated value in reais next to the group’s Wanted / Have, search with filters and the card gallery with quantity, foil and how many decks each card is in."
         },
         "mesa": {
           "tab": "Table mode",
@@ -2016,6 +2016,8 @@
     "add": "Add",
     "added": "{name} added to your collection.",
     "filtersTitle": "Filters",
+    "showResults": "Show results",
+    "clearFilters": "{count, plural, =1 {Clear 1 filter} other {Clear # filters}}",
     "activeFilters": "{count, plural, =0 {none active} =1 {1 active} other {# active}}",
     "search": "Name or type",
     "colors": "Color identity",
@@ -2853,7 +2855,7 @@
     "title": "Wanted / Have",
     "intro": "What you’re looking for comes from your decks: the proxies in finished decks and, in drafts, the cards you don’t have free yet. See what’s missing in each deck and the summary in the Decks list.",
     "sharing": "Take part in the group’s Wanted / Have",
-    "sharingHint": "Your group sees the cards missing from your decks (just the names, not the decks) and, of what someone wants, how many free copies you have. Never your whole collection.",
+    "sharingHint": "Your group sees only the names of the cards missing from your decks and, of what someone wants, how many free copies you have. Never your whole collection.",
     "sharingOn": "You now take part in the group’s Wanted / Have.",
     "sharingOff": "You no longer take part in the group’s Wanted / Have.",
     "haves": "Who has it: {list}.",
@@ -2870,7 +2872,12 @@
     "missingIn": "In: <decks></decks>",
     "missingNone": "Nothing is missing from your decks.",
     "missingShareHint": "Nobody in your group sees what’s missing until you take part in Wanted / Have (in Collection).",
-    "seeDecks": "See what’s missing in your decks"
+    "seeDecks": "See what’s missing in your decks",
+    "statusOn": "You take part",
+    "statusOff": "You don’t take part",
+    "showAll": "See all ({count})",
+    "showLess": "See less",
+    "missingLink": "{count, plural, =1 {1 card missing from your decks} other {# cards missing from your decks}}"
   },
   "monthly": {
     "eyebrow": "Monthly recap",

@@ -237,6 +237,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tapping a new-achievement notification opens your profile on the "Completed" tab, on the site and in the app.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Coleção mais arrumada: o resumo fica ao lado do Procuro / Tenho, os filtros abrem numa janela e a busca, a ordem e o modo de ver ficam numa linha só.',
+    en: 'A tidier Collection: the summary sits next to Wanted / Have, filters open in a window, and search, sort and view share a single row.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Conquista nova, "Enturmado": jogue ao menos uma partida com cada pessoa do seu grupo.',
     en: 'New achievement, "One of the gang": play at least one game with each person in your group.',

@@ -35,13 +35,13 @@ export default async function CollectionPage() {
         <h1 className="page-title">{t('title')}</h1>
         <p className="muted max-w-3xl">{t('intro')}</p>
       </TitleWithTip>
-      {/* Procuro / Tenho (17.5): antes da lista, que pode ser longa. */}
-      <WantsPanel view={wants} />
       <CollectionView
         entries={entries.map((e) => ({ ...e, addedAt: e.addedAt.toISOString() }))}
         brlRate={rate?.rate ?? null}
         rateDate={rate?.date ?? null}
         canScan={await canScanCards(user)}
+        // Procuro / Tenho (17.5): ao lado do resumo, antes da lista (que pode ser longa).
+        aside={<WantsPanel view={wants} />}
       />
     </>
   );
