@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "showcase": "tsx scripts/showcase/capture.ts"
+    "showcase": "tsx scripts/showcase/capture.ts",
+    "openapi": "vitest run --config scripts/openapi/vitest.config.ts"
   },
   "dependencies": {
     "@better-auth/expo": "1.7.18",
