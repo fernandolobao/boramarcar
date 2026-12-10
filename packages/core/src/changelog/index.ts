@@ -702,6 +702,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tournament big screen: "Open big screen" gives a page to project at the event, with the tournament path, the standings and one featured table at a time.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Telas vazias ganharam gravuras arcanas: desenhos de linha fina do assunto (decks, encontros, ranking, torneios, coleção) que se desenham ao aparecer, no site e no app.',
+    en: 'Empty screens got arcane engravings: fine-line drawings of the topic (decks, meetups, ranking, tournaments, collection) that draw themselves in, on the website and in the app.',
+  },
+  {
     date: '2026-11-25',
     pt: 'Tokens e emblemas ganharam categoria própria na lista do deck: não ficam mais em "Talvez" e não contam no total de cartas nem na sua coleção.',
     en: 'Tokens and emblems now have their own section in the deck list: they no longer sit in "Maybe" and don’t count in the card total or your collection.',

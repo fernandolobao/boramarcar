@@ -47,7 +47,7 @@ export default function TournamentsScreen() {
         />
       )}
       {(list.data ?? []).length === 0 ? (
-        <EmptyState>{t('tourEmpty')}</EmptyState>
+        <EmptyState sigil="tournament">{t('tourEmpty')}</EmptyState>
       ) : (
         <ResponsiveGrid>
           {(list.data ?? []).map((item) => (

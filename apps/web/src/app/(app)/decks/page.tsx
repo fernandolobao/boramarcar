@@ -37,7 +37,7 @@ export default async function DecksPage() {
         </div>
       </div>
       {decks.length === 0 ? (
-        <EmptyState>{t('empty')}</EmptyState>
+        <EmptyState sigil="deck">{t('empty')}</EmptyState>
       ) : (
         <DeckGrid decks={decks} covers={covers} ratings={ratings} />
       )}

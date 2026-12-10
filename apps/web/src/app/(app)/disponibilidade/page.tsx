@@ -127,7 +127,7 @@ export default async function AvailabilityPage({ searchParams }: Props) {
             {t('windows')}
           </h2>
           {windows.length === 0 ? (
-            <EmptyState>{t('empty')}</EmptyState>
+            <EmptyState sigil="event">{t('empty')}</EmptyState>
           ) : (
             <ul className="divide-y divide-ink-200 dark:divide-ink-800">
               {windows.map((w) => (
@@ -199,7 +199,7 @@ export default async function AvailabilityPage({ searchParams }: Props) {
             {t('myRules')}
           </h2>
           {myRules.length === 0 ? (
-            <EmptyState>{t('noRules')}</EmptyState>
+            <EmptyState sigil="event">{t('noRules')}</EmptyState>
           ) : (
             <ul className="divide-y divide-ink-200 dark:divide-ink-800">
               {myRules.map((rule) => (
@@ -253,7 +253,7 @@ export default async function AvailabilityPage({ searchParams }: Props) {
             {t('everyone')}
           </h2>
           {slots.length === 0 ? (
-            <EmptyState>{t('empty')}</EmptyState>
+            <EmptyState sigil="event">{t('empty')}</EmptyState>
           ) : (
             <ul className="divide-y divide-ink-200 dark:divide-ink-800">
               {slots.map((slot) => (

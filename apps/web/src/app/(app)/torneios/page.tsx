@@ -48,7 +48,9 @@ export default async function TournamentsPage() {
         {list.length > 0 && newLink}
       </div>
       {list.length === 0 ? (
-        <EmptyState action={newLink}>{t('empty')}</EmptyState>
+        <EmptyState sigil="tournament" action={newLink}>
+          {t('empty')}
+        </EmptyState>
       ) : (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           {list.map((item) => (

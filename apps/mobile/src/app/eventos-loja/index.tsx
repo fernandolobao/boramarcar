@@ -74,7 +74,7 @@ export default function MyStoreEventsScreen() {
         {t('storeEvMine')}
       </AppText>
       {(mine.data ?? []).length === 0 ? (
-        <EmptyState>{t('storeEvMineEmpty')}</EmptyState>
+        <EmptyState sigil="event">{t('storeEvMineEmpty')}</EmptyState>
       ) : (
         <ResponsiveGrid>
           {(mine.data ?? []).map((m) => (

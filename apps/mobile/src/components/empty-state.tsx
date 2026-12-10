@@ -2,23 +2,26 @@ import { palette } from '@boramarcar/tokens';
 import { useId, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { ManaSymbol } from '@/components/mana';
+import { Sigil, type SigilName } from '@/components/sigil';
+import { useColors } from '@/lib/theme';
 import { AppText } from '@/components/ui';
 
 /**
- * Estado vazio com cara de ArcanaKin, como no site: os cinco símbolos de mana (decorativos) sobre
- * um brilho violeta suave, o texto e, se houver, uma ação. O texto é o conteúdo; os símbolos são
- * só enfeite.
+ * Estado vazio com cara de ArcanaKin, como no site: uma gravura arcana do assunto (decorativa),
+ * que se desenha ao aparecer, sobre um brilho violeta suave, o texto e, se houver, uma ação. O
+ * texto é o conteúdo; a gravura é só enfeite.
  */
 export function EmptyState({
   children,
   action,
-  symbols = ['W', 'U', 'B', 'R', 'G'],
+  sigil = 'mana',
 }: {
   children: ReactNode;
   action?: ReactNode;
-  symbols?: readonly string[];
+  /** Gravura do assunto (decks, encontros, ranking…); sem ela, o círculo das cinco cores. */
+  sigil?: SigilName;
 }) {
+  const colors = useColors();
   // `useId` traz ":", que o `url(#…)` do SVG não aceita bem.
   const id = `empty${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
@@ -32,15 +35,7 @@ export function EmptyState({
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
       </Svg>
-      <View
-        style={{ flexDirection: 'row', gap: 6 }}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {symbols.map((symbol, i) => (
-          <ManaSymbol key={`${symbol}-${i}`} symbol={symbol} size={24} />
-        ))}
-      </View>
+      <Sigil name={sigil} color={colors.muted} />
       {typeof children === 'string' ? (
         <AppText muted style={{ textAlign: 'center' }}>
           {children}

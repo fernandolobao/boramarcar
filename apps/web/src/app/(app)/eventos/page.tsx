@@ -31,7 +31,7 @@ export default async function EventsPage() {
   // mesmo sem ter sido marcado como finalizado, e não pode aparecer como "Acontecendo agora".
   const list = (events: typeof upcoming, live = false) =>
     events.length === 0 ? (
-      <EmptyState>{t('empty')}</EmptyState>
+      <EmptyState sigil="event">{t('empty')}</EmptyState>
     ) : (
       <ul className="divide-y divide-ink-200 dark:divide-ink-800">
         {events.map((event) => (
