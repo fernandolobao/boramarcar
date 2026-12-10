@@ -3049,6 +3049,20 @@
                       }
                     ]
                   },
+                  "balance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "balanced",
+                          "dominated"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "durationMinutes": {
                     "anyOf": [
                       {
@@ -3884,6 +3898,20 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 99
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "balance": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "balanced",
+                          "dominated"
+                        ]
                       },
                       {
                         "type": "null"

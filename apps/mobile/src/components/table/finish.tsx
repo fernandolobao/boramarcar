@@ -33,6 +33,8 @@ export function TableFinishScreen({
   const [winner, setWinner] = useState<string>(result.winnerId ?? '');
   const [first, setFirst] = useState(state.firstPlayerId ?? '');
   const [turn, setTurn] = useState('');
+  /** Mesa equilibrada (17.4): a opinião da mesa, opcional (fora das mesas de torneio). */
+  const [balance, setBalance] = useState<'balanced' | 'dominated' | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const turnValue = turn ? Number(turn) : null;
@@ -58,6 +60,7 @@ export function TableFinishScreen({
         await api.games.record(eventId, {
           format: state.format,
           ...details,
+          balance,
           players: tableGamePlayers(state, winner === 'draw' ? null : winner),
         });
       }
@@ -142,6 +145,25 @@ export function TableFinishScreen({
         />
         <AppText muted>{t('tableDuration', { minutes: tableDurationMinutes(state) })}</AppText>
       </Card>
+
+      {!tournament && (
+        <Card style={{ gap: 6 }}>
+          <AppText accessibilityRole="header" style={ui.sectionTitle}>
+            {t('tableBalanceQuestion')}
+          </AppText>
+          <AppText muted>{t('tableBalanceHint')}</AppText>
+          <Choices
+            label={t('tableBalanceQuestion')}
+            hideLabel
+            value={balance}
+            onChange={setBalance}
+            options={[
+              { value: 'balanced' as const, label: t('tableBalanceBalanced') },
+              { value: 'dominated' as const, label: t('tableBalanceDominated') },
+            ]}
+          />
+        </Card>
+      )}
 
       <AppText
         accessibilityRole="alert"

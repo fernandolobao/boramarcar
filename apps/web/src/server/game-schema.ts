@@ -1,4 +1,5 @@
 import { GAME_FORMATS, GAME_RESULTS } from '@boramarcar/core';
+import { GAME_BALANCE } from '@boramarcar/core/table';
 import { z } from 'zod';
 import { isoDate } from './http';
 
@@ -9,6 +10,8 @@ export const gameSchema = z.object({
   notes: z.string().trim().max(500).nullish(),
   firstPlayerId: z.string().nullish(),
   winningTurn: z.number().int().min(1).max(99).nullish(),
+  /** Mesa equilibrada (17.4): a opinião da mesa no fim (opcional; só ao registrar). */
+  balance: z.enum(GAME_BALANCE).nullish(),
   durationMinutes: z
     .number()
     .int()
