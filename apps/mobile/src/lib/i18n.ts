@@ -642,6 +642,12 @@ const pt = {
   notifNudge: '{group} chamou você para o próximo encontro: {event}.',
   notifMonthly: 'A retrospectiva de {month} de {group} está pronta.',
   monthlyLink: 'Retrospectiva de {month}',
+  yearlyLink: 'Retrospectiva de {year}',
+  yearlyPanelCta: 'Ver a retrospectiva',
+  yearlyPanelText:
+    'As partidas, os destaques e o duelo do ano do grupo, prontos para compartilhar.',
+  yearlyPanelTextPartial:
+    'O ano ainda não acabou, mas já dá para ver as partidas, os destaques e o duelo até agora.',
   notifPodium: 'O pódio de {group} mudou: {podium}.',
   notifAnnouncement: 'Aviso do ArcanaKin.',
   recordsTitle: 'Recordes do grupo',
@@ -2053,6 +2059,11 @@ const en: Messages = {
   notifNudge: '{group} invited you to the next meetup: {event}.',
   notifMonthly: '{group}’s {month} recap is ready.',
   monthlyLink: '{month} recap',
+  yearlyLink: '{year} in review',
+  yearlyPanelCta: 'See the year in review',
+  yearlyPanelText: 'The group’s games, highlights and duel of the year, ready to share.',
+  yearlyPanelTextPartial:
+    'The year isn’t over, but you can already see the games, highlights and duel so far.',
   notifPodium: 'The {group} podium changed: {podium}.',
   notifAnnouncement: 'ArcanaKin announcement.',
   recordsTitle: 'Group records',

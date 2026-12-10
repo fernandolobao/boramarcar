@@ -2,7 +2,7 @@ import type { Member } from '@boramarcar/api-client';
 import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
-import { previousMonth } from '@boramarcar/core/integration';
+import { previousMonth, recapYear } from '@boramarcar/core/integration';
 import { Avatar } from '@/components/avatar';
 import { ConfirmButton } from '@/components/confirm-button';
 import { AttendanceCard } from '@/components/attendance-card';
@@ -193,6 +193,7 @@ export default function GroupScreen() {
   const layout = useLayout();
   const { group, groups, loading: loadingGroup, error: groupError, reload } = useGroup();
   const recapMonth = previousMonth(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const recapYearValue = recapYear(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
   const { data: session } = authClient.useSession();
   const members = useAsync(
     () => (group ? api.groups.members(group.id) : Promise.resolve([])),
@@ -289,6 +290,14 @@ export default function GroupScreen() {
             variant="secondary"
             onPress={() => void openMonthlyRecap(group.id, recapMonth)}
           />
+          {/* Retrospectiva do ano (17.1): de dezembro a janeiro. */}
+          {recapYearValue && (
+            <Button
+              label={t('yearlyLink', { year: recapYearValue })}
+              variant="secondary"
+              onPress={() => void openMonthlyRecap(group.id, recapYearValue)}
+            />
+          )}
         </View>
       </Card>
 

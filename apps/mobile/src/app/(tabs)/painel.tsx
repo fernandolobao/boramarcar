@@ -1,5 +1,6 @@
 import type { GameWindow, GroupStats, PartnerHint } from '@boramarcar/api-client';
-import { isNewMember, rivalriesFor } from '@boramarcar/core/integration';
+import { isNewMember, recapYear, rivalriesFor } from '@boramarcar/core/integration';
+import { openMonthlyRecap } from '@/lib/monthly';
 import { router } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Aura } from '@/components/aura';
@@ -170,6 +171,32 @@ function Activity({ stats }: { stats: GroupStats | null }) {
   );
 }
 
+/**
+ * Retrospectiva do ano (17.1), como no painel do site: de dezembro (o ano em andamento) a janeiro,
+ * se o grupo jogou. Abre a página do site no navegador (a mesma que se compartilha).
+ */
+function YearRecap({ groupId, hasGames }: { groupId: string; hasGames: boolean }) {
+  const now = new Date();
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const year = hasGames ? recapYear(now, timeZone) : null;
+  if (!year) return null;
+  const current = String(now.getFullYear()) === year;
+  return (
+    <Card style={{ gap: 10 }}>
+      <AppText accessibilityRole="header" style={styles.sectionTitle}>
+        {t('yearlyLink', { year })}
+      </AppText>
+      <AppText muted>{t(current ? 'yearlyPanelTextPartial' : 'yearlyPanelText')}</AppText>
+      <Button
+        label={t('yearlyPanelCta')}
+        icon="events"
+        onPress={() => void openMonthlyRecap(groupId, year)}
+        style={{ alignSelf: 'flex-start' }}
+      />
+    </Card>
+  );
+}
+
 /** "Com quem você ainda não jogou" (como no site): até 3 pessoas, primeiro quem vai no próximo. */
 function Partners({ hints }: { hints: PartnerHint[] | null }) {
   if (!hints || hints.length === 0) return null;
@@ -335,6 +362,7 @@ export default function DashboardScreen() {
           userId={userId}
         />
         <BetaBanner groupId={group.id} />
+        <YearRecap groupId={group.id} hasGames={(stats.data?.totalGames ?? 0) > 0} />
         <AppText accessibilityRole="header" style={[styles.sectionTitle, { fontSize: 21 }]}>
           {t('dashYourNumbers')}
         </AppText>

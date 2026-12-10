@@ -109,4 +109,32 @@ test.describe('ranking e estatísticas', () => {
     expect(missing?.status()).toBe(404);
     await context.close();
   });
+
+  test('retrospectiva do ano: pelo link com o código, mês a mês e a imagem para compartilhar', async ({
+    browser,
+  }) => {
+    const year = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+    }).format(new Date(Date.now() - 7 * 86_400_000));
+    const key = monthlyKey(E2E_IDS.group, year);
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const page = await context.newPage();
+    // O código do mês não abre o ano.
+    const month = `${year}-01`;
+    const wrong = await page.goto(
+      `/retrospectiva/${E2E_IDS.group}/${year}?k=${monthlyKey(E2E_IDS.group, month)}`,
+    );
+    expect(wrong?.status()).toBe(404);
+    await page.goto(`/retrospectiva/${E2E_IDS.group}/${year}?k=${key}`);
+    await expect(page.getByText('Retrospectiva do ano')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Mês a mês' })).toBeVisible();
+    await expect(page.locator('main')).not.toContainText('@e2e.test');
+    const image = await page.request.get(`/retrospectiva/${E2E_IDS.group}/${year}/imagem?k=${key}`);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toContain('image/png');
+    const noKey = await page.request.get(`/retrospectiva/${E2E_IDS.group}/${year}/imagem`);
+    expect(noKey.status()).toBe(404);
+    await context.close();
+  });
 });

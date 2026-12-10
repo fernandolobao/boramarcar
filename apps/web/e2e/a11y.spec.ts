@@ -65,6 +65,7 @@ const PUBLIC_PAGES = [
   `/lojas/${E2E_IDS.store}/eventos/${E2E_IDS.storeTournamentEvent}`,
   `/loja/convite/${E2E_IDS.storeInvite}`,
   `/retrospectiva/${E2E_IDS.group}/${PAST_MONTH}?k=${monthlyKey(E2E_IDS.group, PAST_MONTH)}`,
+  `/retrospectiva/${E2E_IDS.group}/${PAST_MONTH.slice(0, 4)}?k=${monthlyKey(E2E_IDS.group, PAST_MONTH.slice(0, 4))}`,
   '/entrar',
   '/cadastro',
   '/esqueci-senha',

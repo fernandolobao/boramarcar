@@ -5211,7 +5211,7 @@
         "tags": [
           "groups"
         ],
-        "summary": "Endereço da retrospectiva do mês com o código de acesso (8.12), para quem é do grupo. O app abre a página no navegador, que não tem a sessão do app: o código deixa a página abrir.",
+        "summary": "Endereço da retrospectiva do mês (8.12) ou do ano (17.1) com o código de acesso, para quem é do grupo. O app abre a página no navegador, que não tem a sessão do app: o código deixa a página abrir.",
         "parameters": [
           {
             "name": "groupId",

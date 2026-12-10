@@ -222,6 +222,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Group tournaments are here, in any format: Commander pods, best-of-3 one-on-one matches and Two-Headed Giant duos, with rounds, tables, standings with official tiebreakers and a timeline.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Chegou a retrospectiva do ano do grupo: o ano mês a mês, os destaques, o duelo e uma imagem para compartilhar. Fica no painel e no grupo até janeiro.',
+    en: 'The group’s year in review is here: the year month by month, the highlights, the duel and an image to share. It is on the dashboard and the group screen until January.',
+  },
+  {
     date: '2026-11-18',
     pt: 'Chegou o sino de notificações: partidas suas e do grupo, conquistas, mudanças no pódio e avisos do ArcanaKin.',
     en: 'Meet the notifications bell: your games and your group’s, achievements, podium changes and ArcanaKin announcements.',

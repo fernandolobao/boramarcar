@@ -106,11 +106,14 @@ function useNotificationText() {
       case 'monthly':
         return t('monthly', {
           group: item.groupName ?? '',
-          month: format.dateTime(new Date(`${d.month}-15T12:00:00Z`), {
-            month: 'long',
-            year: 'numeric',
-            timeZone: 'UTC',
-          }),
+          // Retrospectiva do ano (17.1): o período é só o ano.
+          month: /^\d{4}$/.test(d.month)
+            ? d.month
+            : format.dateTime(new Date(`${d.month}-15T12:00:00Z`), {
+                month: 'long',
+                year: 'numeric',
+                timeZone: 'UTC',
+              }),
         });
       case 'podium':
         return t('podium', {

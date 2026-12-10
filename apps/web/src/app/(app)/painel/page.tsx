@@ -23,7 +23,8 @@ import { navMetadata } from '@/server/metadata';
 import { requireUserAndGroup } from '@/server/require-group';
 import { EmptyState } from '@/components/empty-state';
 import { BETA_WEEKS } from '@boramarcar/core';
-import { isNewMember, rivalriesFor } from '@boramarcar/core/integration';
+import { isNewMember, recapYear, rivalriesFor } from '@boramarcar/core/integration';
+import { utcToZonedLocalInput } from '@boramarcar/core/time';
 import { BetaBanner } from '@/components/beta-banner';
 import { FirstSteps } from '@/components/first-steps';
 import { NewAchievements } from '@/components/new-achievements';
@@ -171,6 +172,9 @@ export default async function DashboardPage() {
   const maxMonth = Math.max(1, ...activity.map((m) => m.games));
   const monthLabel = (month: string) =>
     format.dateTime(new Date(`${month}-15T12:00:00Z`), { month: 'short', timeZone: 'UTC' });
+  // Retrospectiva do ano (17.1): de dezembro (o ano em andamento) a janeiro, se o grupo jogou.
+  const year = stats.totalGames > 0 ? recapYear(now, timeZone) : null;
+  const tm = await getTranslations('monthly');
   const recent = mine?.recent ?? [];
   const count = (r: string) => recent.filter((x) => x === r).length;
   const heroArt = stats.commanders.find((c) => c.artUri)?.artUri ?? null;
@@ -282,6 +286,31 @@ export default async function DashboardPage() {
 
       {showFirstSteps && (
         <FirstSteps steps={onboarding.steps} members={onboarding.members} tableSize={TABLE_SIZE} />
+      )}
+
+      {year && (
+        <section
+          className="card flex flex-wrap items-center justify-between gap-3"
+          aria-labelledby="painel-retrospectiva"
+        >
+          <div className="min-w-0 flex-1 space-y-1">
+            <h2 id="painel-retrospectiva" className="section-title mb-0">
+              {tm('panelTitle', { year })}
+            </h2>
+            <p className="muted">
+              {/* Em dezembro o ano é o corrente (ainda não acabou); em janeiro, o que passou. */}
+              {tm(
+                year === utcToZonedLocalInput(now, timeZone).slice(0, 4)
+                  ? 'panelTextPartial'
+                  : 'panelText',
+              )}
+            </p>
+          </div>
+          <Link href={`/retrospectiva/${group.id}/${year}`} className="btn-primary">
+            <Icon name="events" />
+            {tm('panelCta')}
+          </Link>
+        </section>
       )}
 
       {/* Os seus números. */}
