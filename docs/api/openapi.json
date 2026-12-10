@@ -2566,6 +2566,39 @@
         }
       }
     },
+    "/decks/{deckId}/performance": {
+      "get": {
+        "operationId": "getDecksDeckIdPerformance",
+        "tags": [
+          "decks"
+        ],
+        "summary": "Desempenho do deck nas partidas (17.9): vitórias e a chance esperada pelo tamanho das mesas, turno médio e mais rápido das vitórias, começando ou não e os comandantes contra quem vai melhor ou pior. Só partidas dos grupos de quem pede; deck que a pessoa não pode ver dá 404.",
+        "parameters": [
+          {
+            "name": "deckId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/decks/{deckId}/proxies": {
       "get": {
         "operationId": "getDecksDeckIdProxies",

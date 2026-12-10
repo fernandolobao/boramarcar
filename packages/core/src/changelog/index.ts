@@ -312,6 +312,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Challenges in "Learn to play": table situations with a question and an explained answer, plus an achievement for getting them all right.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Desempenho do deck: na página do deck, as vitórias comparadas com o esperado pelo tamanho das mesas, o turno das vitórias e os comandantes contra quem ele vai melhor ou pior.',
+    en: 'Deck performance: on the deck page, wins compared with what table sizes predict, the winning turn and the commanders it does better or worse against.',
+  },
+  {
     date: '2026-11-27',
     pt: 'Encontro que já começou continua em "Próximos" e no painel (como "Acontecendo agora") até terminar, e não vai mais para o histórico logo depois do horário de início.',
     en: 'A game night that has started stays in "Upcoming" and on the dashboard (as "Happening now") until it ends, instead of moving to history right after its start time.',

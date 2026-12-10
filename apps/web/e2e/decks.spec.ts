@@ -430,3 +430,17 @@ test.describe('Bracket Arcana (flag por e-mail: a Ana tem)', () => {
     await expect(panel.getByText('Escolhido por você.')).toBeHidden({ timeout: 30_000 });
   });
 });
+
+test.describe('desempenho do deck (17.9)', () => {
+  test.use({ storageState: AUTH_STATE });
+  test('a página do deck mostra as vitórias contra o esperado', async ({ page }) => {
+    await page.goto(`/decks/${E2E_IDS.deck}`);
+    const section = page.getByRole('region', { name: 'Desempenho nas partidas' });
+    await expect(section).toBeVisible();
+    await expect(section.getByText('Vitórias', { exact: true })).toBeVisible();
+    await expect(section.getByText('Esperado', { exact: true })).toBeVisible();
+    await expect(
+      section.getByRole('list', { name: /Resultados das últimas partidas/ }),
+    ).toBeVisible();
+  });
+});
