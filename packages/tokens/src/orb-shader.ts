@@ -96,9 +96,9 @@ float4 orb(float2 px) {
   float2 q = rot(p * (0.75 + 0.35 * (1.0 - z)), spin + (1.0 - r) * 2.2 * uEnergy);
   float n1 = fbm(q * 2.1 + float2(t * 0.05, -t * 0.03));
   float n2 = fbm(q * 3.4 - float2(n1 * 1.6, t * 0.04 + n1));
-  float cloud = smoothstep(0.3, 0.85, n2);
+  float cloud = smoothstep(0.24, 0.8, n2);
   float3 c = float3(0.035, 0.025, 0.08);
-  c += pal(n1 * 0.7 + t * 0.02) * cloud * (0.55 + 0.6 * uEnergy);
+  c += pal(n1 * 0.7 + t * 0.02) * cloud * (0.78 + 0.5 * uEnergy);
   c += pal(n2 * 0.5 + 0.5) * smoothstep(0.55, 0.95, n1) * 0.35;
 
   // Núcleo: a mana sendo canalizada pulsa no centro.

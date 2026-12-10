@@ -22,11 +22,10 @@ export function isInternalNavigation(e: MouseEvent, location: Location): string 
 }
 
 /**
- * Barra fina no topo enquanto algo carrega: uma ação na API (`useApiAction`) ou a ida para
- * outra página. Para leitores de tela, "Carregando…" numa região de status.
+ * Há algo carregando? Uma ação na API (`useApiAction`) ou a ida para outra página (do clique num
+ * link interno até a página nova chegar). Usado pela barra do topo e pelo orbe da marca.
  */
-export function ActivityBar() {
-  const t = useTranslations('common');
+export function useActivity() {
   const pathname = usePathname();
   const search = useSearchParams();
   const here = `${pathname}?${search.toString()}`;
@@ -47,8 +46,17 @@ export function ActivityBar() {
     return () => document.removeEventListener('click', onClick);
   }, []);
 
-  // A página nova chegou (ou o "voltar" do navegador): `here` mudou e a barra some sozinha.
-  const active = leaving === here || busy;
+  // A página nova chegou (ou o "voltar" do navegador): `here` mudou e a atividade acaba sozinha.
+  return leaving === here || busy;
+}
+
+/**
+ * Barra fina no topo enquanto algo carrega (`useActivity`). Para leitores de tela, "Carregando…"
+ * numa região de status.
+ */
+export function ActivityBar() {
+  const t = useTranslations('common');
+  const active = useActivity();
   return (
     <>
       {active && <div className="activity-bar" aria-hidden="true" />}

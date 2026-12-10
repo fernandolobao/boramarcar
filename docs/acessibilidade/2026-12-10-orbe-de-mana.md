@@ -32,3 +32,14 @@ O orbe de mana aparece:
   Arcana calculando, em `arcana-bracket.test.tsx`; estados do orbe na análise, em
   `deck-roles.test.tsx`.
 - E2E: leitura pela câmera e decks (desktop e celular).
+
+## Orbe na marca (cabeçalho)
+
+- Ao lado do logotipo no cabeçalho da área logada (site) e no cabeçalho do painel (app). É
+  decorativo: o link continua com o nome do app (logotipo com `title`/rótulo) e a barra do topo
+  continua anunciando "Carregando…" no site.
+- Acorda só com atividade de mais de 250 ms (ações rápidas e consultas de fundo não o fazem
+  piscar). No app, conta os pedidos à API em andamento.
+- Abaixo de 360 px de largura some, para o nome do grupo e o sino caberem (reflow em 320 px sem
+  rolagem horizontal, conferido).
+- axe nas páginas (E2E `a11y.spec.ts`, claro e escuro, desktop e celular) com o cabeçalho novo.

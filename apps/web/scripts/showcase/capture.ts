@@ -266,7 +266,9 @@ async function main() {
           ['lojas', '/lojas?cidade=sp/sao-paulo', null],
           ['loja', '/lojas/dragao-dourado', null],
         ] as const) {
-          await page.goto(`${BASE}${url}`);
+          // `aura=gl`: a aura e o orbe em WebGL (o navegador do script não tem placa de vídeo e
+          // cairia na versão leve), como quem tem GPU vê.
+          await page.goto(`${BASE}${url}${url.includes('?') ? '&' : '?'}aura=gl`);
           if (top) {
             const target = page.getByText(top, { exact: true }).first();
             await target.waitFor();
@@ -283,7 +285,7 @@ async function main() {
           (s) => localStorage.setItem('bm-mesa:sc-event-next', s),
           JSON.stringify(table),
         );
-        await ipad.goto(`${BASE}/mesa/sc-event-next`);
+        await ipad.goto(`${BASE}/mesa/sc-event-next?aura=gl`);
         // Pelo teclado: o ponteiro não fica sobre a mesa deixando um realce na captura.
         await ipad.getByRole('button', { name: 'Continuar partida' }).press('Enter');
         await ipad.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
