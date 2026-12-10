@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- script de simulação: o resultado sai no terminal. */
 // Simulação de temporadas: compara o ranking atual (soma 3/1/0) com propostas.
 let seed = 12345;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
