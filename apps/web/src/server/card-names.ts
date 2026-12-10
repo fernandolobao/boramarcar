@@ -5,6 +5,7 @@ import {
   fetchPrintedNamesPage,
   fetchScryfallCollection,
   fetchScryfallPrintedNames,
+  fetchScryfallPrintsInLang,
   isRequestedPrint,
   printedNameVariants,
   type CardData,
@@ -41,6 +42,18 @@ export async function resolveListNames<E extends Entry>(
   entries: readonly E[],
   fetchFn: FetchLike = fetch,
 ): Promise<{ entries: E[]; cards: CardData[]; notFound: string[] }> {
+  const resolved = await resolveEnglishNames(db, entries, fetchFn);
+  const printed = await withPortuguesePrints(db, resolved, fetchFn);
+  return { ...printed, notFound: resolved.notFound };
+}
+
+/** Os passos 1 a 4 de `resolveListNames`; `portuguese` = posições das linhas que vieram em português. */
+async function resolveEnglishNames<E extends Entry>(
+  db: Database,
+  entries: readonly E[],
+  fetchFn: FetchLike,
+): Promise<{ entries: E[]; cards: CardData[]; notFound: string[]; portuguese: Set<number> }> {
+  const portuguese = new Set<number>();
   const missingOf = async (list: readonly E[]) => {
     const cached = await findCachedCards(db, list);
     return attachCardData(list, cached).filter((entry) => !isRequestedPrint(entry, entry.card));
@@ -52,9 +65,11 @@ export async function resolveListNames<E extends Entry>(
   if (unknown.length) {
     const translated = await lookupCardNames(db, unknown);
     if (translated.size) {
-      list = list.map((e) =>
-        !e.scryfallId && translated.has(e.name) ? { ...e, name: translated.get(e.name)! } : e,
-      );
+      list = list.map((e, i) => {
+        if (e.scryfallId || !translated.has(e.name)) return e;
+        portuguese.add(i);
+        return { ...e, name: translated.get(e.name)! };
+      });
       missing = await missingOf(list);
     }
   }
@@ -62,7 +77,7 @@ export async function resolveListNames<E extends Entry>(
   const { cards, notFound } = missing.length
     ? await fetchScryfallCollection(missing, { fetch: fetchFn })
     : { cards: [] as CardData[], notFound: [] as string[] };
-  if (!notFound.length) return { entries: list, cards, notFound };
+  if (!notFound.length) return { entries: list, cards, notFound, portuguese };
 
   // 4. Aprender: o nome impresso no Scryfall (busca em português), conferido pela chave.
   const learned = new Map<string, string>();
@@ -76,12 +91,16 @@ export async function resolveListNames<E extends Entry>(
     );
     if (match) learned.set(name, match.name);
   }
-  if (!learned.size) return { entries: list, cards, notFound };
+  if (!learned.size) return { entries: list, cards, notFound, portuguese };
   await saveCardNames(
     db,
     [...learned].map(([printed, name]) => ({ printed, name })),
   ).catch((error: unknown) => console.warn('[card-names] não gravou o dicionário', error));
-  list = list.map((e) => (learned.has(e.name) ? { ...e, name: learned.get(e.name)! } : e));
+  list = list.map((e, i) => {
+    if (!learned.has(e.name)) return e;
+    portuguese.add(i);
+    return { ...e, name: learned.get(e.name)! };
+  });
   const retry = (await missingOf(list)).filter((e) => [...learned.values()].includes(e.name));
   const more = retry.length
     ? await fetchScryfallCollection(retry, { fetch: fetchFn })
@@ -90,6 +109,51 @@ export async function resolveListNames<E extends Entry>(
     entries: list,
     cards: [...cards, ...more.cards],
     notFound: notFound.filter((n) => !learned.has(n)).concat(more.notFound),
+    portuguese,
+  };
+}
+
+/**
+ * Carta que veio com o nome em português fica na edição em português (a imagem em português),
+ * quando o Scryfall tem: uma busca em lote pelas cartas da lista (`fetchScryfallPrintsInLang`).
+ * Só para quem não escolheu a edição (sem id). Se o Scryfall falhar, ficam as de inglês. O preço
+ * da edição em português, que o Scryfall não costuma ter, vem da em inglês (`upsertCards`).
+ */
+async function withPortuguesePrints<E extends Entry>(
+  db: Database,
+  { entries, cards, portuguese }: { entries: E[]; cards: CardData[]; portuguese: Set<number> },
+  fetchFn: FetchLike,
+): Promise<{ entries: E[]; cards: CardData[] }> {
+  const targets = entries.filter((e, i) => !e.scryfallId && portuguese.has(i));
+  if (!targets.length) return { entries, cards };
+  const cached = await findCachedCards(db, targets);
+  const withCard = attachCardData(targets, [...cards, ...cached]);
+  const oracleOf = new Map(
+    withCard.flatMap((e) => (e.card?.oracleId ? [[e.name, e.card.oracleId] as const] : [])),
+  );
+  if (!oracleOf.size) return { entries, cards };
+  const prints = await fetchScryfallPrintsInLang([...oracleOf.values()], 'pt', {
+    fetch: fetchFn,
+  }).catch((error: unknown) => {
+    console.warn('[card-names] edições em português indisponíveis', error);
+    return new Map<string, CardData>();
+  });
+  if (!prints.size) return { entries, cards };
+  return {
+    entries: entries.map((e, i) => {
+      const print =
+        !e.scryfallId && portuguese.has(i) ? prints.get(oracleOf.get(e.name) ?? '') : undefined;
+      return print
+        ? {
+            ...e,
+            scryfallId: print.scryfallId,
+            setCode: print.setCode ?? undefined,
+            collectorNumber: print.collectorNumber ?? undefined,
+          }
+        : e;
+    }),
+    // A em inglês vai junto: o preço da em português vem dela.
+    cards: [...cards, ...prints.values()],
   };
 }
 

@@ -520,6 +520,11 @@ export const cards = pgTable(
     releasedAt: text('released_at'),
     rarity: text('rarity'),
     priceUsdFoil: text('price_usd_foil'),
+    /**
+     * Língua da impressão (`en`, `pt`…; nulo = não informada, como inglês). A imagem vem nessa
+     * língua; sem preço próprio no Scryfall, a impressão em outra língua usa o da edição em inglês.
+     */
+    lang: text('lang'),
     /** Bracket Arcana: poder/resistência (texto, como no Scryfall) e palavras-chave. */
     power: text('power'),
     toughness: text('toughness'),

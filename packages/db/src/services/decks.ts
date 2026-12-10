@@ -27,7 +27,20 @@ import {
   type DeckEntry,
   type ImportedDeck,
 } from '@boramarcar/core';
-import { and, asc, count, desc, eq, inArray, isNull, ne, notInArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Database } from '../client';
 import { logAdminAccess } from './admin-access';
@@ -35,10 +48,59 @@ import { syncCollectionFromDecks, takeFromCollection } from './collection';
 import { ensureDeckBaseline, recordDeckVersion } from './deck-versions';
 import { cards, collectionCards, deckCards, decks, groupMembers, user } from '../schema';
 
+/**
+ * Impressões em outra língua (ex.: português) costumam vir do Scryfall sem preço: usam o da
+ * edição em inglês da mesma carta (do próprio lote ou do cache), para o valor do deck e da coleção
+ * não sumir quando a pessoa tem a carta em português.
+ */
+async function withEnglishPrices(db: Database, list: CardData[]): Promise<CardData[]> {
+  const needs = (c: CardData) =>
+    Boolean(c.lang && c.lang !== 'en' && c.oracleId && (!c.priceUsd || !c.priceUsdFoil));
+  if (!list.some(needs)) return list;
+  const prices = new Map<string, { usd: string | null; foil: string | null }>();
+  for (const c of list) {
+    if ((c.lang ?? 'en') === 'en' && c.oracleId && (c.priceUsd || c.priceUsdFoil)) {
+      prices.set(c.oracleId, { usd: c.priceUsd ?? null, foil: c.priceUsdFoil ?? null });
+    }
+  }
+  const missing = [
+    ...new Set(
+      list
+        .filter(needs)
+        .map((c) => c.oracleId!)
+        .filter((id) => !prices.has(id)),
+    ),
+  ];
+  if (missing.length) {
+    const rows = await db
+      .select({ oracleId: cards.oracleId, usd: cards.priceUsd, foil: cards.priceUsdFoil })
+      .from(cards)
+      .where(
+        and(
+          inArray(cards.oracleId, missing),
+          or(isNull(cards.lang), eq(cards.lang, 'en')),
+          isNotNull(cards.priceUsd),
+        ),
+      );
+    for (const r of rows) if (r.oracleId && !prices.has(r.oracleId)) prices.set(r.oracleId, r);
+  }
+  return list.map((c) => {
+    const english = needs(c) ? prices.get(c.oracleId!) : undefined;
+    if (!english) return c;
+    return {
+      ...c,
+      priceUsd: c.priceUsd || english.usd,
+      priceUsdFoil: c.priceUsdFoil || english.foil,
+    };
+  });
+}
+
 /** Insere ou atualiza o cache de cartas do Scryfall. */
 export async function upsertCards(db: Database, data: readonly CardData[]) {
   if (!data.length) return;
-  const unique = [...new Map(data.map((c) => [c.scryfallId, c])).values()];
+  const unique = await withEnglishPrices(db, [
+    ...new Map(data.map((c) => [c.scryfallId, c])).values(),
+  ]);
   await db
     .insert(cards)
     .values(
@@ -67,6 +129,7 @@ export async function upsertCards(db: Database, data: readonly CardData[]) {
         releasedAt: c.releasedAt ?? null,
         rarity: c.rarity ?? null,
         priceUsdFoil: c.priceUsdFoil ?? null,
+        lang: c.lang ?? null,
         power: c.power ?? null,
         toughness: c.toughness ?? null,
         keywords: c.keywords ?? null,
@@ -101,6 +164,7 @@ export async function upsertCards(db: Database, data: readonly CardData[]) {
         rarity: sql`coalesce(excluded.rarity, ${cards.rarity})`,
         // Preço muda: o novo vale mesmo nulo (a versão foil pode ter saído do mercado).
         priceUsdFoil: sql`excluded.price_usd_foil`,
+        lang: sql`coalesce(excluded.lang, ${cards.lang})`,
         power: sql`coalesce(excluded.power, ${cards.power})`,
         toughness: sql`coalesce(excluded.toughness, ${cards.toughness})`,
         keywords: sql`coalesce(excluded.keywords, ${cards.keywords})`,
@@ -173,6 +237,7 @@ export function toCardData(card: typeof cards.$inferSelect): CardData {
     releasedAt: card.releasedAt,
     rarity: card.rarity,
     priceUsdFoil: card.priceUsdFoil,
+    lang: card.lang ?? 'en',
     power: card.power,
     toughness: card.toughness,
     keywords: card.keywords,

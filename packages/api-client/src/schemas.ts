@@ -563,6 +563,8 @@ export const cardPrintSchema = z
     /** Preço da versão foil (US$); servidores antigos não mandam. */
     priceUsdFoil: z.string().nullish(),
     artist: z.string().nullish(),
+    /** Língua da impressão (`en`, `pt`); servidores antigos não mandam. */
+    lang: z.string().nullish(),
   })
   .loose();
 export type CardPrint = z.infer<typeof cardPrintSchema>;
