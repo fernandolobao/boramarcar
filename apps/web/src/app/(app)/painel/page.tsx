@@ -175,6 +175,7 @@ export default async function DashboardPage() {
   // Retrospectiva do ano (17.1): de dezembro (o ano em andamento) a janeiro, se o grupo jogou.
   const year = stats.totalGames > 0 ? recapYear(now, timeZone) : null;
   const tm = await getTranslations('monthly');
+  const tp = await getTranslations('personal');
   const recent = mine?.recent ?? [];
   const count = (r: string) => recent.filter((x) => x === r).length;
   const heroArt = stats.commanders.find((c) => c.artUri)?.artUri ?? null;
@@ -293,7 +294,7 @@ export default async function DashboardPage() {
           className="card flex flex-wrap items-center justify-between gap-3"
           aria-labelledby="painel-retrospectiva"
         >
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-[1_1_16rem] space-y-1">
             <h2 id="painel-retrospectiva" className="section-title mb-0">
               {tm('panelTitle', { year })}
             </h2>
@@ -306,10 +307,17 @@ export default async function DashboardPage() {
               )}
             </p>
           </div>
-          <Link href={`/retrospectiva/${group.id}/${year}`} className="btn-primary">
-            <Icon name="events" />
-            {tm('panelCta')}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/retrospectiva/${group.id}/${year}`} className="btn-primary">
+              <Icon name="events" />
+              {tm('panelCta')}
+            </Link>
+            {/* O ano de cada pessoa, em todos os grupos dela. */}
+            <Link href={`/retrospectiva/pessoa/${user.id}/${year}`} className="btn-secondary">
+              <Icon name="profile" />
+              {tp('link')}
+            </Link>
+          </div>
         </section>
       )}
 

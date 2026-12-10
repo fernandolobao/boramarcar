@@ -661,6 +661,7 @@ const pt = {
   monthlyLink: 'Retrospectiva de {month}',
   yearlyLink: 'Retrospectiva de {year}',
   yearlyPanelCta: 'Ver a retrospectiva',
+  yearlyMine: 'O seu ano',
   yearlyPanelText:
     'As partidas, os destaques e o duelo do ano do grupo, prontos para compartilhar.',
   yearlyPanelTextPartial:
@@ -2095,6 +2096,7 @@ const en: Messages = {
   monthlyLink: '{month} recap',
   yearlyLink: '{year} in review',
   yearlyPanelCta: 'See the year in review',
+  yearlyMine: 'Your year',
   yearlyPanelText: 'The group’s games, highlights and duel of the year, ready to share.',
   yearlyPanelTextPartial:
     'The year isn’t over, but you can already see the games, highlights and duel so far.',

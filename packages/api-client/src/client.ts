@@ -1023,6 +1023,10 @@ export function createApiClient(options: ApiClientOptions) {
             z.object({ url: z.string() }),
           )
         ).url,
+      /** Endereço da retrospectiva do ano da própria pessoa (17.1), com o código de acesso. */
+      yearLink: async (year: string) =>
+        (await request('GET', `/me/year-recap-link${q({ year })}`, z.object({ url: z.string() })))
+          .url,
     },
     seasons: {
       list: async (groupId: string) =>

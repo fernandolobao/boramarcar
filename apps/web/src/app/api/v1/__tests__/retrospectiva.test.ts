@@ -7,6 +7,7 @@ vi.mock('@/server/session', () => sessionMock);
 vi.mock('@/server/db', () => dbMock);
 
 const route = await import('../groups/[groupId]/monthly-link/route');
+const personal = await import('../me/year-recap-link/route');
 
 describe('link da retrospectiva para o app', () => {
   let close: () => Promise<void>;
@@ -47,5 +48,17 @@ describe('link da retrospectiva para o app', () => {
     expect(year.body!.url).toMatch(
       new RegExp(`/retrospectiva/${group.id}/2026\\?k=[A-Za-z0-9_-]{22}$`),
     );
+  });
+
+  it('retrospectiva de cada pessoa (17.1): o endereço é da própria pessoa, com o código do ano', async () => {
+    const bia = await createTestUser(testState.db!);
+    asUser(bia);
+    const ok = await call(personal.GET, { path: '/api/v1/me/year-recap-link?year=2026' });
+    expect(ok.status).toBe(200);
+    expect(ok.body!.url).toMatch(
+      new RegExp(`/retrospectiva/pessoa/${bia.id}/2026\\?k=[A-Za-z0-9_-]{22}$`),
+    );
+    const bad = await call(personal.GET, { path: '/api/v1/me/year-recap-link?year=2026-12' });
+    expect(bad.status).toBe(400);
   });
 });

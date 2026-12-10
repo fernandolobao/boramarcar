@@ -76,6 +76,7 @@ const AUTH_PAGES = [
   '/aprender',
   '/aprender/mana-e-terrenos',
   '/painel',
+  `/retrospectiva/pessoa/e2e-ana/${PAST_MONTH.slice(0, 4)}`,
   '/boas-vindas?passo=1',
   '/boas-vindas?passo=2',
   '/boas-vindas?passo=3',

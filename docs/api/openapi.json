@@ -6557,6 +6557,29 @@
         }
       }
     },
+    "/me/year-recap-link": {
+      "get": {
+        "operationId": "getMeYearRecapLink",
+        "tags": [
+          "me"
+        ],
+        "summary": "Endereço da retrospectiva do ano da própria pessoa (17.1), com o código de acesso. O app abre a página no navegador, que não tem a sessão do app: o código deixa a página abrir.",
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/municipalities": {},
     "/places": {
       "get": {
