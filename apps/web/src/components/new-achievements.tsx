@@ -1,6 +1,7 @@
 'use client';
 
 import type { AchievementId } from '@boramarcar/core';
+import { ACHIEVEMENT_RARITY } from '@boramarcar/core/achievements';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -10,6 +11,7 @@ import { Icon } from './icons';
 import { useLightDismiss } from './use-light-dismiss';
 import { isOwnEvent } from '@/lib/own-close';
 import { ManaOrb } from './mana-orb';
+import { foilProps } from './foil';
 
 /**
  * Janela de conquistas novas: abre sozinha no painel ou no perfil quando a pessoa ganhou
@@ -83,7 +85,10 @@ export function NewAchievements({
         <ul className={many ? 'grid gap-3 sm:grid-cols-2' : 'space-y-3'}>
           {achievements.map((a) => (
             <li key={a.id} className="flex items-start gap-3 rounded-xl bg-surface-muted p-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+              <span
+                {...foilProps(ACHIEVEMENT_RARITY[a.id])}
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-on-accent"
+              >
                 <Icon name={ACHIEVEMENT_ICON[a.id]} className="size-5" />
               </span>
               <span className="min-w-0">

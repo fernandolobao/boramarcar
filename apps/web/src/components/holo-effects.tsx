@@ -2,6 +2,9 @@
 
 import { useEffect } from 'react';
 
+/** Cartas holográficas e peças com foil (`foilProps`): a mesma luz. */
+const HOLO = '.holo, [data-foil]';
+
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 
 type Tilt = { x: number; y: number; a: number };
@@ -63,7 +66,7 @@ export function HoloEffects() {
         frame = 0;
         const event = last;
         if (!event) return;
-        const el = (event.target as Element | null)?.closest?.<HTMLElement>('.holo') ?? null;
+        const el = (event.target as Element | null)?.closest?.<HTMLElement>(HOLO) ?? null;
         if (el !== current) {
           if (current) apply(current, null);
           current = el;
@@ -108,7 +111,7 @@ export function HoloEffects() {
       let pending = 0;
       const watch = () => {
         pending = 0;
-        document.querySelectorAll<HTMLElement>('.holo').forEach((el) => io.observe(el));
+        document.querySelectorAll<HTMLElement>(HOLO).forEach((el) => io.observe(el));
       };
       watch();
       const mo = new MutationObserver(() => {
@@ -139,7 +142,7 @@ export function HoloEffects() {
       if (typeof askable.requestPermission === 'function') {
         // iPhone: precisa de permissão, pedida num toque (gesto) numa carta.
         onFirstTouch = (event: PointerEvent) => {
-          if (!(event.target as Element | null)?.closest?.('.holo')) return;
+          if (!(event.target as Element | null)?.closest?.(HOLO)) return;
           document.removeEventListener('pointerdown', onFirstTouch!);
           askable.requestPermission!()
             .then((state) => state === 'granted' && start())

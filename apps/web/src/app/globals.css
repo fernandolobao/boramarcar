@@ -926,3 +926,59 @@ button[aria-busy='true']::before {
     animation: none;
   }
 }
+
+/* ---------- Foil por raridade ([data-foil], components/foil.ts) ----------
+   Aro iridescente nas cores da raridade (--foil-stops, dos tokens): uma moldura feita com máscara,
+   que acompanha o border-radius do elemento. Parado, o brilho gira devagar; com a luz das cartas
+   (HoloEffects: mouse ou inclinação do celular), o brilho vai para o lado da luz. A mítica brilha
+   para fora. Com "reduzir movimento", fica parado. Decorativo. */
+@property --foil-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+[data-foil] {
+  position: relative;
+  isolation: isolate;
+}
+[data-foil]::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--foil-w, 2px) * -1);
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--foil-turn), var(--foil-stops));
+}
+[data-foil]::before {
+  padding: var(--foil-w, 2px);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 1;
+}
+[data-foil='rare']::before,
+[data-foil='mythic']::before {
+  animation: foil-turn 7s linear infinite;
+}
+/* A mítica brilha para fora (uma sombra do próprio elemento: um halo por trás cobriria o rosto
+   da peça, e a máscara do aro cortaria um filtro). */
+[data-foil='mythic'] {
+  box-shadow:
+    0 0 6px color-mix(in oklab, var(--foil-glow) 60%, transparent),
+    0 0 16px color-mix(in oklab, var(--foil-glow) 35%, transparent);
+}
+[data-foil][data-holo-active]::before {
+  animation: none;
+  --foil-turn: atan2(var(--hx, 0), calc(var(--hy, 0) * -1));
+}
+@keyframes foil-turn {
+  to {
+    --foil-turn: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-foil]::before {
+    animation: none;
+  }
+}

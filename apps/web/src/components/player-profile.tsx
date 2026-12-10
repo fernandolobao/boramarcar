@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { AvatarImage } from './avatar-image';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { DeckGrid, type DeckRatings } from './deck-grid';
-import { splitAchievements } from '@boramarcar/core/achievements';
+import { ACHIEVEMENT_RARITY, splitAchievements } from '@boramarcar/core/achievements';
 import { ACHIEVEMENT_ICON } from './achievement-icons';
 import { AchievementTabs } from './achievement-tabs';
 import { Icon } from './icons';
 import { Stat } from './ds/stat';
+import { foilProps } from './foil';
 
 type Profile = Awaited<ReturnType<typeof getPlayerProfile>>;
 
@@ -32,6 +33,7 @@ export async function Achievements({
       }`}
     >
       <span
+        {...(a.unlocked ? foilProps(ACHIEVEMENT_RARITY[a.id]) : {})}
         className={`grid size-11 shrink-0 place-items-center rounded-full ${
           a.unlocked
             ? 'bg-brand-600 text-white'

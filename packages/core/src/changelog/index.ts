@@ -227,6 +227,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'New achievement, "One of the gang": play at least one game with each person in your group.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Conquistas agora têm raridade, como as cartas: incomuns com aro prateado, raras com foil dourado e míticas com foil laranja e vermelho que reflete a luz. O comandante do deck brilha em dourado.',
+    en: 'Achievements now have a rarity, like the cards: uncommon ones get a silver rim, rare ones gold foil and mythic ones orange and red foil that catches the light. The deck commander shines in gold too.',
+  },
+  {
     date: '2026-11-19',
     pt: 'Conquistas de torneio: estreia em torneio, chegar ao top cut e campeão de torneio (com quantas vezes), de grupo ou de loja.',
     en: 'Tournament achievements: tournament debut, making the top cut and tournament champion (with how many times), in groups or at stores.',

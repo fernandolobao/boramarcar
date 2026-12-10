@@ -392,6 +392,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             intro: [
               'Selos que aparecem no perfil conforme você joga: primeira partida, primeira vitória, sequências, vitória rápida, fiel ao deck, campeão da temporada, 100 partidas, vencer cada pessoa do grupo, jogar em 4 encontros seguidos, jogar os 12 meses do ano, estreia em torneio, chegar ao top cut, campeão de torneio, as lições e os desafios de "Aprender a jogar" (inclusive "Além do básico" e "Mestre da trilha", com tudo), da coleção (100 e 500 cópias, 10 e 25 edições, 10 foils, as cinco cores, a mesma carta em 3 edições, 20 lendárias) e outros. Abra o perfil (toque no seu nome no ranking): a aba "Em aberto" mostra o que falta, as mais perto de sair primeiro, e "Finalizadas" mostra as que você já ganhou, com a data.',
               'Quando você ganha conquistas novas, uma janela mostra todas juntas na próxima vez que abrir o painel ou o seu perfil, mesmo que tenham vindo de várias partidas.',
+              'Cada conquista tem uma raridade, como as cartas: comum, incomum (aro prateado), rara (foil dourado) e mítica (foil laranja e vermelho, com brilho). O foil reflete a luz como as cartas foil: segue o mouse ou a inclinação do celular. O comandante do deck também ganha o foil dourado.',
             ],
           },
           {
@@ -888,6 +889,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             intro: [
               'Badges that appear on your profile as you play: first game, first win, streaks, lightning win, loyal to the deck, season champion, 100 games, beating everyone in your group, playing 4 meetups in a row, playing all 12 months of a year, a tournament debut, making the top cut, tournament champion, the "Learn to play" lessons and challenges (including "Beyond the basics" and "Path master", for all of them), collection ones (100 and 500 copies, 10 and 25 sets, 10 foils, all five colors, the same card in 3 sets, 20 legendaries) and more. Open a profile (tap a name in the ranking): the "Open" tab shows what is left, closest first, and "Completed" shows the ones you already have, with the date.',
               'When you earn new achievements, a window shows them all together the next time you open the dashboard or your profile, even if they came from several games.',
+              'Each achievement has a rarity, like the cards: common, uncommon (silver rim), rare (gold foil) and mythic (orange and red foil, with a glow). The foil catches the light like foil cards: it follows the mouse or the tilt of your phone. The deck commander gets the gold foil too.',
             ],
           },
           {

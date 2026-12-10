@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   contrastRatio,
+  foil,
   palette,
   paletteRoles,
   podium,
@@ -129,5 +130,15 @@ describe('cantos e sombras', () => {
     const css = renderCss();
     const values = new Set([...css.matchAll(/--shadow-[\w-]+: ([^;]+);/g)].map((m) => m[1]));
     expect(values.size).toBe(2);
+  });
+});
+
+describe('foil por raridade', () => {
+  it('cada raridade fecha o círculo de cor (o aro não tem emenda) e só usa cores #rrggbb', () => {
+    for (const stops of Object.values(foil)) {
+      expect(stops.length).toBeGreaterThanOrEqual(4);
+      expect(stops.at(-1)).toBe(stops[0]);
+      for (const c of stops) expect(c).toMatch(/^#[0-9a-f]{6}$/i);
+    }
   });
 });

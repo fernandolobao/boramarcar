@@ -9,6 +9,8 @@ import { useColors } from '@/lib/theme';
 import { Icon } from '@/components/icons';
 import { ACHIEVEMENT_ICON } from '@/components/achievement-icons';
 import { ManaOrb } from '@/components/mana-orb';
+import { Foil } from '@/components/foil';
+import { ACHIEVEMENT_RARITY } from '@boramarcar/core/achievements';
 
 /**
  * Janela de conquistas novas (painel e perfil próprio): ao abrir a tela, mostra juntas as
@@ -93,18 +95,20 @@ export function NewAchievements() {
                   backgroundColor: colors.surfaceMuted,
                 }}
               >
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: colors.accent,
-                  }}
-                >
-                  <Icon name={ACHIEVEMENT_ICON[a.id]} size={20} color={colors.onAccent} />
-                </View>
+                <Foil rarity={ACHIEVEMENT_RARITY[a.id]} radius={18}>
+                  <View
+                    style={{
+                      width: 36,
+                      height: 36,
+                      borderRadius: 18,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: colors.accent,
+                    }}
+                  >
+                    <Icon name={ACHIEVEMENT_ICON[a.id]} size={20} color={colors.onAccent} />
+                  </View>
+                </Foil>
                 <View style={{ flex: 1 }}>
                   <AppText style={{ fontWeight: '700' }}>{name}</AppText>
                   <AppText>{description}</AppText>

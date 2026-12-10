@@ -23,6 +23,7 @@ import { Icon } from '@/components/icons';
 import { useLayout } from '@/lib/layout';
 import { router } from 'expo-router';
 import { confirmUnlink, linkedSource } from '@/lib/deck-unlink';
+import { Foil } from '@/components/foil';
 
 const cap = (s: string) =>
   s
@@ -469,12 +470,15 @@ export function DeckBody({
     <>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         {art ? (
-          <Image
-            source={{ uri: art }}
-            accessibilityIgnoresInvertColors
-            accessible={false}
-            style={{ width: 96, aspectRatio: 63 / 88, borderRadius: 8 }}
-          />
+          // O comandante leva o foil raro (como no site).
+          <Foil rarity="rare" radius={8}>
+            <Image
+              source={{ uri: art }}
+              accessibilityIgnoresInvertColors
+              accessible={false}
+              style={{ width: 96, aspectRatio: 63 / 88, borderRadius: 8 }}
+            />
+          </Foil>
         ) : null}
         <View style={{ flex: 1, gap: 4 }}>
           <AppText accessibilityRole="header" style={styles.title}>

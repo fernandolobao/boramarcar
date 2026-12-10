@@ -6,6 +6,8 @@ import {
   type Achievement,
   type AchievementGame,
   type AchievementId,
+  ACHIEVEMENT_RARITY,
+  type AchievementRarity,
 } from '.';
 import { challengeIdsOf, LEARN_TRACKS, LESSON_IDS } from '../learn';
 
@@ -490,5 +492,22 @@ describe('conquistas de coleção', () => {
       unlocked: true,
       unlockedAt: day(20),
     });
+  });
+});
+
+describe('raridade das conquistas', () => {
+  it('toda conquista tem raridade, em pirâmide (poucas míticas), e os primeiros passos são comuns', () => {
+    const count = (r: AchievementRarity) =>
+      ACHIEVEMENT_IDS.filter((id) => ACHIEVEMENT_RARITY[id] === r).length;
+    expect(Object.keys(ACHIEVEMENT_RARITY).sort()).toEqual([...ACHIEVEMENT_IDS].sort());
+    expect(count('mythic')).toBeLessThan(count('rare'));
+    expect(count('rare')).toBeLessThan(count('uncommon'));
+    expect(count('mythic')).toBeLessThanOrEqual(ACHIEVEMENT_IDS.length * 0.15);
+    for (const id of ['first_game', 'first_win', 'learn_first'] as const) {
+      expect(ACHIEVEMENT_RARITY[id]).toBe('common');
+    }
+    for (const id of ['season_champion', 'tournament_champion', 'learn_master'] as const) {
+      expect(ACHIEVEMENT_RARITY[id]).toBe('mythic');
+    }
   });
 });
