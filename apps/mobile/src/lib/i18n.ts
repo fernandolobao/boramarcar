@@ -1427,6 +1427,15 @@ const pt = {
   wantsMissingShareHint:
     'Ninguém do grupo vê o que falta enquanto você não participar do Procuro / Tenho (na Coleção).',
   wantsSeeDecks: 'Ver o que falta nos decks',
+  wantsSummaryOne: 'Falta 1 carta',
+  wantsSummaryMany: 'Faltam {count} cartas',
+  wantsSummaryNobody: '; ninguém dos seus grupos tem livre (entre quem compartilha).',
+  wantsSummaryHaveOne: '; 1 delas alguém do grupo tem livre.',
+  wantsSummaryHaveMany: '; {count} delas alguém do grupo tem livre.',
+  wantsOthersOne: 'A outra (ninguém do grupo tem)',
+  wantsOthersMany: 'As outras {count} (ninguém do grupo tem)',
+  wantsAllOne: 'Ver a carta',
+  wantsAllMany: 'Ver as {count} cartas',
   collectionTitle: 'Coleção',
   collectionOpenScreen: 'Minha coleção',
   collectionIntro:
@@ -2945,6 +2954,15 @@ const en: Messages = {
   wantsMissingShareHint:
     'Nobody in your group sees what’s missing until you take part in Wanted / Have (in Collection).',
   wantsSeeDecks: 'See what’s missing in your decks',
+  wantsSummaryOne: '1 card missing',
+  wantsSummaryMany: '{count} cards missing',
+  wantsSummaryNobody: '; nobody in your groups has a free copy (among those who share).',
+  wantsSummaryHaveOne: '; someone in your group has 1 of them free.',
+  wantsSummaryHaveMany: '; someone in your group has {count} of them free.',
+  wantsOthersOne: 'The other one (nobody in the group has it)',
+  wantsOthersMany: 'The other {count} (nobody in the group has them)',
+  wantsAllOne: 'See the card',
+  wantsAllMany: 'See the {count} cards',
   collectionTitle: 'Collection',
   collectionOpenScreen: 'My collection',
   collectionIntro:
