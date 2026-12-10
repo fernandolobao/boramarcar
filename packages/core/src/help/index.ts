@@ -320,6 +320,13 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'guias-precons',
+            question: 'Comprei um deck pré-montado. Como melhoro?',
+            intro: [
+              'Em "Guias de decks" (no rodapé de todas as páginas, sem precisar de conta), escolha o deck. O guia mostra o que falta nele (ramp, compra, remoção e board wipes, comparados com as metas de Commander) e as trocas mais baratas: o que sai, o que entra, a função e o preço em reais. É um ponto de partida: troque o que combinar com o seu jeito de jogar.',
+            ],
+          },
+          {
             id: 'bracket-arcana',
             question: 'O que é o Bracket Arcana?',
             intro: [
@@ -827,6 +834,13 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Open the deck and go to the "Roles" tab of the analysis. Under "Improve with what you already have", tap "Search my collection".',
               'For each role below target (ramp, draw, removal, board wipes), you see the cards in your collection that fit the deck: in its color identity, legal in the format and not in it yet. Cards with a free copy (outside your other decks) come first.',
               'Tap "Add to deck" to add the card. If you own none, "See the cheapest to buy" shows the most affordable options, priced in reais.',
+            ],
+          },
+          {
+            id: 'guias-precons',
+            question: 'I bought a precon deck. How do I upgrade it?',
+            intro: [
+              'Under "Deck guides" (in the footer of every page, no account needed), pick the deck. The guide shows what it lacks (ramp, draw, removal and board wipes, compared with Commander targets) and the cheapest swaps: what goes out, what comes in, the role and the price in reais. It’s a starting point: swap what fits your play style.',
             ],
           },
           {

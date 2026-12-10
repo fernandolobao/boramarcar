@@ -300,6 +300,12 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - **De cada pessoa** (`/retrospectiva/pessoa/:id/:ano`, `core/integration/personal.ts`: `personalYearRecap`; `db/services/personal-recap.ts`): o ano da pessoa em **todos os grupos** dela (partidas, vitórias, deck e cores do ano, rival, melhor mês, sequência, decks montados). Abre para a própria pessoa logada ou com o código dela (`personalKey`, HMAC por pessoa e ano); o app pede o endereço em `GET /me/year-recap-link?year=`. Só a própria pessoa vê "Compartilhar"; imagem em `/imagem`, com as mesmas regras.
 - **Quando aparece**: a do mês, todo dia 1 no sino; a do ano, de dezembro (o ano em andamento, "até agora") a janeiro no painel e no grupo (`recapYear`), e no sino em 1º de janeiro (o mesmo aviso `monthly`, com o ano no lugar do mês).
 
+## Guias para decks pré-montados (17.3)
+
+- **Páginas públicas e indexáveis** `/guias` (os decks de Commander dos últimos 24 meses) e `/guias/:deck` (o guia), no sitemap e no rodapé. O endereço é o nome do arquivo do MTGJSON em minúsculas (`klingonfury_trc`).
+- **Dados**: a lista e as cartas de cada deck vêm do **MTGJSON** (`core/precons`: `fetchCommanderPrecons`, `fetchPrecon`; sem as edições de colecionador, que repetem as cartas); as cartas, do Scryfall (`fetchScryfallCollection`). Lista e guia ficam no `external_cache` por **1 dia** (`server/precon-guides.ts`), então um buscador abrindo todos os guias não passa de algumas consultas por deck por dia.
+- **O guia** (`preconUpgradeGuide`, puro e testado): as funções da nota abaixo da meta do Commander (a maior falta primeiro); para cada uma, até 3 cartas baratas entre as 30 mais jogadas da função (a mesma busca das alternativas, `buildReplacementQuery`), no lugar das cartas sem função de ramp, compra, remoção ou varredura, das menos jogadas para as mais (terrenos e comandante nunca saem); no máximo 10 trocas. Preço em reais pela PTAX na hora de mostrar.
+
 ## Metadados e prévias de link
 
 - **Toda página** usa `server/seo.ts` (`pageMetadata`, `navMetadata`): título, descrição (`messages` → `meta.<seção>`), `canonical`, Open Graph e Twitter com imagem 1200×630. Só a home e a privacidade são indexáveis (`robots.ts`, `sitemap.ts`); o resto leva `noindex`.

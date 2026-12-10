@@ -327,6 +327,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Keyword glossary in "Learn to play", searchable in English or Portuguese. In table mode it opens from the centre button, without leaving the game.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Guias para melhorar decks pré-montados de Commander: o que falta em cada um e as trocas mais baratas, com o preço em reais. Abertos para todos, no rodapé.',
+    en: 'Guides to upgrade Commander precon decks: what each one lacks and the cheapest swaps, priced in reais. Open to everyone, in the footer.',
+  },
+  {
     date: '2026-12-03',
     pt: 'Histórico do deck: na aba "Histórico", cada versão mostra o que mudou nas cartas e a nota, o bracket e a curva daquele momento, e dá para voltar a uma versão anterior.',
     en: 'Deck history: in the "History" tab, each version shows what changed in the cards plus the score, bracket and curve at that moment, and you can go back to an earlier version.',

@@ -11,6 +11,7 @@ export const SECTIONS = [
   'privacy',
   'help',
   'learn',
+  'guides',
   'invite',
   'dashboard',
   'availability',

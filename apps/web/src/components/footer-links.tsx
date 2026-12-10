@@ -19,6 +19,7 @@ export async function FooterLinks({
   const links = [
     { href: '/lojas', label: tl('stores') },
     { href: '/aprender', label: tl('learn') },
+    { href: '/guias', label: tl('guides') },
     { href: '/metodologia', label: tl('methodology') },
     { href: '/ajuda', label: tl('help') },
     { href: '/privacidade', label: tl('privacy') },

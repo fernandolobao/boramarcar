@@ -48,6 +48,7 @@ const PUBLIC_PAGES = [
   '/aprender/combate',
   '/aprender/identidade-de-cor',
   '/aprender/glossario',
+  '/guias',
   '/aprender/desafios/desafio-pilha',
   '/aprender/combate-avancado',
   '/aprender/desafios/desafio-dois-bloqueadores',
