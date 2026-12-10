@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { cheapestFirst } from '../analysis/upgrades';
 import { cardRoles, isLand, SCORED_ROLES, type ScoredRole } from '../analysis/roles';
 import { DomainError } from '../errors';
 import { EXTERNAL_TIMEOUT_MS, readJsonLimited, withRetry, withTimeout } from '../external';
@@ -12,12 +13,6 @@ import type { CardData, FetchLike } from '../decks/types';
  */
 
 const MTGJSON = 'https://mtgjson.com/api/v5';
-
-/** Preço em dólar da carta; sem preço, `Infinity` (vai para o fim). */
-const usd = (c: Pick<CardData, 'priceUsd'>) => {
-  const value = c.priceUsd ? Number(c.priceUsd) : NaN;
-  return Number.isFinite(value) ? value : Infinity;
-};
 
 export interface PreconSummary {
   /** Nome do arquivo no MTGJSON (ex.: `AngelicAscension_FDC`), a chave do deck. */
@@ -195,11 +190,11 @@ export function preconUpgradeGuide(input: {
   const swaps: GuideSwap[] = [];
   const taken = new Set<string>();
   for (const d of deficits) {
-    const options = (input.candidates[d.role] ?? [])
-      .filter((c) => !inDeck.has(c.name.toLowerCase()) && !isLand(c))
-      .slice(0, pool)
-      .filter((c) => Number.isFinite(usd(c)))
-      .sort((a, b) => usd(a) - usd(b));
+    const options = cheapestFirst(
+      (input.candidates[d.role] ?? [])
+        .filter((c) => !inDeck.has(c.name.toLowerCase()) && !isLand(c))
+        .slice(0, pool),
+    ).filter((c) => c.priceUsd);
     const need = Math.min(perRole, d.target - d.have);
     for (const card of options) {
       if (swaps.length >= maxSwaps || swaps.filter((s) => s.role === d.role).length >= need) break;
