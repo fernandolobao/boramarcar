@@ -257,7 +257,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'deck-do-zero',
             question: 'Como monto um deck do zero?',
             steps: [
-              'No site, abra Decks e toque em "Novo deck".',
+              'No site ou no app, abra Decks e toque em "Novo deck".',
               'Dê um nome, escolha o tipo de jogo e, em Commander, o comandante (pode ficar para depois).',
               'Na página do deck, toque em "Editar" e acrescente as cartas pela busca.',
             ],
@@ -755,7 +755,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'deck-do-zero',
             question: 'How do I build a deck from scratch?',
             steps: [
-              'On the website, open Decks and tap "New deck".',
+              'On the website or in the app, open Decks and tap "New deck".',
               'Give it a name, pick the game type and, in Commander, the commander (it can wait).',
               'On the deck page, tap "Edit" and add cards through the search.',
             ],

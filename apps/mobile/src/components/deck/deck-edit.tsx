@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ds/checkbox';
 import { Icon } from '@/components/icons';
 import { outsideIdentity } from '@boramarcar/core/analysis';
 import { colorNames } from './identity';
+import { CardSuggestions, useCardSuggestions } from './card-suggestions';
 
 const CARD_RATIO = 63 / 88;
 const BOARD_LABEL: Record<DeckBoard, MessageKey> = {
@@ -287,26 +288,13 @@ export function AddCardForm({
   const [onlyIdentity, setOnlyIdentity] = useState(true);
   /** Carta escolhida fora da identidade: as cores que quebram a regra. */
   const [warning, setWarning] = useState<{ name: string; colors: string[] } | null>(null);
-  const [suggestions, setSuggestions] = useState<{ name: string; printedName: string | null }[]>(
-    [],
-  );
+  const filter = identity && onlyIdentity ? identity.colors.join('') || 'C' : undefined;
+  const [suggestions, setSuggestions] = useCardSuggestions(name, filter);
   const [board, setBoard] = useState<DeckBoard>('mainboard');
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const playing = board === 'mainboard' || board === 'sideboard';
-  const filter = identity && onlyIdentity ? identity.colors.join('') || 'C' : undefined;
-  useEffect(() => {
-    const query = name.trim();
-    if (query.length < 2) return setSuggestions([]);
-    const timer = setTimeout(() => {
-      api.cards
-        .autocomplete(query, filter)
-        .then((found) => setSuggestions(found.filter((s) => s.name !== query).slice(0, 6)))
-        .catch(() => setSuggestions([]));
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [name, filter]);
 
   /** Cores fora da identidade da carta com esse nome (vazio = cabe, ou não deu para saber). */
   const checkIdentity = async (cardName: string) => {
@@ -371,29 +359,17 @@ export function AddCardForm({
         autoCapitalize="words"
         maxLength={200}
       />
-      {suggestions.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {suggestions.map((s) => {
-            const label = s.printedName ? `${s.printedName} (${s.name})` : s.name;
-            return (
-              <Button
-                key={s.name}
-                label={label}
-                variant="secondary"
-                accessibilityLabel={t('collectionUseSuggestion', { name: label })}
-                onPress={() => {
-                  setName(s.name);
-                  setSuggestions([]);
-                  if (!identity || !playing) return;
-                  void checkIdentity(s.name).then((out) =>
-                    setWarning(out.length ? { name: s.name, colors: out } : null),
-                  );
-                }}
-              />
-            );
-          })}
-        </View>
-      )}
+      <CardSuggestions
+        suggestions={suggestions}
+        onPick={(picked) => {
+          setName(picked);
+          setSuggestions([]);
+          if (!identity || !playing) return;
+          void checkIdentity(picked).then((out) =>
+            setWarning(out.length ? { name: picked, colors: out } : null),
+          );
+        }}
+      />
       <Choices
         label={t('deckBoard')}
         hideLabel

@@ -473,6 +473,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'No app, dá para criar um deck do zero (nome, tipo de jogo e comandante) e publicar um rascunho, escolhendo quem vê e quais cartas da coleção ele usa.',
+    en: 'In the app, you can create a deck from scratch (name, game type and commander) and publish a draft, choosing who sees it and which collection cards it uses.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'No app, o convite para o grupo oferece a trilha "Aprender a jogar" para quem nunca jogou, e a lista do grupo mostra quem está pronto para a primeira mesa.',
     en: 'In the app, the group invite offers the "Learn to play" path to anyone who has never played, and the group list shows who is ready for their first table.',
   },
