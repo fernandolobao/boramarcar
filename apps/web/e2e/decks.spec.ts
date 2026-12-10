@@ -55,6 +55,9 @@ test.describe('deck', () => {
     await expect(page).toHaveURL(/\/decks$/);
     await expect(page.getByRole('link', { name: 'Voltar', exact: true })).toHaveCount(0);
     const missing = page.getByRole('region', { name: 'O que falta nos seus decks' });
+    // Quem ninguém do grupo tem fica recolhido: abre a lista e vê o deck.
+    await expect(missing.getByText(/^Faltam? \d+ cartas?/)).toBeVisible();
+    await missing.locator('summary').click();
     await expect(missing.getByRole('link', { name: 'Omnath Ramp' }).first()).toBeVisible();
   });
 
@@ -87,6 +90,7 @@ test.describe('deck', () => {
     );
     // Sol Ring é proxy: aparece também em "O que falta neste deck" (17.5), antes das cartas.
     const missing = page.getByRole('region', { name: 'O que falta neste deck' });
+    await missing.locator('summary').click();
     await expect(missing.getByRole('button', { name: /^Sol Ring/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Sol Ring/ }).last()).toBeVisible();
   });

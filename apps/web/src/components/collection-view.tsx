@@ -42,6 +42,7 @@ import { fetchPrints, printLabel, PrintPicker } from './print-picker';
 import { FormError, useApiAction } from './use-api-action';
 import { EmptyState } from './empty-state';
 import { Modal, ModalButton } from './modal-button';
+import { CollectionImport } from './collection-import';
 import { NumberField } from './ds/number-field';
 import { Choices } from './ds/choices';
 import { Select } from '@/components/ds/select';
@@ -197,6 +198,10 @@ export function CollectionView({
               <ModalButton label={t('addTitle')} icon="add" variant="primary">
                 <AddToCollection canScan={canScan} />
               </ModalButton>
+              {/* A lista inteira de uma vez (planilha ou texto), ao lado de adicionar uma a uma. */}
+              <ModalButton label={t('importTitle')} icon="upload">
+                <CollectionImport />
+              </ModalButton>
             </div>
           )}
         </section>
@@ -209,6 +214,10 @@ export function CollectionView({
             {t('addTitle')}
           </h2>
           <AddToCollection canScan={canScan} />
+          {/* Coleção vazia: a lista inteira de uma vez também (planilha ou texto). */}
+          <ModalButton label={t('importTitle')} icon="upload">
+            <CollectionImport />
+          </ModalButton>
         </section>
       )}
 

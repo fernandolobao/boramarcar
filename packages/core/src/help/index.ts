@@ -300,6 +300,17 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'importar-colecao',
+            question: 'Como trago a minha coleção inteira de uma vez?',
+            steps: [
+              'Na Coleção, abra "Importar lista".',
+              'Escolha um arquivo (planilha CSV ou texto) ou cole a lista no campo. O arquivo é lido no seu navegador e aparece no campo para você conferir.',
+              'Planilha: a primeira linha precisa ter os nomes das colunas. São reconhecidas quantidade, nome, edição (código), número, foil e o id do Scryfall, em português ou inglês; as outras colunas são ignoradas.',
+              'Texto: uma carta por linha, como na importação de deck ("2 Sol Ring (CMM) 400", "*F*" para foil). Proxies ficam de fora.',
+              'Toque em "Importar para a coleção". As cópias somam com as que você já tem; no fim aparece quantas entraram e os nomes que não achamos, para você conferir e importar de novo.',
+            ],
+          },
+          {
             id: 'nota-deck',
             question: 'Como funciona a nota do deck?',
             intro: [
@@ -833,6 +844,17 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Pick the printing and how many copies change. The rest keep the current edition.',
               'When adding to your collection, you pick the edition first; if the card has only one edition, it comes already picked.',
               'In your collection, if the card is in a deck, every change (printing, foil, quantity or removing) asks for confirmation in a window that says which decks and what happens to them: changing printing or foil also applies to the copies in the decks.',
+            ],
+          },
+          {
+            id: 'importar-colecao',
+            question: 'How do I bring my whole collection at once?',
+            steps: [
+              'In Collection, open "Import a list".',
+              'Pick a file (CSV spreadsheet or text) or paste the list into the field. The file is read in your browser and shows up in the field so you can check it.',
+              'Spreadsheet: the first row must have the column names. Quantity, name, set (code), number, foil and Scryfall id are recognized, in English or Portuguese; other columns are ignored.',
+              'Text: one card per line, like the deck import ("2 Sol Ring (CMM) 400", "*F*" for foil). Proxies are left out.',
+              'Tap "Import to collection". Copies add to the ones you already have; at the end you see how many were added and the names we couldn\u2019t find, so you can check them and import again.',
             ],
           },
           {

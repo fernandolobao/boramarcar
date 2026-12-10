@@ -31,6 +31,7 @@ import { OpeningHand } from './opening-hand';
 import { DeckRoles, RefreshAnalysis } from './deck-roles';
 import { DeckUpgrades } from './deck-upgrades';
 import { WantsPanel } from './wants-panel';
+import { CollectionImport } from './collection-import';
 import { MissingCards } from './missing-cards';
 import { DailyQuiz } from './daily-quiz';
 import { DeckComparisonCard } from './deck-comparison';
@@ -482,6 +483,7 @@ const cases: [string, ReactElement][] = [
   ],
   ['RefreshAnalysis', <RefreshAnalysis key="ra" deckId="d" stale />],
   ['DeckUpgrades', <DeckUpgrades key="du" deckId="d" />],
+  ['CollectionImport', <CollectionImport key="ci" />],
   [
     'WantsPanel',
     <WantsPanel

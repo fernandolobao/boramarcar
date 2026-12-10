@@ -176,6 +176,35 @@ export async function addCollectionCard(
   });
 }
 
+/**
+ * Importação em lote (lista ou planilha): grava as cartas e soma as cópias de cada uma numa
+ * transação só. Cada item já vem resolvido no Scryfall; quantidade fora do limite é cortada.
+ */
+export async function addCollectionCards(
+  db: Database,
+  input: { userId: string; items: readonly { card: CardData; quantity: number; foil: boolean }[] },
+) {
+  const items = input.items.filter((i) => i.quantity > 0);
+  if (!items.length) return { copies: 0 };
+  const cards = new Map(items.map((i) => [i.card.scryfallId, i.card]));
+  await upsertCards(db, [...cards.values()]);
+  let copies = 0;
+  await db.transaction(async (tx) => {
+    for (const item of items) {
+      const quantity = Math.min(item.quantity, MAX_COLLECTION_COPIES);
+      await addTo(tx, {
+        userId: input.userId,
+        name: item.card.name,
+        scryfallId: item.card.scryfallId,
+        foil: item.foil,
+        quantity,
+      });
+      copies += quantity;
+    }
+  });
+  return { copies };
+}
+
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 /**

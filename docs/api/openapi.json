@@ -1344,6 +1344,49 @@
         }
       }
     },
+    "/collection/import": {
+      "post": {
+        "operationId": "postCollectionImport",
+        "tags": [
+          "collection"
+        ],
+        "summary": "Importa uma lista para a coleção: texto (\"2 Sol Ring (CMM) 400 *F*\") ou planilha CSV com cabeçalho (quantidade, nome, edição, número, foil, id do Scryfall; em português ou inglês). Soma as cópias e devolve quantas entraram e os nomes não achados.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300000
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/decks": {
       "get": {
         "operationId": "getDecks",
