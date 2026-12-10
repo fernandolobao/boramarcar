@@ -76,3 +76,17 @@ test.describe('coleção', () => {
     await expect(card.getByRole('button', { name: 'Salvar quantidade' })).toHaveCount(0);
   });
 });
+
+test.describe('importar lista para a coleção', () => {
+  test.use({ storageState: AUTH_STATE });
+  test('cola uma lista em texto e as cópias entram somando', async ({ page }) => {
+    test.skip(test.info().project.name !== 'chromium', 'cria dados: só no desktop');
+    await page.goto('/colecao');
+    await page.getByText('Importar lista', { exact: true }).click();
+    const form = page.getByRole('form', { name: 'Importar lista' });
+    // Forest e Sol Ring já estão no cache do E2E (decks semeados): sem ir ao Scryfall.
+    await form.getByLabel('Lista').fill('2 Forest\n1 Sol Ring *F*');
+    await form.getByRole('button', { name: 'Importar para a coleção' }).click();
+    await expect(form.getByRole('status')).toContainText('3 cópias entraram na coleção');
+  });
+});

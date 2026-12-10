@@ -33,6 +33,7 @@ import { ManaSymbol, useColorName } from './mana';
 import { fetchPrints, printLabel, PrintPicker } from './print-picker';
 import { FormError, useApiAction } from './use-api-action';
 import { EmptyState } from './empty-state';
+import { CollectionImport } from './collection-import';
 import { NumberField } from './ds/number-field';
 import { Choices } from './ds/choices';
 import { Select } from '@/components/ds/select';
@@ -173,6 +174,16 @@ export function CollectionView({
       </section>
 
       <AddToCollection empty={entries.length === 0} canScan={canScan} />
+      {/* A lista inteira de uma vez (planilha ou texto), ao lado de adicionar uma a uma. */}
+      <details className="card">
+        <summary className="cursor-pointer font-semibold">
+          <Icon name="upload" className="me-1 inline size-4 align-[-2px]" />
+          {t('importTitle')}
+        </summary>
+        <div className="mt-4">
+          <CollectionImport />
+        </div>
+      </details>
 
       {entries.length === 0 ? (
         <EmptyState sigil="collection">{t('empty')}</EmptyState>
