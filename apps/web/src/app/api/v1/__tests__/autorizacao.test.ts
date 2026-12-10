@@ -56,6 +56,7 @@ const r = {
   exportDeck: await import('../decks/[deckId]/export/route'),
   publishDeck: await import('../decks/[deckId]/publish/route'),
   collectionMatches: await import('../decks/[deckId]/collection-matches/route'),
+  upgrades: await import('../decks/[deckId]/upgrades/route'),
   linePrint: await import('../decks/[deckId]/lines/print/route'),
   lines: await import('../decks/[deckId]/lines/route'),
   moveLine: await import('../decks/[deckId]/lines/move/route'),
@@ -400,6 +401,12 @@ const deckCases = (key: 'privateDeck' | 'groupDeck'): Case[] => [
   [
     `cartas da coleção (${key})`,
     r.collectionMatches.GET as Handler,
+    'GET',
+    () => ({ deckId: ids[key]! }),
+  ],
+  [
+    `melhore com o que você já tem (${key})`,
+    r.upgrades.GET as Handler,
     'GET',
     () => ({ deckId: ids[key]! }),
   ],

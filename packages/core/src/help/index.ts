@@ -311,6 +311,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'melhorar-com-a-colecao',
+            question: 'Como melhoro o deck com as cartas que já tenho?',
+            steps: [
+              'Abra o deck e vá à aba "Funções" da análise. Em "Melhore com o que você já tem", toque em "Procurar na minha coleção".',
+              'Para cada função abaixo da meta (ramp, compra, remoção, board wipes), aparecem as cartas da sua coleção que cabem no deck: na identidade de cor, legais no formato e que ainda não estão nele. As que têm cópia livre (fora dos seus outros decks) vêm primeiro.',
+              'Toque em "Adicionar ao deck" para pôr a carta. Se não tiver nenhuma, "Ver as mais baratas para comprar" mostra as opções mais em conta, com o preço em reais.',
+            ],
+          },
+          {
             id: 'guias-precons',
             question: 'Comprei um deck pré-montado. Como melhoro?',
             intro: [
@@ -816,6 +825,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               '60-card formats (Standard, Pioneer, Modern, Pauper…): lands (22 to 26), curve, interaction (removal and board wipes) and consistency (spells running 3 or 4 copies).',
               'Draft and Sealed (40 cards): lands (16 to 18), curve, interaction and creatures (15 to 17).',
               'Tap a score item to see the math and which cards count. The analysis has tabs: "Overview" (score and validation), "Mana" (curve, colors and mana base), "Opening hand", "Roles" (and suggestions), "Bracket" and, in Commander, "Arcana Bracket".',
+            ],
+          },
+          {
+            id: 'melhorar-com-a-colecao',
+            question: 'How do I improve the deck with cards I already own?',
+            steps: [
+              'Open the deck and go to the "Roles" tab of the analysis. Under "Improve with what you already have", tap "Search my collection".',
+              'For each role below target (ramp, draw, removal, board wipes), you see the cards in your collection that fit the deck: in its color identity, legal in the format and not in it yet. Cards with a free copy (outside your other decks) come first.',
+              'Tap "Add to deck" to add the card. If you own none, "See the cheapest to buy" shows the most affordable options, priced in reais.',
             ],
           },
           {

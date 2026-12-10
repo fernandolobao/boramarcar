@@ -1,7 +1,10 @@
 import 'server-only';
 import {
   buildReplacementQuery,
+  cheapestFirst,
+  collectionUpgrades,
   DomainError,
+  SCORED_ROLES,
   isDomainError,
   deckFormatProfile,
   deckListHash,
@@ -16,6 +19,7 @@ import {
 } from '@boramarcar/core';
 import {
   cachedExternal,
+  collectionCandidates,
   deckCardsForEnrichment,
   deckCardsMissingArcanaTags,
   getDeck,
@@ -144,7 +148,14 @@ export async function refreshDeckAnalysis(
  */
 export async function findAlternatives(
   db: Database,
-  input: { deckId: string; viewerId: string; role: CardRole; maxCmc: number },
+  input: {
+    deckId: string;
+    viewerId: string;
+    role: CardRole;
+    maxCmc: number;
+    /** `price`: as mais baratas primeiro (17.2); senão, as mais jogadas. */
+    sort?: 'popular' | 'price';
+  },
   fetchFn: FetchLike = fetch,
 ) {
   const deck = await getDeck(db, { deckId: input.deckId, viewerId: input.viewerId });
@@ -165,7 +176,8 @@ export async function findAlternatives(
     console.warn('[alternatives] Scryfall indisponível', error);
     throw new DomainError('upstream_error', 'Scryfall indisponível');
   });
-  const cards = found.filter((c) => !inDeck.has(c.name.toLowerCase())).slice(0, 12);
+  const fresh = found.filter((c) => !inDeck.has(c.name.toLowerCase()));
+  const cards = (input.sort === 'price' ? cheapestFirst(fresh) : fresh).slice(0, 12);
   await upsertCards(db, cards);
   return {
     query,
@@ -177,5 +189,41 @@ export async function findAlternatives(
       priceUsd: c.priceUsd,
       gameChanger: c.gameChanger ?? false,
     })),
+  };
+}
+
+/**
+ * "Melhore com o que você já tem" (17.2): para cada função da nota abaixo da meta do formato, as
+ * cartas da coleção do dono que fazem essa função e podem entrar no deck (com cópia livre
+ * primeiro). Formatos sem metas por função (fora do Commander e afins) não têm sugestões. Só o dono.
+ */
+export async function deckUpgrades(db: Database, input: { deckId: string; userId: string }) {
+  const candidates = await collectionCandidates(db, input);
+  const deck = await getDeck(db, { deckId: input.deckId, viewerId: input.userId });
+  const profile = deckFormatProfile(deck.format);
+  if (!profile.roleTargets) return { roles: [] };
+  const targets = profile.roleTargets;
+  const inDeck = new Set(deck.entries.map((e) => e.name.toLowerCase()));
+  return {
+    roles: SCORED_ROLES.filter((role) => (deck.analysis.roles[role] ?? 0) < targets[role]).map(
+      (role) => ({
+        role,
+        have: deck.analysis.roles[role] ?? 0,
+        target: targets[role],
+        cards: collectionUpgrades(candidates, {
+          role,
+          identity: deck.analysis.colorIdentity,
+          format: profile.scryfallFormat,
+          inDeck,
+        }).map((c) => ({
+          name: c.name,
+          manaCost: c.manaCost ?? null,
+          typeLine: c.typeLine,
+          imageUri: c.imageUri ?? null,
+          free: c.free,
+          owned: c.owned,
+        })),
+      }),
+    ),
   };
 }

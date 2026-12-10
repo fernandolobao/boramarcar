@@ -1677,7 +1677,7 @@
         "tags": [
           "decks"
         ],
-        "summary": "Cartas alternativas para uma função do deck (4.6).",
+        "summary": "Cartas alternativas para uma função do deck (4.6); com `sort=price`, as mais baratas (17.2).",
         "parameters": [
           {
             "name": "deckId",
@@ -2740,6 +2740,39 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/decks/{deckId}/upgrades": {
+      "get": {
+        "operationId": "getDecksDeckIdUpgrades",
+        "tags": [
+          "decks"
+        ],
+        "summary": "\"Melhore com o que você já tem\" (17.2): para as funções do deck abaixo da meta, as cartas da coleção do dono que fazem a função e cabem no deck. Só o dono.",
+        "parameters": [
+          {
+            "name": "deckId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."

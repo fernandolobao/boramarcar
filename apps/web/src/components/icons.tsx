@@ -7,6 +7,7 @@
  */
 import {
   Award,
+  Coins,
   BadgeCheck,
   Bell,
   CalendarCheck,
@@ -171,6 +172,8 @@ export const Icons = {
   ranking: Trophy,
   decks: Layers,
   collection: LibraryBig,
+  /** Preço de carta (as mais baratas para comprar). */
+  price: Coins,
   group: Users,
   profile: CircleUserRound,
   back: ArrowLeft,
