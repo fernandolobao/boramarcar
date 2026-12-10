@@ -10,11 +10,18 @@ import {
   publicDailyQuestion,
 } from './daily';
 import { GLOSSARY } from './glossary';
+import { DAILY_CHALLENGES } from './challenges-daily';
 
 describe('desafio do dia (17.6)', () => {
   it('o revezamento passa por todas as situações e termos, sem repetir', () => {
     const pool = dailyPool();
-    expect(pool).toHaveLength(CHALLENGES.length + GLOSSARY.length);
+    expect(pool.filter((i) => i.kind === 'challenge')).toHaveLength(
+      CHALLENGES.length + DAILY_CHALLENGES.length,
+    );
+    // Uns 3/4 do glossário (os termos cuja explicação não cita o próprio nome).
+    const glossary = pool.filter((i) => i.kind === 'glossary').length;
+    expect(glossary).toBeGreaterThan(GLOSSARY.length / 2);
+    expect(glossary).toBeLessThan(GLOSSARY.length);
     expect(new Set(pool.map((i) => `${i.kind}:${i.id}`)).size).toBe(pool.length);
     // Situações espalhadas: nunca duas seguidas.
     for (let i = 1; i < pool.length; i++)
@@ -54,8 +61,11 @@ describe('desafio do dia (17.6)', () => {
       const item = dailyItemFor(day);
       if (item.kind !== 'glossary') continue;
       const term = GLOSSARY.find((g) => g.id === item.id)!['pt-BR'].term.toLowerCase();
-      for (const o of dailyQuestion(day, 'pt-BR').options)
+      for (const o of dailyQuestion(day, 'pt-BR').options) {
         expect(o.text.toLowerCase()).not.toMatch(new RegExp(`(?<!\\p{L})${term}(?!\\p{L})`, 'u'));
+        // Nada de lacuna "…" que pareça texto cortado.
+        expect(o.text).not.toContain('…');
+      }
     }
   });
 
@@ -71,5 +81,23 @@ describe('desafio do dia (17.6)', () => {
     const late = new Date('2026-12-11T01:30:00Z');
     expect(localDateIn(late, 'America/Sao_Paulo')).toBe('2026-12-10');
     expect(localDateIn(late, 'Europe/Lisbon')).toBe('2026-12-11');
+  });
+
+  it('as situações do desafio do dia são válidas e não repetem ids da trilha', () => {
+    const trackIds = new Set(CHALLENGES.map((c) => c.id));
+    expect(new Set(DAILY_CHALLENGES.map((c) => c.id)).size).toBe(DAILY_CHALLENGES.length);
+    for (const c of DAILY_CHALLENGES) {
+      expect(trackIds.has(c.id as never)).toBe(false);
+      for (const locale of ['pt-BR', 'en'] as const) {
+        const text = c[locale];
+        expect(text.options.filter((o) => o.correct)).toHaveLength(1);
+        for (const o of text.options) expect(o.why.length).toBeGreaterThan(10);
+      }
+      expect(c['pt-BR'].options.map((o) => o.correct)).toEqual(c.en.options.map((o) => o.correct));
+      expect(c['pt-BR'].you.cards.map((x) => x.name)).toEqual(c.en.you.cards.map((x) => x.name));
+      expect(c['pt-BR'].opponent.cards.map((x) => x.name)).toEqual(
+        c.en.opponent.cards.map((x) => x.name),
+      );
+    }
   });
 });
