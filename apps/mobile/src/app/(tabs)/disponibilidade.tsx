@@ -203,7 +203,7 @@ export default function AvailabilityScreen() {
                 {t('availEveryone')}
               </AppText>
               {slots.length === 0 ? (
-                <EmptyState>{t('availEmpty')}</EmptyState>
+                <EmptyState sigil="event">{t('availEmpty')}</EmptyState>
               ) : (
                 slots.map((slot) => {
                   const when = rangeLabel(slot.startsAt, slot.endsAt, timeZone);

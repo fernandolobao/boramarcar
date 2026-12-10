@@ -96,7 +96,7 @@ export default function RecordsScreen() {
         {t('recordsTitle')}
       </AppText>
       {totalGames === 0 ? (
-        <EmptyState>{t('recordsEmpty')}</EmptyState>
+        <EmptyState sigil="ranking">{t('recordsEmpty')}</EmptyState>
       ) : (
         <>
           <Card style={{ gap: 12 }}>

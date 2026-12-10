@@ -366,7 +366,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
           {podium.length === 0 ? (
-            <EmptyState>{t('noRanking')}</EmptyState>
+            <EmptyState sigil="ranking">{t('noRanking')}</EmptyState>
           ) : (
             <ol className="grid grid-cols-3 items-end gap-2 text-center">
               {[podium[1], podium[0], podium[2]].map((s, i) => {
@@ -556,7 +556,7 @@ export default async function DashboardPage() {
             {t('bestWindows')}
           </h2>
           {windows.length === 0 ? (
-            <EmptyState>{t('noWindows')}</EmptyState>
+            <EmptyState sigil="event">{t('noWindows')}</EmptyState>
           ) : (
             <ul className="space-y-4">
               {windows.slice(0, 3).map((w) => (
@@ -602,7 +602,7 @@ export default async function DashboardPage() {
             {t('hotCommanders')}
           </h2>
           {stats.commanders.length === 0 ? (
-            <EmptyState>{t('noCommanders')}</EmptyState>
+            <EmptyState sigil="deck">{t('noCommanders')}</EmptyState>
           ) : (
             <ol className="space-y-3">
               {stats.commanders.slice(0, 4).map((c) => (

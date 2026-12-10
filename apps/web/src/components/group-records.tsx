@@ -102,7 +102,7 @@ export async function GroupRecords({ groupId, userId }: { groupId: string; userI
           <h2 id="recordes-lista" className="section-title mb-0">
             {t('recordsTitle')}
           </h2>
-          <EmptyState>
+          <EmptyState sigil="ranking">
             <p>{t('empty')}</p>
           </EmptyState>
         </section>

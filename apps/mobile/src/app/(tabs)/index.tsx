@@ -62,7 +62,7 @@ export default function EventsScreen() {
             </View>
           </View>
         }
-        ListEmptyComponent={<EmptyState>{t('noEvents')}</EmptyState>}
+        ListEmptyComponent={<EmptyState sigil="event">{t('noEvents')}</EmptyState>}
         renderItem={({ item }) => (
           <View style={{ width: itemWidth }}>
             <Pressable

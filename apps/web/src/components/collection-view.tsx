@@ -175,7 +175,7 @@ export function CollectionView({
       <AddToCollection empty={entries.length === 0} canScan={canScan} />
 
       {entries.length === 0 ? (
-        <EmptyState>{t('empty')}</EmptyState>
+        <EmptyState sigil="collection">{t('empty')}</EmptyState>
       ) : (
         <>
           <Filters

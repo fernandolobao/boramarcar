@@ -53,7 +53,7 @@ export default function DecksScreen() {
           </View>
         </View>
       }
-      ListEmptyComponent={<EmptyState>{t('decksEmpty')}</EmptyState>}
+      ListEmptyComponent={<EmptyState sigil="deck">{t('decksEmpty')}</EmptyState>}
       renderItem={({ item }) => (
         <View style={{ width: itemWidth }}>
           <DeckCard deck={item} />

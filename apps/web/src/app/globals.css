@@ -982,3 +982,23 @@ button[aria-busy='true']::before {
     animation: none;
   }
 }
+
+/* Gravuras arcanas (components/sigil.tsx): cada traço se desenha uma vez ao aparecer, um depois
+   do outro (--len é o comprimento do traço; --delay e --dur vêm dos tokens). Com "reduzir
+   movimento", já aparecem desenhadas. */
+.sigil > * {
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  animation: sigil-draw var(--dur) var(--delay) cubic-bezier(0.3, 0.6, 0.2, 1) forwards;
+}
+@keyframes sigil-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sigil > * {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

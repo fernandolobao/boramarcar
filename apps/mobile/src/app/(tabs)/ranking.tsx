@@ -119,7 +119,7 @@ export default function RankingScreen() {
         </View>
       }
       ListEmptyComponent={
-        ranking.loading ? <Loading /> : <EmptyState>{t('rankingEmpty')}</EmptyState>
+        ranking.loading ? <Loading /> : <EmptyState sigil="ranking">{t('rankingEmpty')}</EmptyState>
       }
       renderItem={({ item }) => (
         <Pressable

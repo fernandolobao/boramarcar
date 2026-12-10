@@ -261,7 +261,7 @@ export default async function EventPage({ params }: Props) {
             <section className="card">
               <h2 className="section-title">{t('games')}</h2>
               {event.games.length === 0 ? (
-                <EmptyState>{t('noGames')}</EmptyState>
+                <EmptyState sigil="event">{t('noGames')}</EmptyState>
               ) : (
                 <ol className="space-y-4">
                   {event.games.map((game) => {

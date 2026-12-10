@@ -143,7 +143,7 @@ export default async function RankingPage({ searchParams }: Props) {
             {t('standings')}
           </h2>
           {ranking.standings.length === 0 ? (
-            <EmptyState>{t('empty')}</EmptyState>
+            <EmptyState sigil="ranking">{t('empty')}</EmptyState>
           ) : (
             <ScrollTable label={t('standings')}>
               <table className="w-full text-sm">

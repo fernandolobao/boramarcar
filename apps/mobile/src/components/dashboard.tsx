@@ -401,7 +401,7 @@ export function Podium({ ranking }: { ranking: Ranking | null }) {
         </Pressable>
       </View>
       {top.length === 0 ? (
-        <EmptyState>{t('rankingEmpty')}</EmptyState>
+        <EmptyState sigil="ranking">{t('rankingEmpty')}</EmptyState>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
           {order.map((st, i) => {
