@@ -53,6 +53,8 @@ const scryfallCardSchema = z.object({
   power: z.string().optional(),
   toughness: z.string().optional(),
   keywords: z.array(z.string()).optional(),
+  /** Língua da impressão (`en`, `pt`…). */
+  lang: z.string().optional(),
 });
 
 const collectionSchema = z.object({
@@ -109,6 +111,7 @@ export function mapScryfallCard(raw: unknown): CardData {
     power: card.power ?? front?.power ?? null,
     toughness: card.toughness ?? front?.toughness ?? null,
     keywords: card.keywords ?? [],
+    lang: card.lang ?? 'en',
     faces:
       card.card_faces && card.card_faces.length > 1
         ? card.card_faces.map((f) => ({
@@ -449,6 +452,8 @@ export interface CardPrint {
   priceUsdFoil?: string | null;
   /** Ilustrador: cartas antigas não trazem código nem número, então é por ele que se acha. */
   artist: string | null;
+  /** Língua da impressão: as em português aparecem junto das em inglês. */
+  lang?: string;
 }
 
 /**
@@ -474,9 +479,10 @@ export async function fetchScryfallPrints(
     delayMs = 100,
   }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent' | 'delayMs'>,
 ): Promise<CardPrint[]> {
-  const q = `!"${name.replace(/"/g, '')}" game:paper`;
+  // Inglês e português: quem tem a carta impressa em português escolhe essa edição (e a imagem).
+  const q = `!"${name.replace(/"/g, '')}" game:paper (lang:en or lang:pt)`;
   let url: string | undefined =
-    `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released&dir=desc`;
+    `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=prints&order=released&dir=desc&include_multilingual=true`;
   const prints: CardPrint[] = [];
   for (let page = 0; url && page < MAX_PRINT_PAGES; page++) {
     if (page > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
@@ -501,11 +507,50 @@ export async function fetchScryfallPrints(
         priceUsd: c.priceUsd ?? null,
         priceUsdFoil: c.priceUsdFoil ?? null,
         artist: c.artist ?? null,
+        lang: c.lang ?? 'en',
       });
     }
     url = body.has_more ? body.next_page : undefined;
   }
   return dedupePrints(prints);
+}
+
+/** Quantos `oracle_id` por busca de impressões numa língua (a busca tem limite de tamanho). */
+const LANG_PRINTS_CHUNK = 15;
+
+/**
+ * Uma impressão em outra língua (ex.: português) de cada carta, pelo `oracle_id`: buscas em lote
+ * (`lang:pt (oracleid:… or …)`, uma impressão por carta). Cartas sem impressão nessa língua não
+ * vêm. Devolve por `oracle_id`.
+ */
+export async function fetchScryfallPrintsInLang(
+  oracleIds: readonly string[],
+  lang: string,
+  {
+    fetch: fetchFn,
+    userAgent = 'ArcanaKin/0.1',
+    delayMs = 100,
+  }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent' | 'delayMs'>,
+): Promise<Map<string, CardData>> {
+  const found = new Map<string, CardData>();
+  const ids = [...new Set(oracleIds)];
+  for (let i = 0; i < ids.length; i += LANG_PRINTS_CHUNK) {
+    if (i > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+    const chunk = ids.slice(i, i + LANG_PRINTS_CHUNK);
+    const q = `lang:${lang} game:paper (${chunk.map((id) => `oracleid:${id}`).join(' or ')})`;
+    const response = await scryfallFetch(fetchFn)(
+      `${SCRYFALL_API}/cards/search?q=${encodeURIComponent(q)}&unique=cards&include_multilingual=true`,
+      { headers: { Accept: 'application/json', 'User-Agent': userAgent } },
+    );
+    if (response.status === 404) continue;
+    if (!response.ok)
+      throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
+    for (const card of searchSchema.parse(await response.json()).data.map(mapScryfallCard)) {
+      if (card.oracleId && card.lang === lang && !found.has(card.oracleId))
+        found.set(card.oracleId, card);
+    }
+  }
+  return found;
 }
 
 /** Uma carta pelo id do Scryfall; `null` se não existir. */

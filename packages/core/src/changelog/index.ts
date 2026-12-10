@@ -192,6 +192,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Double-faced, adventure and split cards (e.g. Monster Manual // Zoological Study) are now found when adding and importing.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Cartas em português com imagem em português: a edição em português aparece para escolher, e quem importa ou adiciona pelo nome em português já recebe essa edição.',
+    en: 'Portuguese cards with Portuguese images: Portuguese printings can be chosen, and cards imported or added by their Portuguese name already come in that printing.',
+  },
+  {
     date: '2026-12-09',
     pt: 'Cartas em português: na janela da carta, quem usa o ArcanaKin em português vê o nome, o tipo e o texto da carta impressa em português (quando existe), com "Ver em inglês" para o texto oficial atual.',
     en: 'Cards in Portuguese: in the card window, people using ArcanaKin in Portuguese see the name, type and text of the card printed in Portuguese (when it exists), with "Show in English" for the current official text.',

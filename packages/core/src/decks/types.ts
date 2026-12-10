@@ -91,6 +91,8 @@ export interface CardData {
   rarity?: string | null;
   /** Preço da versão foil (USD). */
   priceUsdFoil?: string | null;
+  /** Língua desta impressão (`en`, `pt`…): a imagem vem nessa língua. */
+  lang?: string | null;
   /**
    * Cartas de duas ou mais faces (aventura, dividida, transformar, MDFC): custo, tipo e texto de
    * cada face. `[]` = uma face só; `null` = cache anterior (relê a carta uma vez).

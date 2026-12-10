@@ -21,6 +21,7 @@ import {
   saveImportedDeck,
   updateDeck,
   setDeckCardProxy,
+  toCardData,
   upsertCards,
 } from './decks';
 
@@ -131,6 +132,43 @@ describe('decks', () => {
     expect(ratings.get(modern.id)?.score).toBe(modernDetail.analysis.score);
     expect(ratings.get(modern.id)?.bracket).toBe(modernDetail.bracket?.minimum ?? null);
     expect(await getDeckRatings(db, [])).toEqual(new Map());
+  });
+
+  it('impressão em português sem preço usa o da edição em inglês (do lote ou do cache) e guarda a língua', async () => {
+    const english = mapScryfallCard({
+      id: 'bolt-en',
+      oracle_id: 'bolt',
+      name: 'Lightning Bolt',
+      cmc: 1,
+      prices: { usd: '1.00', usd_foil: '3.00' },
+    });
+    const portuguese = mapScryfallCard({
+      id: 'bolt-pt',
+      oracle_id: 'bolt',
+      name: 'Lightning Bolt',
+      cmc: 1,
+      lang: 'pt',
+    });
+    // No mesmo lote.
+    await upsertCards(db, [english, portuguese]);
+    const [row] = await db.select().from(cardsTable).where(eq(cardsTable.scryfallId, 'bolt-pt'));
+    expect(row).toMatchObject({ lang: 'pt', priceUsd: '1.00', priceUsdFoil: '3.00' });
+    // Sozinha, depois: o preço vem do cache (a edição em inglês já está lá).
+    const other = mapScryfallCard({
+      id: 'bolt-pt2',
+      oracle_id: 'bolt',
+      name: 'Lightning Bolt',
+      cmc: 1,
+      lang: 'pt',
+    });
+    await upsertCards(db, [other]);
+    const [row2] = await db.select().from(cardsTable).where(eq(cardsTable.scryfallId, 'bolt-pt2'));
+    expect(row2?.priceUsd).toBe('1.00');
+    // Regravada sem a língua (cache antigo), continua em português.
+    await upsertCards(db, [{ ...toCardData(row!), lang: undefined }]);
+    const [row3] = await db.select().from(cardsTable).where(eq(cardsTable.scryfallId, 'bolt-pt'));
+    expect(row3?.lang).toBe('pt');
+    expect(toCardData(row3!).lang).toBe('pt');
   });
 
   it('atualiza o cache de cartas e reaproveita na importação', async () => {

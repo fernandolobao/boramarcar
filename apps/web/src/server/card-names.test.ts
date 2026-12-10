@@ -93,6 +93,74 @@ describe('nomes em português nas listas', () => {
   });
 });
 
+describe('edição em português para quem escreveu em português', () => {
+  /** Coleção pelo nome em inglês (com oracle_id) e a busca das impressões em português. */
+  function scryfallWithPrints({ fail = false } = {}) {
+    const calls: string[] = [];
+    const fetchFn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('/cards/collection')) {
+        const { identifiers } = JSON.parse(String(init?.body)) as {
+          identifiers: { name?: string }[];
+        };
+        return Response.json({
+          data: identifiers
+            .filter((i) => i.name === 'Sol Ring')
+            .map(() => ({ ...raw('Sol Ring'), oracle_id: 'o-sol', prices: { usd: '1.50' } })),
+          not_found: [],
+        });
+      }
+      if (url.includes('/cards/search') && url.includes('oracleid')) {
+        if (fail) return new Response('', { status: 503 });
+        return Response.json({
+          data: [
+            {
+              ...raw('Sol Ring'),
+              id: 'sol-pt',
+              oracle_id: 'o-sol',
+              lang: 'pt',
+              set: 'ptc',
+              collector_number: '9',
+            },
+          ],
+          has_more: false,
+        });
+      }
+      throw new Error(`inesperado: ${url}`);
+    });
+    return { fetchFn, calls };
+  }
+
+  it('"Anel Solar" fica na edição em português; "Sol Ring" (em inglês) fica na de inglês', async () => {
+    const { fetchFn } = scryfallWithPrints();
+    const result = await resolveListNames(
+      db,
+      [{ name: 'Anel Solar' }, { name: 'Sol Ring' }],
+      fetchFn,
+    );
+    expect(result.entries[0]).toMatchObject({
+      name: 'Sol Ring',
+      scryfallId: 'sol-pt',
+      setCode: 'ptc',
+      collectorNumber: '9',
+    });
+    expect(result.entries[1]).not.toHaveProperty('scryfallId');
+    const pt = result.cards.find((c) => c.scryfallId === 'sol-pt');
+    expect(pt?.lang).toBe('pt');
+    // A em inglês vai junto (o preço da em português vem dela ao gravar).
+    expect(result.cards.some((c) => c.scryfallId === 'sol' && c.priceUsd === '1.50')).toBe(true);
+  });
+
+  it('se o Scryfall falhar na busca em português, fica a edição em inglês', async () => {
+    const { fetchFn } = scryfallWithPrints({ fail: true });
+    const result = await resolveListNames(db, [{ name: 'Anel Solar' }], fetchFn);
+    expect(result.entries[0]!.name).toBe('Sol Ring');
+    expect(result.entries[0]).not.toHaveProperty('scryfallId');
+    expect(result.notFound).toEqual([]);
+  });
+});
+
 describe('preenchimento do dicionário pelo cron', () => {
   const pageFetch = (pages: number) =>
     vi.fn(async (input: RequestInfo | URL) => {

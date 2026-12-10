@@ -22,7 +22,7 @@ const BOARD_LABEL: Record<DeckBoard, MessageKey> = {
   tokens: 'deckBoardTokens',
 };
 
-/** Mesmo filtro do site: código + número, parte do nome da edição ou ilustrador. */
+/** Mesmo filtro do site: código + número, parte do nome da edição, ilustrador ou "português". */
 export function matchesPrint(p: CardPrint, filter: string) {
   const tokens = filter.toLowerCase().replace(/#/g, ' ').split(/\s+/).filter(Boolean);
   const setName = p.setName.toLowerCase();
@@ -30,7 +30,14 @@ export function matchesPrint(p: CardPrint, filter: string) {
   const code = p.setCode.toLowerCase();
   const number = p.collectorNumber.toLowerCase();
   const words = tokens.filter((x) => x !== code && x !== number).join(' ');
-  return words.length === 0 || setName.includes(words) || (artist !== '' && artist.includes(words));
+  // "português" ou "pt" acha as edições em português.
+  const language = p.lang === 'pt' ? 'pt português portugues portuguese' : '';
+  return (
+    words.length === 0 ||
+    setName.includes(words) ||
+    (artist !== '' && artist.includes(words)) ||
+    (language !== '' && language.split(' ').includes(words))
+  );
 }
 
 /** Escolher a edição (impressão) de uma carta: lista do Scryfall com filtro. */
@@ -95,7 +102,7 @@ function PrintPicker({
             return (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${item.setName}, ${item.setCode.toUpperCase()} #${item.collectorNumber}${item.artist ? `, ${item.artist}` : ''}${inUse ? `, ${t('deckPrintInUse')}` : ''}`}
+                accessibilityLabel={`${item.setName}${item.lang === 'pt' ? `, ${t('deckPrintPortuguese')}` : ''}, ${item.setCode.toUpperCase()} #${item.collectorNumber}${item.artist ? `, ${item.artist}` : ''}${inUse ? `, ${t('deckPrintInUse')}` : ''}`}
                 disabled={busy}
                 onPress={async () => {
                   setBusy(true);
@@ -133,6 +140,23 @@ function PrintPicker({
                 <AppText style={{ fontWeight: '600', fontSize: 13 }} numberOfLines={2}>
                   {item.setName}
                 </AppText>
+                {/* Mesma edição e número da inglesa: o selo diz a língua. */}
+                {item.lang === 'pt' && (
+                  <AppText
+                    style={{
+                      alignSelf: 'flex-start',
+                      fontSize: 11,
+                      fontWeight: '700',
+                      paddingHorizontal: 6,
+                      paddingVertical: 1,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    {t('deckPrintPortuguese')}
+                  </AppText>
+                )}
                 <AppText muted style={{ fontSize: 12 }}>
                   {item.setCode.toUpperCase()} #{item.collectorNumber}
                   {item.priceUsd ? ` · US$ ${item.priceUsd}` : ''}

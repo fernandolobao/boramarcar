@@ -159,8 +159,11 @@ export async function resolveCardById(db: Database, id: string, fetchFn: FetchLi
 
 /** Impressões de uma carta (escolha da edição no editor). */
 /** Edições de uma carta (Scryfall), guardadas no cache compartilhado por 7 dias. */
-/** Chave do cache das impressões; a versão muda quando o formato guardado muda (v2: ilustrador). */
-export const printsCacheKey = (name: string) => `prints:v3:${name.trim().toLowerCase()}`;
+/**
+ * Chave do cache das impressões; a versão muda quando o formato guardado muda (v2: ilustrador;
+ * v4: edições em português, com a língua).
+ */
+export const printsCacheKey = (name: string) => `prints:v4:${name.trim().toLowerCase()}`;
 
 export const listCardPrints = async (db: Database, name: string, fetchFn: FetchLike = fetch) =>
   // `dedupePrints` também na leitura: listas guardadas antes da correção saram sem esperar o cache vencer.

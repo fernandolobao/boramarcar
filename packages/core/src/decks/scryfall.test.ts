@@ -379,11 +379,36 @@ describe('fetchScryfallAutocomplete', () => {
         priceUsd: '1.50',
         priceUsdFoil: '4.20',
         artist: null,
+        lang: 'en',
       },
     ]);
+    // Inglês e português (quem tem a carta em português escolhe essa edição).
+    const url = decodeURIComponent(fetchMock.mock.calls[0]![0]);
+    expect(url).toContain('!"Sol Ring" game:paper (lang:en or lang:pt)&unique=prints');
+    expect(url).toContain('include_multilingual=true');
+  });
+
+  it('busca uma impressão em português por carta, em lote, pelo oracle_id', async () => {
+    const { fetchScryfallPrintsInLang } = await import('./scryfall');
+    const ids = Array.from({ length: 20 }, (_, i) => `o${i}`);
+    const fetchMock = vi.fn(async (url: string) => {
+      const q = new URL(url).searchParams.get('q') ?? '';
+      const asked = [...q.matchAll(/oracleid:(o\d+)/g)].map((m) => m[1]!);
+      return Response.json({
+        data: asked
+          .filter((id) => id !== 'o3')
+          .map((id) => scryCard(`Card ${id}`, { id: `pt-${id}`, oracle_id: id, lang: 'pt' })),
+      });
+    });
+    const found = await fetchScryfallPrintsInLang(ids, 'pt', { fetch: fetchMock, delayMs: 0 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(decodeURIComponent(fetchMock.mock.calls[0]![0])).toContain(
-      '!"Sol Ring" game:paper&unique=prints',
+      'lang:pt game:paper (oracleid:o0 or',
     );
+    expect(found.size).toBe(19);
+    expect(found.get('o5')?.scryfallId).toBe('pt-o5');
+    expect(found.get('o5')?.lang).toBe('pt');
+    expect(found.has('o3')).toBe(false);
   });
 
   it('não repete uma impressão que veio em duas páginas e traz o ilustrador', async () => {

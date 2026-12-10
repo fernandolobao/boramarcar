@@ -221,10 +221,19 @@ O Scryfall só tem preço em dólar. O valor em reais é **conversão** pelo dó
 Cada linha de `deck_cards` aponta para uma impressão (`scryfall_id`); o índice único é `(deck, board, carta, coalesce(scryfall_id, ''), proxy)`, então a mesma carta pode estar em várias edições, cada uma com suas cópias proxy. `cards` guarda `set_code`, `set_name` e `collector_number`.
 
 - **Importação**: Archidekt/Moxfield trazem o id da impressão; na lista colada, `1 Sol Ring (CMM) 400` vira o identificador `{set, collector_number}` de `/cards/collection` (se não existir, tenta pelo nome). O cache só é reaproveitado quando é a impressão pedida (`isRequestedPrint`).
-- **Editor**: `GET /api/v1/cards/prints?name=` lista as impressões em papel (`unique=prints`, mais novas primeiro); `POST /api/v1/decks/:id/lines/print` move N cópias para outra edição (reais primeiro, depois proxies) e junta com a linha existente. `PUT …/lines` aceita `scryfallId` para mexer só numa edição; sem ele (e sem carta), vale para todas. O diálogo de edição escolhe quantas cópias mudam (o resto fica na edição atual, numa pilha separada).
+- **Editor**: `GET /api/v1/cards/prints?name=` lista as impressões em papel em inglês e em português (`unique=prints`, mais novas primeiro; ver "Cartas em português"); `POST /api/v1/decks/:id/lines/print` move N cópias para outra edição (reais primeiro, depois proxies) e junta com a linha existente. `PUT …/lines` aceita `scryfallId` para mexer só numa edição; sem ele (e sem carta), vale para todas. O diálogo de edição escolhe quantas cópias mudam (o resto fica na edição atual, numa pilha separada).
 - **Adicionar carta** (`POST …/lines`, `addDeckCopies`): as cópias novas entram na impressão padrão do Scryfall (a busca por nome; o cache só se o Scryfall não responder) e somam só com a linha dessa mesma impressão. Antes somavam na primeira edição do deck: com cópias que já tinham mudado de edição, as novas ficavam presas na mesma pilha.
 - **Exportação**: `1 Sol Ring (CMM) 400`, aceito por Moxfield, Archidekt e Arena — e reimportável aqui com a mesma edição.
 - A validação de cópias (singleton, 4 cópias) soma todas as edições pelo nome; a folha de proxies e o preço usam a imagem e o preço de cada edição.
+
+## Cartas em português
+
+O app guarda o nome **em inglês** (o do Scryfall) e traduz na entrada e na saída:
+
+- **Dicionário de nomes** (`card_names`: nome impresso normalizado → nome em inglês, por língua): preenchido pelo cron a partir das impressões em português do Scryfall (`fetchPrintedNamesPage`, uma volta em alguns dias, refeita a cada 30) e aprendido na hora quando uma lista traz um nome desconhecido (busca do nome impresso). `resolveListNames` (`server/card-names.ts`) resolve listas da LigaMagic, da câmera e do "Adicionar carta" com nomes em português.
+- **Texto da carta** (`card_translations`: nome, tipo, texto e faces impressos por `oracle_id`, preenchidos na mesma página do cron; `GET /api/v1/cards/translation`): a janela da carta mostra o texto em português para quem usa a interface em português (`usePrintedTranslation`), com o original em inglês a um toque.
+- **Imagem em português** (`cards.lang`, migration `0056`): cada impressão guarda a língua. A escolha de edição (`fetchScryfallPrints`) traz as em inglês e em português (`lang:en or lang:pt`), com o selo "Português" (o filtro aceita "português"/"pt"); o cache das listas de edições subiu para `prints:v4`. Quem **escreve o nome em português** (importação, coleção, "Adicionar carta", câmera) recebe uma edição em português, se o Scryfall tiver (`withPortuguesePrints`: uma busca em lote por `oracle_id`, `fetchScryfallPrintsInLang`); quem escreve em inglês ou escolhe a edição continua com a que pediu. A câmera já buscava a impressão pela edição, número e língua lidos.
+- **Preço**: o Scryfall raramente tem preço para impressões em outras línguas. `upsertCards` preenche o preço (comum e foil) da impressão em português com o da edição em inglês da mesma carta (do mesmo lote ou do cache), para o valor do deck e da coleção não sumir; regravar sem a língua não apaga a já conhecida.
 
 ## Cartas de duas faces
 
