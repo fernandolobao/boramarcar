@@ -106,7 +106,17 @@ export const eventDetailSchema = z
     endsAt: date.nullable(),
     status: eventStatusSchema,
     canManage: z.boolean(),
-    location: z.object({ id: z.string(), name: z.string() }).loose().nullable(),
+    location: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        /** Endereço e coordenadas (para os apps de mapa); servidores antigos podem não mandar. */
+        address: z.string().nullish(),
+        lat: z.number().nullish(),
+        lng: z.number().nullish(),
+      })
+      .loose()
+      .nullable(),
     participants: z.array(personSchema.extend({ rsvp: rsvpSchema })),
     games: z.array(
       z

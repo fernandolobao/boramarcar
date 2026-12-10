@@ -10,7 +10,8 @@ import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth';
 import { useGroup } from '@/lib/group';
-import { formatDate, formatDateTime, formatPercent, t } from '@/lib/i18n';
+import { formatDate, formatDateTime, formatPercent, locale, t } from '@/lib/i18n';
+import { Stat } from '@/components/ds/stat';
 import { useColors } from '@/lib/theme';
 import { useAsync, useRefreshOnFocus } from '@/lib/use-async';
 import { DashboardHero, NumberTiles, Podium, RecentForm } from '@/components/dashboard';
@@ -84,6 +85,87 @@ function Commanders({ stats }: { stats: GroupStats | null }) {
           </View>
         ))
       )}
+    </Card>
+  );
+}
+
+const monthLabel = (month: string) =>
+  new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${month}-15T12:00:00Z`),
+  );
+
+/**
+ * Atividade do grupo (como no site): partidas por mês desde o primeiro mês com jogo, em barras
+ * (decorativas; o leitor de tela ouve os números) e os cartões de partidas, turno médio da vitória
+ * e duração média.
+ */
+function Activity({ stats }: { stats: GroupStats | null }) {
+  const colors = useColors();
+  if (!stats) return null;
+  const first = stats.activity.findIndex((m) => m.games > 0);
+  const activity = first < 0 ? [] : stats.activity.slice(first);
+  const max = Math.max(1, ...activity.map((m) => m.games));
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  return (
+    <Card style={{ gap: 12 }}>
+      <AppText accessibilityRole="header" style={styles.sectionTitle}>
+        {t('dashActivity')}
+      </AppText>
+      {activity.length >= 2 && (
+        <View
+          accessible
+          accessibilityLabel={`${t('dashActivityCaption')}: ${activity
+            .map((m) => t('dashActivityMonth', { month: monthLabel(m.month), count: m.games }))
+            .join(', ')}`}
+          style={{ height: 140, flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}
+        >
+          {activity.map((m) => (
+            <View
+              key={m.month}
+              style={{
+                flex: 1,
+                height: '100%',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                gap: 4,
+              }}
+            >
+              <AppText style={{ fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+                {m.games}
+              </AppText>
+              <View
+                style={{
+                  width: '100%',
+                  maxWidth: 40,
+                  height: `${(m.games / max) * 70}%`,
+                  minHeight: m.games ? 4 : 0,
+                  borderTopLeftRadius: 4,
+                  borderTopRightRadius: 4,
+                  backgroundColor: colors.brand,
+                }}
+              />
+              <AppText muted style={{ fontSize: 12, textTransform: 'capitalize' }}>
+                {monthLabel(m.month)}
+              </AppText>
+            </View>
+          ))}
+        </View>
+      )}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Stat label={t('dashActivityGames')} value={String(stats.totalGames)} />
+        <Stat
+          label={t('dashActivityTurn')}
+          value={stats.averageWinningTurn != null ? number.format(stats.averageWinningTurn) : '—'}
+        />
+        <Stat
+          label={t('dashActivityDuration')}
+          value={
+            stats.averageDurationMinutes != null
+              ? t('dashActivityMinutes', { count: Math.round(stats.averageDurationMinutes) })
+              : '—'
+          }
+        />
+      </View>
     </Card>
   );
 }
@@ -270,6 +352,7 @@ export default function DashboardScreen() {
               <Podium ranking={ranking.data} />
               <Rivalries stats={stats.data} userId={userId} />
               <Partners hints={partners.data} />
+              <Activity stats={stats.data} />
             </>
           }
           right={
