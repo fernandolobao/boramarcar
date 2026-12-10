@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DEFAULT_FLOW, normalizeFlow, sampleFlow, type FlowStop } from '@boramarcar/tokens/flow';
 
 /* ---------- Paleta da página ----------
@@ -393,7 +393,7 @@ function ManaFlowClassic() {
   return <canvas ref={ref} className="mana-flow" aria-hidden="true" />;
 }
 
-/** A aura em WebGL só carrega quando vai aparecer (three.js e os efeitos não vão no pacote da página). */
+/** A aura em WebGL só carrega quando vai aparecer (o shader não vai no pacote da página). */
 const AuraGL = dynamic(() => import('./aura/aura-gl'), { ssr: false });
 
 /** WebGL2 disponível (e sem economia de dados): aura nova; senão, a clássica. */
@@ -421,8 +421,9 @@ function canUseWebGL() {
 }
 
 /**
- * Fluxo de mana (fundo das telas do app). Protótipo: a aura em WebGL (shader + Bloom), com a
- * clássica (canvas 2D) para quem não tem WebGL2, economiza dados ou pede `?aura=classica`.
+ * Fluxo de mana (fundo das telas do app): a aura em WebGL2 (o mesmo shader do app), com a
+ * clássica (canvas 2D) para quem não tem placa de vídeo, economiza dados, pede `?aura=classica`
+ * ou perde o contexto do WebGL no meio do caminho.
  */
 export function ManaFlow() {
   const [mode, setMode] = useState<'gl' | 'classic' | null>(null);
@@ -433,7 +434,6 @@ export function ManaFlow() {
     () => pageFlow,
     () => null,
   );
-  const palette = useMemo(() => normalizeFlow(stops ?? DEFAULT_FLOW), [stops]);
   useEffect(() => {
     // Decidido no navegador (depende de WebGL, do endereço e do tema).
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -455,7 +455,16 @@ export function ManaFlow() {
       dark.removeEventListener('change', update);
     };
   }, []);
-  if (mode === 'gl') return <AuraGL palette={palette} dark={dark} still={still} />;
+  if (mode === 'gl') {
+    return (
+      <AuraGL
+        stops={stops ?? DEFAULT_FLOW}
+        dark={dark}
+        still={still}
+        onFail={() => setMode('classic')}
+      />
+    );
+  }
   if (mode === 'classic') return <ManaFlowClassic />;
   return null;
 }

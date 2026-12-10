@@ -42,6 +42,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'The deck analysis now lives in a single card with tabs: overview, mana, opening hand, roles and bracket. Nothing is hidden under "more details".',
   },
   {
+    date: '2026-12-09',
+    pt: 'A aura do fundo chegou ao app: o mesmo véu de luz do site, desenhado pela placa de vídeo do celular e do tablet. No site ela ficou mais leve para carregar.',
+    en: "The background aura is now in the app: the same veil of light as the website, drawn by the phone's and tablet's graphics chip. On the website it is now lighter to load.",
+  },
+  {
     date: '2026-12-02',
     pt: 'A base de mana de um deck sem terrenos agora mostra a falta de fontes, em vez de "Suficiente".',
     en: 'The mana base of a deck with no lands now shows the missing sources instead of "Enough".',
