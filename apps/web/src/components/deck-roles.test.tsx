@@ -82,8 +82,9 @@ describe('RefreshAnalysis', () => {
         <RefreshAnalysis deckId="d1" stale={false} />
       </NextIntlClientProvider>,
     );
+  // O orbe fica dentro do botão, no lugar do ícone.
   const orbState = (container: HTMLElement) =>
-    container.querySelector<HTMLElement>('.mana-orb')?.dataset.state ?? null;
+    container.querySelector<HTMLElement>('button .mana-orb')?.dataset.state ?? null;
 
   it('o orbe canaliza enquanto atualiza e dá o clarão de "pronto" quando chega', async () => {
     let resolve!: (r: Response) => void;
@@ -98,6 +99,8 @@ describe('RefreshAnalysis', () => {
     resolve(Response.json({ errors: [] }));
     await waitFor(() => expect(orbState(container)).toBe('done'));
     expect(screen.getByRole('status')).toHaveTextContent(/atualizada/i);
+    // Passado o clarão, o ícone volta.
+    await waitFor(() => expect(orbState(container)).toBeNull(), { timeout: 2500 });
   });
 
   it('se só parte dos serviços respondeu, o orbe vira brasa e o texto diz quais faltaram', async () => {
