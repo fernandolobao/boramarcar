@@ -19,6 +19,7 @@ import { LocaleSync } from '@/components/locale-sync';
 import { TimeZoneSync } from '@/components/time-zone-sync';
 import { isLocale, LOCALE_COOKIE } from '@/i18n/config';
 import { Icon } from '@/components/icons';
+import { BrandOrb } from '@/components/brand-orb';
 import { Logo } from '@/components/logo';
 import { UserMenu } from '@/components/user-menu';
 import { TIME_ZONE_COOKIE } from '@/i18n/config';
@@ -73,13 +74,20 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {/* Linha 1: marca + grupo ativo e menu da conta. Linha 2: navegação (rola no celular).
             Assim nada quebra com nomes de grupo longos nem com idiomas de rótulos maiores. */}
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-3">
-          <Link href="/painel" className="min-w-0 rounded-lg leading-tight">
-            <Logo title={tc('appName')} className="h-5 w-auto text-arcano dark:text-ink-100" />
-            {active && (
-              <span className="muted block max-w-[60vw] truncate text-sm sm:max-w-md">
-                {active.name}
-              </span>
-            )}
+          <Link
+            href="/painel"
+            className="flex min-w-0 items-center gap-1.5 rounded-lg leading-tight"
+          >
+            {/* O orbe da marca: calmo, canaliza enquanto algo carrega (some abaixo de 360 px, onde não cabe). */}
+            <BrandOrb size={36} className="-my-1.5 -ml-1.5 shrink-0 max-[359px]:hidden" />
+            <span className="min-w-0">
+              <Logo title={tc('appName')} className="h-5 w-auto text-arcano dark:text-ink-100" />
+              {active && (
+                <span className="muted block max-w-[52vw] truncate text-sm sm:max-w-md">
+                  {active.name}
+                </span>
+              )}
+            </span>
           </Link>
           <div className="flex shrink-0 items-center gap-2">
             {/* Sino da central de notificações, com o número de não lidas. */}

@@ -607,6 +607,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Table mode now has a highlight at the top of the meetup, with the games in progress and who is in each one; players can resume their game on any device.',
   },
   {
+    date: '2026-12-10',
+    pt: 'O orbe de mana agora mora ao lado do logotipo, no site e no app: fica calmo e se agita enquanto algo carrega.',
+    en: 'The mana orb now lives next to the logo, on the website and in the app: it stays calm and swirls while something loads.',
+  },
+  {
     date: '2026-11-19',
     pt: 'O painel e a página do encontro abrem mais rápido no celular: a arte do destaque passou a carregar primeiro.',
     en: 'The dashboard and meetup pages open faster on phones: the highlight art now loads first.',
