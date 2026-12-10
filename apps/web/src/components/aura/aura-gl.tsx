@@ -8,6 +8,7 @@ import {
 } from '@boramarcar/tokens/aura-shader';
 import type { FlowStop } from '@boramarcar/tokens/flow';
 import { useEffect, useRef } from 'react';
+import { createProgram, uniformLocations } from '@/lib/webgl';
 
 /**
  * Aura em WebGL2: o véu de luz do fluxo de mana, desenhado pelo shader compartilhado com o app
@@ -29,37 +30,6 @@ const UNIFORMS = [
   'uStops',
   'uDpr',
 ] as const;
-type Uniform = (typeof UNIFORMS)[number];
-
-function compile(gl: WebGL2RenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error('[aura] shader', gl.getShaderInfoLog(shader));
-    gl.deleteShader(shader);
-    return null;
-  }
-  return shader;
-}
-
-function program(gl: WebGL2RenderingContext) {
-  const vertex = compile(gl, gl.VERTEX_SHADER, auraVertexGlsl);
-  const fragment = compile(gl, gl.FRAGMENT_SHADER, auraGlsl);
-  if (!vertex || !fragment) return null;
-  const linked = gl.createProgram();
-  gl.attachShader(linked, vertex);
-  gl.attachShader(linked, fragment);
-  gl.linkProgram(linked);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-  if (!gl.getProgramParameter(linked, gl.LINK_STATUS)) {
-    console.error('[aura] link', gl.getProgramInfoLog(linked));
-    return null;
-  }
-  return linked;
-}
 
 /** Cor de fundo da página (`--color-canvas` aplicado no body). */
 const pageBackground = () => auraBackground(getComputedStyle(document.body).backgroundColor);
@@ -96,12 +66,10 @@ export default function AuraGL({
       powerPreference: 'low-power',
     });
     if (!canvas || !gl) return onFail();
-    const prog = program(gl);
+    const prog = createProgram(gl, auraVertexGlsl, auraGlsl);
     if (!prog) return onFail();
     gl.useProgram(prog);
-    const loc = Object.fromEntries(
-      UNIFORMS.map((name) => [name, gl.getUniformLocation(prog, name)]),
-    ) as Record<Uniform, WebGLUniformLocation | null>;
+    const loc = uniformLocations(gl, prog, UNIFORMS);
 
     // Começa num ponto qualquer do ciclo, para cada página não abrir igual.
     const offset = Math.random() * 600;

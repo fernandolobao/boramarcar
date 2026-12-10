@@ -24,6 +24,7 @@ export interface PrintLine {
 
 import { printLabel } from '@/lib/print-label';
 import { isOwnEvent } from '@/lib/own-close';
+import { ManaOrb } from './mana-orb';
 
 export { printLabel };
 
@@ -292,7 +293,10 @@ export function PrintPicker({
                       )}
                     </div>
                   ) : !prints ? (
-                    <p className="muted">{t('printsLoading')}</p>
+                    <p role="status" className="muted flex items-center gap-3">
+                      <ManaOrb size={40} />
+                      {t('printsLoading')}
+                    </p>
                   ) : (
                     <fieldset>
                       <legend className="sr-only">{t('printsLegend', { name: line.name })}</legend>

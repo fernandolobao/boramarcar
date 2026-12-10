@@ -26,6 +26,7 @@ import { useLightDismiss } from './use-light-dismiss';
 import { flipCard } from './card-flip';
 import { openerImage, zoom } from './card-zoom';
 import { isOwnEvent } from '@/lib/own-close';
+import { ManaOrb } from './mana-orb';
 
 /** O que o diálogo precisa saber de uma carta (os campos vêm do cache do Scryfall). */
 export interface DialogCard {
@@ -471,7 +472,8 @@ export function CardDialog({
               </button>
             </div>
             {status === 'loading' && (
-              <p role="status" className="muted">
+              <p role="status" className="muted flex items-center gap-3">
+                <ManaOrb size={40} />
                 {t('cardLoading')}
               </p>
             )}

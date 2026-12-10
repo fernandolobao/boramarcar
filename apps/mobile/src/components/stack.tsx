@@ -2,16 +2,16 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Animated, type ScrollViewProps } from 'react-native';
+import { Animated, type ScrollViewProps } from 'react-native';
 import { palette } from '@boramarcar/tokens';
 import { AppText, styles } from '@/components/ui';
 import { useColors } from '@/lib/theme';
+import { useReduceMotion } from '@/lib/reduce-motion';
 
 /**
  * Seções em pilha de cartas (como no site): ao rolar, cada seção gruda um pouco abaixo da
@@ -68,19 +68,7 @@ interface StackState {
 }
 const StackContext = createContext<StackState | null>(null);
 
-export function useReduceMotion() {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setReduce(v));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
-  return reduce;
-}
+export { useReduceMotion } from '@/lib/reduce-motion';
 
 /** ScrollView que empilha as `StackSection` de dentro (filhos diretos do conteúdo). */
 export function StackScrollView({

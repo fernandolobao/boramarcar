@@ -98,11 +98,13 @@ describe('Bracket Arcana (aba)', () => {
     expect(screen.queryByRole('button', { name: 'Ajustar motor' })).toBeNull();
   });
 
-  it('calculando: hexágono decorativo e o texto num status, sem violações', async () => {
+  it('calculando: orbe de mana decorativo e o texto num status, sem violações', async () => {
     api.mockReturnValue(new Promise(() => {}));
     const { container } = renderTab();
     expect(screen.getByRole('status').textContent).toMatch(/Calculando o Bracket Arcana/);
-    expect(container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    const orb = container.querySelector<HTMLElement>('.mana-orb');
+    expect(orb?.getAttribute('aria-hidden')).toBe('true');
+    expect(orb?.dataset.state).toBe('working');
     expect(await violations(container)).toEqual([]);
   });
 

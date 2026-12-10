@@ -7,6 +7,7 @@ import { readCardText } from '@boramarcar/core';
 import { api } from '@/lib/api';
 import { Checkbox } from './ds/checkbox';
 import { Icon } from './icons';
+import { ManaOrb } from './mana-orb';
 import { PrintPicker } from './print-picker';
 import { useLightDismiss } from './use-light-dismiss';
 import { isOwnEvent } from '@/lib/own-close';
@@ -179,20 +180,27 @@ function ScannerPanel({
   const [cameraError, setCameraError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  // Baixando e preparando o leitor de texto (só na primeira vez): o orbe canaliza.
+  const [preparing, setPreparing] = useState(false);
   const [cards, setCards] = useState<ScannedCard[]>([]);
   const [saving, setSaving] = useState(false);
 
   const getWorker = () => {
     worker.current ??= import('tesseract.js').then(async ({ createWorker }) => {
       setStatus(t('loading'));
-      const w = await createWorker('eng', 1, {
-        workerPath: '/ocr/worker.min.js',
-        corePath: '/ocr/core',
-        langPath: '/ocr',
-        workerBlobURL: false,
-      });
-      setStatus('');
-      return w;
+      setPreparing(true);
+      try {
+        const w = await createWorker('eng', 1, {
+          workerPath: '/ocr/worker.min.js',
+          corePath: '/ocr/core',
+          langPath: '/ocr',
+          workerBlobURL: false,
+        });
+        setStatus('');
+        return w;
+      } finally {
+        setPreparing(false);
+      }
     });
     return worker.current;
   };
@@ -468,9 +476,19 @@ function ScannerPanel({
               }`}
               style={{ bottom: `calc(50% - ${guide.gh / 2}px + 0.75rem)` }}
             >
-              <Icon
-                name={phase === 'found' ? 'done' : phase === 'reading' ? 'camera' : 'info'}
-                className="size-4 shrink-0"
+              {/* O orbe mostra a etapa (lendo, achei, não achei); o texto diz o mesmo. */}
+              <ManaOrb
+                size={24}
+                className="-my-1 -ml-2"
+                state={
+                  preparing || phase === 'reading'
+                    ? 'working'
+                    : phase === 'found'
+                      ? 'done'
+                      : phase === 'miss'
+                        ? 'error'
+                        : 'idle'
+                }
               />
               <span className="truncate">{label}</span>
             </p>

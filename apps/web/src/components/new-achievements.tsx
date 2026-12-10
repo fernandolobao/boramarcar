@@ -9,6 +9,7 @@ import { ACHIEVEMENT_ICON } from './achievement-icons';
 import { Icon } from './icons';
 import { useLightDismiss } from './use-light-dismiss';
 import { isOwnEvent } from '@/lib/own-close';
+import { ManaOrb } from './mana-orb';
 
 /**
  * Janela de conquistas novas: abre sozinha no painel ou no perfil quando a pessoa ganhou
@@ -31,6 +32,12 @@ export function NewAchievements({
   useLightDismiss(ref);
   const [done, setDone] = useState(false);
   const marked = useRef(false);
+  // O orbe do cabeçalho chega canalizando e acende logo depois (o clarão de "pronto").
+  const [burst, setBurst] = useState<'working' | 'done'>('working');
+  useEffect(() => {
+    const id = setTimeout(() => setBurst('done'), 450);
+    return () => clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     if (achievements.length > 0 && !ref.current?.open) ref.current?.showModal();
@@ -64,9 +71,8 @@ export function NewAchievements({
     >
       <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
-            <Icon name="achievement" className="size-6" />
-          </span>
+          {/* O orbe chega canalizando e acende no clarão: o momento da conquista. */}
+          <ManaOrb state={burst} size={64} className="-m-2" />
           <div>
             <h2 id={titleId} className="font-display text-2xl font-semibold">
               {t('title', { count: achievements.length })}

@@ -2,7 +2,6 @@ import { ApiError } from '@boramarcar/api-client';
 import { palette, radius } from '@boramarcar/tokens';
 import type { ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -15,6 +14,7 @@ import { t } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { Icon, type IconName } from '@/components/icons';
 import { fonts } from '@/lib/fonts';
+import { ManaOrb } from '@/components/mana-orb';
 
 /** Texto com a cor do tema; `muted` para texto secundário (contraste AA). */
 export function AppText({ muted, style, ...props }: TextProps & { muted?: boolean }) {
@@ -130,11 +130,11 @@ export function Button({
   );
 }
 
+/** Carregando a tela: o orbe de mana canalizando (o leitor de tela ouve "Carregando…"). */
 export function Loading() {
-  const colors = useColors();
   return (
     <View style={styles.center} accessible accessibilityLabel={t('loading')}>
-      <ActivityIndicator color={colors.brand} />
+      <ManaOrb state="working" size={64} />
     </View>
   );
 }
@@ -145,6 +145,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry: () => 
     error instanceof ApiError && error.code === 'network_error' ? t('offline') : t('loadError');
   return (
     <View style={styles.center}>
+      <ManaOrb state="error" size={48} />
       <AppText accessibilityRole="alert" accessibilityLiveRegion="polite">
         {message}
       </AppText>

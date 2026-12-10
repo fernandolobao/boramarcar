@@ -132,6 +132,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Tips (the ⓘ next to titles and the "?" on the playtest table) now open in a floating box, without pushing the page around.',
   },
   {
+    date: '2026-12-10',
+    pt: 'As esperas ganharam o orbe de mana: uma bola de cristal que gira enquanto o ArcanaKin trabalha, acende quando dá certo e vira brasa quando dá erro. No site e no app.',
+    en: 'Waiting now shows the mana orb: a crystal ball that swirls while ArcanaKin works, flares when it succeeds and turns to embers on errors. On the website and in the app.',
+  },
+  {
     date: '2026-11-19',
     pt: 'As listas de escolha (tipo de jogo, filtros, local, deck…) ganharam a cara do ArcanaKin: iguais em qualquer navegador, celular ou tablet, nos temas claro e escuro.',
     en: 'Pick lists (game type, filters, place, deck…) now look like ArcanaKin: the same in any browser, phone or tablet, in light and dark themes.',
