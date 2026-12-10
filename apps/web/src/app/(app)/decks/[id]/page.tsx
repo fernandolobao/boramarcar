@@ -45,6 +45,7 @@ import { ModalButton } from '@/components/modal-button';
 import { OpeningHand } from '@/components/opening-hand';
 import { DeckComparisonCard } from '@/components/deck-comparison';
 import { DeckRoles, RefreshAnalysis } from '@/components/deck-roles';
+import { DeckUpgrades } from '@/components/deck-upgrades';
 import { DeckActions } from '@/components/deck-tools';
 import { ColorIdentity } from '@/components/deck-visual';
 import { runAfterResponse } from '@/server/background';
@@ -505,6 +506,8 @@ export default async function DeckPage({ params, searchParams }: Props) {
                   title: ta('tabs.roles'),
                   content: (
                     <div className="space-y-6">
+                      {/* Melhore com o que você já tem (17.2): só o dono, em formatos com metas. */}
+                      {deck.isOwner && profile.roleTargets && <DeckUpgrades deckId={deck.id} />}
                       <DeckRoles
                         deckId={deck.id}
                         roles={analysis.roles}
