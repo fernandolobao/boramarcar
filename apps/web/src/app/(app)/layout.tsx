@@ -3,7 +3,7 @@ import { ViewTransition } from 'react';
 import { HoloEffects } from '@/components/holo-effects';
 import { ManaFlow } from '@/components/mana-flow';
 import { BackLink } from '@/components/back-link';
-import { FooterLinks } from '@/components/footer-links';
+import { FooterLinks, footerLinkList } from '@/components/footer-links';
 import { NavLinks } from '@/components/nav-links';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -20,6 +20,8 @@ import { TimeZoneSync } from '@/components/time-zone-sync';
 import { isLocale, LOCALE_COOKIE } from '@/i18n/config';
 import { Icon } from '@/components/icons';
 import { BrandOrb } from '@/components/brand-orb';
+import { FloatingOrb } from '@/components/floating-orb';
+import { ORB_FOOTER_ID, ORB_HEADER_ID } from '@/components/floating-orb-ids';
 import { Logo } from '@/components/logo';
 import { UserMenu } from '@/components/user-menu';
 import { TIME_ZONE_COOKIE } from '@/i18n/config';
@@ -70,7 +72,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       />
       {/* relative + z-30: o cabeçalho (com backdrop-blur, que cria um contexto de empilhamento)
           fica acima do conteúdo, para o menu da conta não passar por trás de imagens. */}
-      <header className="relative z-30 border-b print:hidden border-line bg-surface/85 backdrop-blur">
+      <header
+        id={ORB_HEADER_ID}
+        className="relative z-30 border-b print:hidden border-line bg-surface/85 backdrop-blur"
+      >
         {/* Linha 1: marca + grupo ativo e menu da conta. Linha 2: navegação (rola no celular).
             Assim nada quebra com nomes de grupo longos nem com idiomas de rótulos maiores. */}
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-3">
@@ -142,9 +147,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <div className="space-y-6">{children}</div>
         </ViewTransition>
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm print:hidden">
+      <footer id={ORB_FOOTER_ID} className="mx-auto max-w-5xl px-4 pb-8 text-sm print:hidden">
         <FooterLinks signedIn />
       </footer>
+      {/* Cabeçalho fora da tela: o orbe flutua no canto e abre a navegação e o rodapé. */}
+      <FloatingOrb main={links} more={await footerLinkList(true)} />
     </div>
   );
 }

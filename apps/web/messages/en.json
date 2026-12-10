@@ -33,7 +33,11 @@
     "collection": "Collection",
     "feedback": "Send feedback",
     "admin": "Admin",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "more": "More",
+    "orbOpen": "Open the menu",
+    "orbClose": "Close the menu",
+    "backToTop": "Back to top"
   },
   "dashboard": {
     "hello": "Hi, {name}!",

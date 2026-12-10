@@ -248,6 +248,14 @@ input[type='radio'] {
   background-repeat: repeat-x;
   animation: foil-shift var(--foil-dur, 11s) linear var(--foil-delay, 0s) infinite;
 }
+/* Painel do orbe flutuante: abre a partir do orbe (canto de baixo à direita). */
+@keyframes orb-panel {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+  }
+}
+
 @keyframes foil-shift {
   from {
     transform: translateX(0) skewX(-20deg);
