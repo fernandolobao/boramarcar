@@ -10,6 +10,7 @@ import { NoGroup } from '@/components/no-group';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth';
+import { DailyCard } from '@/components/daily';
 import { useGroup } from '@/lib/group';
 import { formatDate, formatDateTime, formatPercent, locale, t } from '@/lib/i18n';
 import { Stat } from '@/components/ds/stat';
@@ -386,6 +387,8 @@ export default function DashboardScreen() {
           left={
             <>
               <Podium ranking={ranking.data} />
+              {/* Desafio do dia (17.6). */}
+              <DailyCard />
               <Rivalries stats={stats.data} userId={userId} />
               <Partners hints={partners.data} />
               <Activity stats={stats.data} />

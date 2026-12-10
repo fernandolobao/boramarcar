@@ -287,6 +287,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     en: 'Public decks can be shared by link, QR code or WhatsApp.',
   },
   {
+    date: '2026-12-10',
+    pt: 'Desafio do dia: uma pergunta de Magic por dia, a mesma para todo mundo, com sequência e ranking do mês entre as pessoas dos seus grupos. No Painel e em Aprender.',
+    en: 'Daily challenge: one Magic question a day, the same for everyone, with a streak and a monthly ranking among the people in your groups. On the Dashboard and in Learn.',
+  },
+  {
     date: '2026-11-27',
     pt: 'Desafios de "Aprender a jogar": a resposta certa não fica mais sempre na mesma posição.',
     en: '"Learn to play" challenges: the right answer no longer always sits in the same position.',

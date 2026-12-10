@@ -312,6 +312,13 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 
 - **Grupo de rotas `(publico)`** (`app/(publico)/layout.tsx`, não entra no endereço): ajuda, aprender, guias, lojas, metodologia, privacidade, retrospectivas e resumos. O layout põe o rodapé (`PublicFooter`: os links e o contato, fora do `<main>`), então **página pública nova vai dentro do grupo** e ganha o rodapé sozinha. Ficam fora as telas cheias e de fluxo (modo mesa, telão e mesa de torneio, entrar, cadastro, boas-vindas, prévia, convites) e a página inicial, que tem o próprio rodapé.
 
+## Desafio do dia (17.6)
+
+- **O que é**: uma pergunta por dia, a mesma para todo mundo (`core/learn/daily.ts`). Revezamento fixo (`dailyPool`, ordem embaralhada com semente fixa e intercalada) entre as situações de mesa da trilha (`CHALLENGES`) e perguntas do glossário: "O que faz X?", com a definição certa e três de outros termos do mesmo tipo (o termo de cada resposta vira "…", e distrações que citam o termo perguntado ficam de fora, nos dois idiomas, para as respostas serem as mesmas em qualquer idioma). O dia é o local da pessoa (`localDateIn` no fuso dela); o item é `pool[dias desde 2026-01-01 mod tamanho]`, então conteúdo novo no revezamento muda os dias seguintes (o histórico guarda o `itemId`).
+- **Resposta**: conferida no servidor. O navegador e o app recebem só os textos das respostas (`publicDailyQuestion`); `POST /me/daily` grava em `daily_answers` (uma por pessoa por dia; vale a primeira) e devolve as respostas comentadas.
+- **Sequência e ranking**: sequência = dias seguidos com resposta, certa ou errada (se hoje ainda não respondeu, conta até ontem). Ranking do mês = acertos no mês entre a pessoa e quem divide grupo com ela; zera todo mês. Entra na exportação de dados e some com a conta.
+- **Telas**: `/aprender/desafio-do-dia` (com login; a mesa usa `ChallengeArea`, com os nomes das cartas abrindo a carta), cartão no Painel e chamada em Aprender; no app, `aprender/desafio-do-dia`, `DailyCard` no Painel e o cartão em Aprender. API `GET /me/daily?locale=`, `POST /me/daily`.
+
 ## Procuro / Tenho (17.5)
 
 - **O que é**: o que cada pessoa procura vem **dos decks**, sem lista manual (a tabela `card_wants` da primeira versão foi removida na migração 0059). `deckNeeds`: nos decks publicados, as proxies; nos rascunhos, as proxies mais as cópias reais que não estão livres na coleção (básicos não contam). Por carta, falta o maior número entre os decks. Para cada uma aparece quem dos grupos tem **cópias livres** (na coleção, fora dos decks publicados, sem proxies). Do outro lado, "o grupo procura e você tem".

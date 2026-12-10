@@ -97,6 +97,7 @@ const AUTH_PAGES = [
   '/decks/importar',
   '/decks/novo',
   '/colecao',
+  '/aprender/desafio-do-dia',
   '/grupo',
   '/grupo?aba=locais',
   '/torneios',

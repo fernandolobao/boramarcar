@@ -3,7 +3,6 @@ import {
   challengeLevel,
   challengeOptions,
   isChallengeId,
-  type ChallengeSide,
 } from '@boramarcar/core/learn';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -13,6 +12,7 @@ import { ChallengeQuiz } from '@/components/challenge-quiz';
 import { Icon } from '@/components/icons';
 import { Logo } from '@/components/logo';
 import { ManaText } from '@/components/mana';
+import { ChallengeArea as Area } from '@/components/challenge-board';
 import { getDb } from '@/server/db';
 import { exampleCardImages } from '@/server/learn-cards';
 import { pageMetadata } from '@/server/seo';
@@ -41,72 +41,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: text.question,
     index: true,
   });
-}
-
-/** Área de um jogador na mesa do desafio (como no modo mesa: vida grande e as cartas). */
-function Area({
-  label,
-  side,
-  images,
-  lifeLabel,
-}: {
-  label: string;
-  side: ChallengeSide;
-  images: Map<string, string>;
-  lifeLabel: string;
-}) {
-  return (
-    <section
-      aria-label={label}
-      className="space-y-3 rounded-2xl border border-line-strong bg-surface p-4"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 className="font-semibold">{label}</h3>
-        <p className="text-sm">
-          <span className="font-display text-2xl font-semibold tabular-nums">{side.life}</span>{' '}
-          {lifeLabel}
-        </p>
-      </div>
-      {side.extra && (
-        <p className="muted text-sm">
-          <ManaText text={side.extra} />
-        </p>
-      )}
-      {side.cards.length > 0 && (
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-          {side.cards.map((card, i) => {
-            const src = images.get(card.name);
-            return (
-              <li key={`${card.name}-${i}`}>
-                <figure className="space-y-1">
-                  {src ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- imagem do Scryfall
-                    <img
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-[5/7] w-full rounded-[4.75%/3.5%] shadow-md"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="flex aspect-[5/7] w-full items-center justify-center rounded-xl border border-line-strong bg-canvas p-2 text-center text-xs"
-                    >
-                      {card.name}
-                    </div>
-                  )}
-                  <figcaption className="text-center text-xs">
-                    <span className="font-medium">{card.name}</span>
-                    {card.note && <span className="muted block">{card.note}</span>}
-                  </figcaption>
-                </figure>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
-  );
 }
 
 /** Um desafio guiado (12.4): a mesa, a pergunta e as respostas comentadas. */

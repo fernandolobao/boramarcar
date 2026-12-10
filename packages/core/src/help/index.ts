@@ -49,6 +49,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Na aba "Desafios" (ao lado de "Lições"; cada aba diz quantos faltam), os desafios mostram situações de mesa (o oponente ataca com uma criatura que voa, um Raio nos seus Ursos…): escolha o que fazer e veja o porquê de cada resposta.',
               'Quem conclui as lições do básico e ainda não jogou nenhuma partida aparece na página do grupo como "Pronto para a primeira mesa": dá para o grupo chamar a pessoa para o próximo encontro.',
               'Esqueceu o que faz uma palavra-chave (voar, atropelar, toque mortífero…)? O glossário fica em "Aprender a jogar" e também no botão do centro do modo mesa.',
+              'Todo dia tem um "Desafio do dia" (no Painel e em "Aprender a jogar"; precisa de conta): uma situação de mesa ou um termo do jogo, a mesma pergunta para todo mundo. Vale a primeira resposta. Responder dias seguidos, certo ou errado, aumenta a sua sequência; os acertos do mês entram num ranking com as pessoas dos seus grupos, que zera todo mês.',
             ],
           },
           {
@@ -575,6 +576,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'In the "Challenges" tab (next to "Lessons"; each tab says how many are left), the challenges show table situations (an opponent attacks with a flyer, a Bolt on your Bears…): choose what to do and see why for each answer.',
               'Whoever completes the basics lessons and hasn\u2019t played any game yet shows up on the group page as "Ready for the first table", so the group can invite them to the next meetup.',
               'Forgot what a keyword does (flying, trample, deathtouch…)? The glossary is in "Learn to play" and also in the centre button of table mode.',
+              'Every day there\u2019s a "Daily challenge" (on the Dashboard and in "Learn to play"; you need an account): a board situation or a game term, the same question for everyone. Your first answer counts. Answering on consecutive days, right or wrong, grows your streak; the month\u2019s right answers go into a ranking with the people in your groups, which resets every month.',
             ],
           },
           {

@@ -12,7 +12,7 @@ import {
   TRACK_IDS,
 } from '@boramarcar/core/learn';
 import { learnContext } from './content';
-import { PracticeCallout } from '@/components/practice-callout';
+import { DailyCallout, PracticeCallout } from '@/components/practice-callout';
 import { LearnTabs } from '@/components/learn-tabs';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,6 +86,8 @@ export default async function LearnPage({ searchParams }: Props) {
           </p>
         )}
       </header>
+
+      <DailyCallout signedIn={Boolean(user)} />
 
       <LearnTabs
         label={t('tabs.label')}

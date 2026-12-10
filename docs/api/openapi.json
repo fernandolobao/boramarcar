@@ -6119,6 +6119,78 @@
         }
       }
     },
+    "/me/daily": {
+      "get": {
+        "operationId": "getMeDaily",
+        "tags": [
+          "me"
+        ],
+        "summary": "Desafio do dia (17.6): a pergunta de hoje (no fuso da pessoa; sem as respostas certas até ela responder), a resposta dela, a sequência, o histórico recente e o ranking do mês entre as pessoas dos grupos dela. `?locale=en` para o texto em inglês.",
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postMeDaily",
+        "tags": [
+          "me"
+        ],
+        "summary": "Responde o desafio de hoje (vale a primeira resposta do dia) e recebe as respostas comentadas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "choice": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9
+                  },
+                  "locale": {
+                    "default": "pt-BR",
+                    "type": "string",
+                    "enum": [
+                      "pt-BR",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "choice"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/me/export": {
       "get": {
         "operationId": "getMeExport",

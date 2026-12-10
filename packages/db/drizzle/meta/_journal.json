@@ -421,6 +421,13 @@
       "when": 1796923691079,
       "tag": "0059_late_lizard",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796925581070,
+      "tag": "0060_high_kate_bishop",
+      "breakpoints": true
     }
   ]
 }

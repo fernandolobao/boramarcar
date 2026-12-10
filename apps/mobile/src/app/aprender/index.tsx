@@ -100,6 +100,19 @@ export default function LearnScreen() {
         style={{ alignSelf: 'flex-start' }}
         onPress={() => router.push('/aprender/glossario')}
       />
+      {/* Desafio do dia (17.6): uma pergunta por dia, como no site. */}
+      <Card style={{ gap: 8 }}>
+        <AppText accessibilityRole="header" style={styles.sectionTitle}>
+          {t('dailyTitle')}
+        </AppText>
+        <AppText>{t('dailyLearnCallout')}</AppText>
+        <Button
+          label={t('dailyPlay')}
+          icon="streak"
+          style={{ alignSelf: 'flex-start' }}
+          onPress={() => router.push('/aprender/desafio-do-dia')}
+        />
+      </Card>
 
       <Choices
         label={t('learnTabsLabel')}

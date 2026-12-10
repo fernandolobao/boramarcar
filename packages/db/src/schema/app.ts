@@ -241,6 +241,25 @@ export const learnProgress = pgTable(
 );
 
 /**
+ * Desafio do dia (17.6): uma resposta por pessoa por dia (o dia local de quem respondeu). Vale a
+ * primeira resposta; `itemId` é o item do revezamento (`challenge:…` ou `glossary:…`).
+ */
+export const dailyAnswers = pgTable(
+  'daily_answers',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    itemId: text('item_id').notNull(),
+    choice: integer('choice').notNull(),
+    correct: boolean('correct').notNull(),
+    answeredAt: timestamp('answered_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] }), index('daily_answers_day_idx').on(t.day)],
+);
+
+/**
  * Feedback do beta (8.4): o que a pessoa contou pelo site ou pelo app. Some com a conta (LGPD);
  * a página guarda só o caminho, sem query string.
  */
