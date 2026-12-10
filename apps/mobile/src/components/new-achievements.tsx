@@ -1,6 +1,6 @@
 import type { Achievement } from '@boramarcar/api-client';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -8,6 +8,7 @@ import { formatDateMedium, t, type MessageKey } from '@/lib/i18n';
 import { useColors } from '@/lib/theme';
 import { Icon } from '@/components/icons';
 import { ACHIEVEMENT_ICON } from '@/components/achievement-icons';
+import { ManaOrb } from '@/components/mana-orb';
 
 /**
  * Janela de conquistas novas (painel e perfil próprio): ao abrir a tela, mostra juntas as
@@ -18,6 +19,15 @@ export function NewAchievements() {
   const colors = useColors();
   const [list, setList] = useState<Achievement[]>([]);
   const loading = useRef(false);
+  // O orbe do cabeçalho chega canalizando e acende logo depois (o clarão de "pronto").
+  const [burst, setBurst] = useState<'working' | 'done'>('working');
+  const open = list.length > 0;
+  useEffect(() => {
+    if (!open) return;
+    setBurst('working');
+    const id = setTimeout(() => setBurst('done'), 450);
+    return () => clearTimeout(id);
+  }, [open]);
 
   useFocusEffect(
     useCallback(() => {
@@ -54,12 +64,19 @@ export function NewAchievements() {
           contentContainerStyle={{ padding: 20, gap: 14 }}
           accessibilityViewIsModal
         >
-          <AppText accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>
-            {list.length === 1
-              ? t('newAchievementsTitleOne')
-              : t('newAchievementsTitleMany', { count: list.length })}
-          </AppText>
-          <AppText muted>{t('newAchievementsIntro')}</AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ margin: -8 }}>
+              <ManaOrb state={burst} size={64} />
+            </View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <AppText accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700' }}>
+                {list.length === 1
+                  ? t('newAchievementsTitleOne')
+                  : t('newAchievementsTitleMany', { count: list.length })}
+              </AppText>
+              <AppText muted>{t('newAchievementsIntro')}</AppText>
+            </View>
+          </View>
           {list.map((a) => {
             const name = t(`achievement_${a.id}_name` as MessageKey);
             const description = t(`achievement_${a.id}_description` as MessageKey);

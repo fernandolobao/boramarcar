@@ -10,6 +10,8 @@ import { ManaCost } from './mana';
 import { FormError, useApiAction } from './use-api-action';
 import { CardNames } from './card-dialog';
 import { Select } from '@/components/ds/select';
+import type { FlowStop } from '@boramarcar/tokens/flow';
+import { ManaOrb } from './mana-orb';
 
 interface Alternative {
   name: string;
@@ -21,11 +23,23 @@ interface Alternative {
 }
 
 /** Botão "Atualizar análise" (Tagger + Spellbook) com o resultado anunciado. */
-export function RefreshAnalysis({ deckId, stale }: { deckId: string; stale: boolean }) {
+export function RefreshAnalysis({
+  deckId,
+  stale,
+  stops,
+}: {
+  deckId: string;
+  stale: boolean;
+  /** Cores do deck para o orbe (sem elas, o espectro padrão). */
+  stops?: FlowStop[];
+}) {
   const t = useTranslations('analysis');
   const { run, error, pending } = useApiAction();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [outcome, setOutcome] = useState<'done' | 'partial' | null>(null);
+  // O orbe canaliza enquanto atualiza e dá o clarão (ou vira brasa) quando o resultado chega.
+  const orb = busy ? 'working' : error || outcome === 'partial' ? 'error' : outcome ? 'done' : null;
   return (
     <div className="space-y-2">
       {stale && !message && <p className="muted text-sm">{t('stale')}</p>}
@@ -36,25 +50,26 @@ export function RefreshAnalysis({ deckId, stale }: { deckId: string; stale: bool
         onClick={() => {
           setBusy(true);
           setMessage('');
+          setOutcome(null);
           void run(
             () => api<{ errors: string[] }>(`/api/v1/decks/${deckId}/analysis`, { method: 'POST' }),
-            (r) =>
+            (r) => {
+              setOutcome(r.errors.length ? 'partial' : 'done');
               setMessage(
                 r.errors.length
                   ? t('refreshPartial', { services: r.errors.join(', ') })
                   : t('refreshed'),
-              ),
+              );
+            },
           ).finally(() => setBusy(false));
         }}
       >
-        <Icon
-          name="refresh"
-          className={`size-4 shrink-0 ${busy ? 'animate-spin motion-reduce:animate-none' : ''}`}
-        />
+        <Icon name="refresh" className="size-4 shrink-0" />
         {busy ? t('refreshing') : t('refresh')}
       </button>
-      <p role="status" className="text-sm">
-        {!error && message}
+      <p role="status" className="flex items-center gap-2 text-sm">
+        {orb && <ManaOrb state={orb} size={32} stops={stops} />}
+        {!busy && !error && message}
       </p>
       <FormError message={error} />
     </div>
@@ -125,7 +140,12 @@ function RoleAlternatives({ deckId, role }: { deckId: string; role: CardRole }) 
         </button>
       </div>
       <div id={`${id}-list`} hidden={!open} aria-live="polite" className="space-y-2">
-        {state.kind === 'loading' && <p className="muted text-sm">{t('loadingAlternatives')}</p>}
+        {state.kind === 'loading' && (
+          <p className="muted flex items-center gap-2 text-sm">
+            <ManaOrb size={28} />
+            {t('loadingAlternatives')}
+          </p>
+        )}
         {state.kind === 'error' && <FormError message={state.message} />}
         {state.kind === 'done' && (
           <>

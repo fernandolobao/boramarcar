@@ -180,20 +180,27 @@ function ScannerPanel({
   const [cameraError, setCameraError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  // Baixando e preparando o leitor de texto (só na primeira vez): o orbe canaliza.
+  const [preparing, setPreparing] = useState(false);
   const [cards, setCards] = useState<ScannedCard[]>([]);
   const [saving, setSaving] = useState(false);
 
   const getWorker = () => {
     worker.current ??= import('tesseract.js').then(async ({ createWorker }) => {
       setStatus(t('loading'));
-      const w = await createWorker('eng', 1, {
-        workerPath: '/ocr/worker.min.js',
-        corePath: '/ocr/core',
-        langPath: '/ocr',
-        workerBlobURL: false,
-      });
-      setStatus('');
-      return w;
+      setPreparing(true);
+      try {
+        const w = await createWorker('eng', 1, {
+          workerPath: '/ocr/worker.min.js',
+          corePath: '/ocr/core',
+          langPath: '/ocr',
+          workerBlobURL: false,
+        });
+        setStatus('');
+        return w;
+      } finally {
+        setPreparing(false);
+      }
     });
     return worker.current;
   };
@@ -474,7 +481,7 @@ function ScannerPanel({
                 size={24}
                 className="-my-1 -ml-2"
                 state={
-                  phase === 'reading'
+                  preparing || phase === 'reading'
                     ? 'working'
                     : phase === 'found'
                       ? 'done'

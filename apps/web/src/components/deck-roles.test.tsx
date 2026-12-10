@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import messages from '../../messages/pt-BR.json';
-import { DeckRoles } from './deck-roles';
+import { DeckRoles, RefreshAnalysis } from './deck-roles';
 import { pick } from '@/test/select';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -72,5 +72,42 @@ describe('DeckRoles', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ocultar alternativas (Ramp)' }));
     await waitFor(() => expect(screen.queryByText('Arcane Signet')).toBeNull());
+  });
+});
+
+describe('RefreshAnalysis', () => {
+  const renderRefresh = () =>
+    render(
+      <NextIntlClientProvider locale="pt-BR" messages={messages} timeZone="America/Sao_Paulo">
+        <RefreshAnalysis deckId="d1" stale={false} />
+      </NextIntlClientProvider>,
+    );
+  const orbState = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('.mana-orb')?.dataset.state ?? null;
+
+  it('o orbe canaliza enquanto atualiza e dá o clarão de "pronto" quando chega', async () => {
+    let resolve!: (r: Response) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((r) => (resolve = r))),
+    );
+    const { container } = renderRefresh();
+    expect(orbState(container)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar análise' }));
+    expect(orbState(container)).toBe('working');
+    resolve(Response.json({ errors: [] }));
+    await waitFor(() => expect(orbState(container)).toBe('done'));
+    expect(screen.getByRole('status')).toHaveTextContent(/atualizada/i);
+  });
+
+  it('se só parte dos serviços respondeu, o orbe vira brasa e o texto diz quais faltaram', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ errors: ['Spellbook'] })),
+    );
+    const { container } = renderRefresh();
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar análise' }));
+    await waitFor(() => expect(orbState(container)).toBe('error'));
+    expect(screen.getByRole('status')).toHaveTextContent(/Spellbook/);
   });
 });

@@ -427,7 +427,7 @@ export default async function DeckPage({ params, searchParams }: Props) {
                   content: (
                     <div className="space-y-6">
                       <DeckScore analysis={analysis} formatName={formatName} />
-                      <RefreshAnalysis deckId={deck.id} stale={deck.analysisStale} />
+                      <RefreshAnalysis deckId={deck.id} stale={deck.analysisStale} stops={flow} />
                       <section className="border-t border-line pt-6">
                         <DeckValidation
                           analysis={analysis}
