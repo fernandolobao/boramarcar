@@ -580,6 +580,14 @@ export function createApiClient(options: ApiClientOptions) {
         ),
       remove: (slotId: string) =>
         request('DELETE', `/availability/${encodeURIComponent(slotId)}`, z.unknown()),
+      /** Marca (`available`) ou desmarca um intervalo da grade da semana (une/recorta as avulsas). */
+      setRange: (groupId: string, range: { start: string; end: string; available: boolean }) =>
+        request(
+          'PUT',
+          `/groups/${encodeURIComponent(groupId)}/availability/range`,
+          z.object({ available: z.boolean() }),
+          range,
+        ),
       /** Melhores horários: janelas em que a mesa fecha. */
       windows: async (groupId: string) =>
         (

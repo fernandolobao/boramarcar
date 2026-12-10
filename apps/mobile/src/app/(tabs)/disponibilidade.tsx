@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AddAvailability } from '@/components/availability/add-form';
+import { WeekGrid } from '@/components/availability/week-grid';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
 import { authClient } from '@/lib/auth';
@@ -134,6 +135,15 @@ export default function AvailabilityScreen() {
                 })
               )}
             </Card>
+
+            {me && (
+              <WeekGrid
+                groupId={group.id}
+                userId={me}
+                timeZone={timeZone}
+                onChanged={() => void data.refresh()}
+              />
+            )}
 
             <AddAvailability
               groupId={group.id}
