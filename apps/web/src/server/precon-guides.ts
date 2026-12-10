@@ -21,7 +21,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 /** Decks pré-montados de Commander dos últimos 24 meses (lista do MTGJSON, guardada por 1 dia). */
 export async function listPreconGuides(db: Database, fetchFn: FetchLike = fetch, now = new Date()) {
-  const list = await cachedExternal(db, 'mtgjson:commander-decks', DAY, () =>
+  const list = await cachedExternal(db, 'mtgjson:commander-decks:v2', DAY, () =>
     fetchCommanderPrecons(fetchFn),
   );
   return recentPrecons(list, now).map((p) => ({ ...p, slug: preconSlug(p.fileName) }));

@@ -3,11 +3,9 @@ import { HELP } from '@boramarcar/core/help';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { FooterLinks } from '@/components/footer-links';
 import { HistoryBackLink } from '@/components/history-back-link';
 import { Icon } from '@/components/icons';
 import { Logo } from '@/components/logo';
-import { CONTACT_EMAIL } from '@/lib/contact';
 import { getSessionUser } from '@/server/session';
 import { pageMetadata } from '@/server/seo';
 
@@ -32,7 +30,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HelpPage() {
   const h = await content();
   const tc = await getTranslations('common');
-  const tl = await getTranslations('legal');
   const signedIn = Boolean(await getSessionUser(await headers()).catch(() => null));
 
   return (
@@ -117,16 +114,6 @@ export default async function HelpPage() {
           </section>
         ))}
       </main>
-      {/* Fora do <main>: é o rodapé da página (landmark contentinfo), como nas outras. */}
-      <footer className="mx-auto max-w-3xl space-y-2 border-t border-line px-4 pt-6 pb-10 text-sm sm:px-6">
-        <FooterLinks signedIn={signedIn} />
-        <p className="muted">
-          {tl('contactLabel')}:{' '}
-          <a href={`mailto:${CONTACT_EMAIL}`} className="underline underline-offset-2">
-            {CONTACT_EMAIL}
-          </a>
-        </p>
-      </footer>
     </>
   );
 }
