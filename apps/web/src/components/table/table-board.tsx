@@ -20,10 +20,13 @@ import {
   type TablePlayer,
   type TableState,
 } from '@boramarcar/core';
+import { palette } from '@boramarcar/tokens';
+import { PORTAL_PEAK_MS } from '@boramarcar/tokens/portal-shader';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { GlossarySearch } from '../glossary';
 import { Icon } from '../icons';
+import { centerOf, firePortal, PortalLayer, portalPlays } from '../portal-layer';
 import { useLightDismiss } from '../use-light-dismiss';
 import { isStandalone, type KeepAwakeStatus } from './use-table';
 import { isOwnEvent } from '@/lib/own-close';
@@ -397,15 +400,34 @@ export function TableBoard({
   const selected = state.players.find((p) => p.userId === playerOpen) ?? null;
   const { winnerId } = tableResult(state);
 
-  // Sobrou um só: abre o menu para encerrar (ajuste de estado na renderização, sem efeito).
+  // Sobrou um só: o portal se abre da área do vencedor e, passado o pico, abre o menu para
+  // encerrar (sem portal, abre na hora). Ajuste de estado na renderização, sem efeito.
   const [lastWinner, setLastWinner] = useState(winnerId);
+  const [celebrating, setCelebrating] = useState<string | null>(null);
   if (winnerId !== lastWinner) {
     setLastWinner(winnerId);
+    setCelebrating(null);
     if (winnerId) {
       setPlayerOpen(null);
-      setMenuOpen(true);
+      if (portalPlays()) setCelebrating(winnerId);
+      else setMenuOpen(true);
     }
   }
+  useEffect(() => {
+    if (!celebrating) return;
+    const index = state.players.findIndex((p) => p.userId === celebrating);
+    firePortal({
+      colors: [seatColor(state, index), palette.dourado, palette.pergaminho],
+      origin: centerOf(document.querySelector(`[data-seat="${celebrating}"]`)),
+    });
+    const timer = setTimeout(() => {
+      setCelebrating(null);
+      setMenuOpen(true);
+    }, PORTAL_PEAK_MS);
+    return () => clearTimeout(timer);
+    // Uma vez por vencedor (o estado da mesa muda a cada toque).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [celebrating]);
 
   return (
     <div
@@ -420,6 +442,8 @@ export function TableBoard({
       }}
     >
       <h1 className="sr-only">{t('title')}</h1>
+      {/* Portal do começo e da vitória, por cima das áreas (sem tomar os toques). */}
+      <PortalLayer className="absolute z-50" />
       <div
         className="grid h-full w-full gap-1 p-1"
         style={{
@@ -434,7 +458,12 @@ export function TableBoard({
         {state.players.map((player, i) => {
           const seat = layout.seats[i]!;
           return (
-            <div key={player.userId} style={{ gridArea: seat.area }} className="grid rounded-2xl">
+            <div
+              key={player.userId}
+              data-seat={player.userId}
+              style={{ gridArea: seat.area }}
+              className="grid rounded-2xl"
+            >
               <PlayerPanel
                 player={player}
                 state={state}

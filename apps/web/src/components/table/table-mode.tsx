@@ -11,6 +11,7 @@ import {
   tableResult,
   tableSupportsFormat,
   type GameFormat,
+  seatColor,
   type TableState,
 } from '@boramarcar/core';
 import Link from 'next/link';
@@ -19,6 +20,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { Icon } from '../icons';
+import { firePortal } from '../portal-layer';
 import { FormError, useApiAction } from '../use-api-action';
 import { TableBoard } from './table-board';
 import {
@@ -674,7 +676,11 @@ export function TableMode({
       defaultFormat={defaultFormat}
       showTip={showTip}
       tournament={tournament}
-      onStart={(state) => setPhase({ kind: 'playing', state })}
+      onStart={(state) => {
+        // O portal se abre nas cores das áreas: o começo da partida.
+        firePortal({ colors: state.players.map((_, i) => seatColor(state, i)) });
+        setPhase({ kind: 'playing', state });
+      }}
     />
   );
 }

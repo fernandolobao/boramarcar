@@ -10,7 +10,8 @@
     "./aura-shader": "./src/aura-shader.ts",
     "./orb-shader": "./src/orb-shader.ts",
     "./shader-kit": "./src/shader-kit.ts",
-    "./sigils": "./src/sigils.ts"
+    "./sigils": "./src/sigils.ts",
+    "./portal-shader": "./src/portal-shader.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
