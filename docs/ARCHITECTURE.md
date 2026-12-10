@@ -291,6 +291,13 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - **Para quem**: quem jogou ou confirmou presença. E-mail (respeita quem desligou os avisos) com as partidas e o destaque da noite; push que abre o encontro no app.
 - **Página pública** `/resumo/:id` (`db/services/recap.ts`, `getEventRecap`): para quem tem o link, feita para mandar no grupo do WhatsApp. Só título e data do encontro, **primeiros nomes** (com a inicial do sobrenome se dois se chamam igual), comandantes e placar — nada de local, foto, e-mail ou nome do grupo. A prévia do link usa `/og/resumo/:id` (quem mais venceu e a arte do comandante dele). Na página do encontro, "Resumo para compartilhar" aparece quando ele está finalizado e tem partida. Está na política de privacidade.
 
+## Retrospectivas do mês e do ano (8.12, 17.1)
+
+- **Mesma página para os dois** (`/retrospectiva/:grupo/:período`): o período é um mês (`AAAA-MM`) ou um ano (`AAAA`), calculado das partidas (`core/integration/monthly.ts`: `periodBounds`, `monthlyRecap`, `yearActivity`; `db/services/monthly.ts`: `getMonthlyRecap`). Só primeiros nomes, sem nome do grupo, local ou e-mail.
+- **Acesso**: o código do período no endereço (`?k=`, HMAC por grupo e período em `server/monthly-link.ts`; o do mês não abre o ano) ou ser do grupo e estar logado. O app pede o endereço com o código (`GET /groups/:id/monthly-link?month=AAAA-MM|AAAA`) e abre no navegador.
+- **Imagem para compartilhar** (`/retrospectiva/:grupo/:período/imagem?k=`): vertical (1080×1350) com os números, o destaque, o comandante e o duelo, no `ImageResponse`, com as mesmas regras de acesso e sem cache compartilhado.
+- **Quando aparece**: a do mês, todo dia 1 no sino; a do ano, de dezembro (o ano em andamento, "até agora") a janeiro no painel e no grupo (`recapYear`), e no sino em 1º de janeiro (o mesmo aviso `monthly`, com o ano no lugar do mês).
+
 ## Metadados e prévias de link
 
 - **Toda página** usa `server/seo.ts` (`pageMetadata`, `navMetadata`): título, descrição (`messages` → `meta.<seção>`), `canonical`, Open Graph e Twitter com imagem 1200×630. Só a home e a privacidade são indexáveis (`robots.ts`, `sitemap.ts`); o resto leva `noindex`.

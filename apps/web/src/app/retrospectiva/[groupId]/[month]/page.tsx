@@ -8,7 +8,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { Icon } from '@/components/icons';
 import { ShareButtons } from '@/components/share-buttons';
 import { getDb } from '@/server/db';
-import { canSeeMonthlyRecap, monthlyUrl } from '@/server/monthly-link';
+import { canSeeMonthlyRecap, monthlyKey, monthlyUrl } from '@/server/monthly-link';
 import { pageMetadata } from '@/server/seo';
 import { getSessionUser } from '@/server/session';
 
@@ -31,15 +31,14 @@ async function load(groupId: string, month: string, key: string | undefined) {
 
 async function texts(view: MonthlyRecapView) {
   const [t, format] = await Promise.all([getTranslations('monthly'), getFormatter()]);
-  const label = format.dateTime(view.from, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: view.timeZone,
-  });
+  // Retrospectiva do ano (17.1): o rótulo é o próprio ano.
+  const label = view.year
+    ? view.month
+    : format.dateTime(view.from, { month: 'long', year: 'numeric', timeZone: view.timeZone });
   const r = view.recap;
   const summary =
     r.games === 0
-      ? t('empty')
+      ? t(view.year ? 'emptyYear' : 'empty')
       : t('summary', { games: r.games, nights: r.nights, players: r.players.length });
   return { t, format, label, summary };
 }
@@ -59,7 +58,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 /**
- * Retrospectiva do mês do grupo (8.12), para quem tem o link com o código do mês (ou é do grupo):
+ * Retrospectiva do mês (8.12) ou do ano (17.1, com "AAAA" no lugar do mês) do grupo, para quem tem o link com o código do mês (ou é do grupo):
  * só primeiros nomes, títulos dos encontros e números (nada de nome do grupo, local ou e-mail).
  */
 export default async function MonthlyRecapPage({ params, searchParams }: Props) {
@@ -131,6 +130,17 @@ export default async function MonthlyRecapPage({ params, searchParams }: Props) 
     });
   }
   const url = monthlyUrl(groupId, month);
+  const imageUrl = `/retrospectiva/${groupId}/${month}/imagem?k=${monthlyKey(groupId, month)}`;
+  const y = view.year;
+  const monthName = (m: string) =>
+    format.dateTime(new Date(`${m}-15T12:00:00Z`), { month: 'long', timeZone: 'UTC' });
+  const monthShort = (m: string) =>
+    format.dateTime(new Date(`${m}-15T12:00:00Z`), { month: 'short', timeZone: 'UTC' });
+  const maxMonth = Math.max(1, ...view.activity.map((m) => m.games));
+  const busiest = view.activity.reduce<(typeof view.activity)[number] | null>(
+    (best, m) => (m.games > 0 && (!best || m.games > best.games) ? m : best),
+    null,
+  );
 
   return (
     <main
@@ -142,17 +152,18 @@ export default async function MonthlyRecapPage({ params, searchParams }: Props) 
 
       <div className="space-y-2">
         <p className="inline-flex rounded-full bg-accent px-3 py-1 text-sm font-medium text-on-accent">
-          {t('eyebrow')}
+          {t(y ? 'eyebrowYear' : 'eyebrow')}
         </p>
         <h1 className="page-title first-letter:uppercase">{label}</h1>
         <p className="text-lg">{summary}</p>
+        {view.partial && y && <p className="muted">{t('partial')}</p>}
         {r.winner && (
           <p className="flex items-start gap-2 font-medium">
             <span className="mt-1 shrink-0 text-accent-text">
               <Icon name="winner" />
             </span>
             <span>
-              {t('winner', {
+              {t(y ? 'winnerYear' : 'winner', {
                 name: name(r.winner.userId),
                 wins: r.winner.wins,
                 games: r.winner.games,
@@ -161,14 +172,18 @@ export default async function MonthlyRecapPage({ params, searchParams }: Props) 
           </p>
         )}
         {r.debuts.length > 0 && (
-          <p>{t('debuts', { names: format.list(r.debuts.map(name), { type: 'conjunction' }) })}</p>
+          <p>
+            {t(y ? 'debutsYear' : 'debuts', {
+              names: format.list(r.debuts.map(name), { type: 'conjunction' }),
+            })}
+          </p>
         )}
       </div>
 
       {highlights.length > 0 && (
         <section className="card space-y-3" aria-labelledby="mes-destaques">
           <h2 id="mes-destaques" className="section-title mb-0">
-            {t('highlights')}
+            {t(y ? 'highlightsYear' : 'highlights')}
           </h2>
           <ul className="space-y-3">
             {highlights.map((h) => (
@@ -191,7 +206,7 @@ export default async function MonthlyRecapPage({ params, searchParams }: Props) 
       {r.duel && (
         <section className="card space-y-2" aria-labelledby="mes-duelo">
           <h2 id="mes-duelo" className="section-title mb-0">
-            {t('duel')}
+            {t(y ? 'duelYear' : 'duel')}
           </h2>
           <p>
             {t('duelText', {
@@ -205,6 +220,50 @@ export default async function MonthlyRecapPage({ params, searchParams }: Props) 
         </section>
       )}
 
+      {/* Mês a mês (só na do ano): barras decorativas; os números estão na tabela. */}
+      {y && r.games > 0 && (
+        <section className="card space-y-3" aria-labelledby="ano-meses">
+          <h2 id="ano-meses" className="section-title mb-0">
+            {t('months')}
+          </h2>
+          <div className="flex h-32 items-end gap-1" aria-hidden="true">
+            {view.activity.map((m) => (
+              <div
+                key={m.month}
+                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+              >
+                <span className="text-xs font-semibold tabular-nums">{m.games || ''}</span>
+                <span
+                  className="w-full max-w-8 rounded-t bg-primary"
+                  style={{ height: `${(m.games / maxMonth) * 100}%`, minHeight: m.games ? 4 : 0 }}
+                />
+                <span className="muted text-xs capitalize">{monthShort(m.month).slice(0, 3)}</span>
+              </div>
+            ))}
+          </div>
+          <table className="sr-only">
+            <caption>{t('monthsCaption', { year: month })}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t('month')}</th>
+                <th scope="col">{t('games')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {view.activity.map((m) => (
+                <tr key={m.month}>
+                  <th scope="row">{monthName(m.month)}</th>
+                  <td>{m.games}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {busiest && (
+            <p>{t('busiestMonth', { month: monthName(busiest.month), games: busiest.games })}</p>
+          )}
+        </section>
+      )}
+
       <section className="card space-y-3" aria-labelledby="mes-compartilhar">
         <h2 id="mes-compartilhar" className="section-title mb-0">
           {t('share')}
@@ -214,6 +273,15 @@ export default async function MonthlyRecapPage({ params, searchParams }: Props) 
           url={url}
           title={t('metaTitle', { month: label })}
         />
+        {r.games > 0 && (
+          <div className="space-y-1">
+            <a href={imageUrl} download={`retrospectiva-${month}.png`} className="btn-secondary">
+              <Icon name="download" />
+              {t('image')}
+            </a>
+            <p className="muted text-sm">{t('imageHint')}</p>
+          </div>
+        )}
       </section>
 
       {signedIn ? (

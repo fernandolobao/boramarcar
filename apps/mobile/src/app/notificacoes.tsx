@@ -62,7 +62,10 @@ function notificationText(item: NotificationItem) {
     case 'monthly':
       return t('notifMonthly', {
         group: item.groupName ?? '',
-        month: formatMonthYear(new Date(`${String(d.month)}-15T12:00:00Z`)),
+        // Retrospectiva do ano (17.1): o período é só o ano.
+        month: /^\d{4}$/.test(String(d.month))
+          ? String(d.month)
+          : formatMonthYear(new Date(`${String(d.month)}-15T12:00:00Z`)),
       });
     case 'achievement':
       return t('notifAchievement', {

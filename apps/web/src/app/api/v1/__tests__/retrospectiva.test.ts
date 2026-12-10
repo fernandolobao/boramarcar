@@ -38,5 +38,14 @@ describe('link da retrospectiva para o app', () => {
       params: { groupId: group.id },
     });
     expect(bad.status).toBe(400);
+    // Retrospectiva do ano (17.1): o período é o ano.
+    const year = await call(route.GET, {
+      path: `/api/v1/groups/${group.id}/monthly-link?month=2026`,
+      params: { groupId: group.id },
+    });
+    expect(year.status).toBe(200);
+    expect(year.body!.url).toMatch(
+      new RegExp(`/retrospectiva/${group.id}/2026\\?k=[A-Za-z0-9_-]{22}$`),
+    );
   });
 });

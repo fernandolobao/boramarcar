@@ -448,6 +448,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'O que é a retrospectiva do mês?',
             intro: [
               'Todo dia 1, quem é de um grupo que jogou no mês anterior recebe no sino o aviso da retrospectiva: quantas partidas e noites, o destaque do mês, as estreias, os feitos do mês (com os recordes do grupo que caíram) e o duelo do mês. Ela também fica na tela do grupo, em "Retrospectiva de…". Dá para compartilhar o link: cada mês tem o seu (quem recebe o de outubro não abre os outros meses), e a página mostra só o primeiro nome de quem jogou, sem o nome do grupo, local ou e-mail.',
+              'De dezembro a janeiro, também há a retrospectiva do ano: no painel e na tela do grupo, em "Retrospectiva de 2026" (em dezembro, com os números até agora). Ela traz o mês a mês, o mês mais movimentado e uma imagem vertical para compartilhar no WhatsApp ou nos stories. Em 1º de janeiro, o aviso chega no sino.',
             ],
           },
           {
@@ -947,6 +948,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             question: 'What is the monthly recap?',
             intro: [
               'On the 1st of each month, people in a group that played the month before get the recap notice in the bell: how many games and nights, the player of the month, first-timers, the month’s feats (including group records that fell) and the duel of the month. It also lives on the group screen, under "… recap". You can share the link: each month has its own (whoever gets October’s can’t open other months), and the page shows only first names, with no group name, place or e-mail.',
+              'From December to January there is also the year in review: on the dashboard and the group screen, under "2026 in review" (in December, with the numbers so far). It shows month by month, the busiest month and a vertical image to share on WhatsApp or stories. On January 1st, the notice arrives in the bell.',
             ],
           },
           {

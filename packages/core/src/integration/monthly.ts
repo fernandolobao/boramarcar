@@ -1,4 +1,4 @@
-import { zonedLocalToUtc } from '../time';
+import { utcToZonedLocalInput, zonedLocalToUtc } from '../time';
 import { groupRecords, type GroupRecords, type RecordDecks, type RecordGame } from './records';
 
 /**
@@ -155,4 +155,50 @@ export function previousMonth(now: Date, timeZone: string): string {
     .reduce<Record<string, string>>((acc, p) => ({ ...acc, [p.type]: p.value }), {});
   const [y, mo] = [Number(parts.year), Number(parts.month)];
   return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
+}
+
+const YEAR_RE = /^(\d{4})$/;
+
+/** O período é um ano ("AAAA"), e não um mês ("AAAA-MM")? Retrospectiva do ano (17.1). */
+export const isYearPeriod = (period: string) => YEAR_RE.test(period);
+
+/**
+ * Início e fim (exclusivo) de um período da retrospectiva no fuso dado: um mês ("AAAA-MM") ou um
+ * ano inteiro ("AAAA"). `null` se o texto não é nenhum dos dois.
+ */
+export function periodBounds(period: string, timeZone: string): { from: Date; to: Date } | null {
+  const y = YEAR_RE.exec(period);
+  if (!y) return monthBounds(period, timeZone);
+  const year = Number(y[1]);
+  return {
+    from: zonedLocalToUtc(`${year}-01-01T00:00`, timeZone),
+    to: zonedLocalToUtc(`${year + 1}-01-01T00:00`, timeZone),
+  };
+}
+
+/** Partidas em cada mês do ano ("AAAA"), no fuso dado: 12 meses, de janeiro a dezembro. */
+export function yearActivity(
+  allGames: readonly Pick<RecordGame, 'playedAt'>[],
+  year: string,
+  timeZone: string,
+): { month: string; games: number }[] {
+  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`);
+  const count = new Map(months.map((m) => [m, 0]));
+  for (const g of allGames) {
+    const month = utcToZonedLocalInput(g.playedAt, timeZone).slice(0, 7);
+    if (count.has(month)) count.set(month, count.get(month)! + 1);
+  }
+  return months.map((month) => ({ month, games: count.get(month)! }));
+}
+
+/**
+ * O ano ("AAAA") cuja retrospectiva aparece agora: de dezembro (o ano corrente, ainda em
+ * andamento) até janeiro (o ano que acabou). Fora disso, `null`.
+ */
+export function recapYear(now: Date, timeZone: string): string | null {
+  const local = utcToZonedLocalInput(now, timeZone);
+  const [year, month] = [Number(local.slice(0, 4)), Number(local.slice(5, 7))];
+  if (month === 12) return String(year);
+  if (month === 1) return String(year - 1);
+  return null;
 }
