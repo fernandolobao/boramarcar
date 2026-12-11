@@ -53,7 +53,13 @@ test.describe('ranking e estatísticas', () => {
   test('admin cria uma temporada e ela aparece no filtro', async ({ page }) => {
     test.skip(test.info().project.name !== 'chromium', 'muda dados compartilhados: só no desktop');
     await page.goto('/ranking');
-    await page.getByText('Nova temporada').click();
+    // Pelo teclado: a seção é uma carta da pilha, que se move enquanto a página rola até ela; um
+    // clique no meio do movimento só dá foco no resumo, sem abrir.
+    const summary = page.getByText('Nova temporada');
+    await summary.scrollIntoViewIfNeeded();
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Nome')).toBeVisible();
     await page.getByLabel('Nome').fill('Temporada E2E');
     await fillDate(page, 'Primeiro dia', '2026-01-01');
     await fillDate(page, 'Último dia', '2026-12-31');
