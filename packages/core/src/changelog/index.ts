@@ -788,6 +788,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'Regras de uma carta no modo mesa: o texto em português, cada habilidade separada em condição e efeito, as palavras-chave explicadas e as decisões oficiais.',
+    en: 'Card rules in table mode: the text, each ability split into condition and effect, the keywords explained and the official rulings.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'Retrospectiva de cada pessoa ("O seu ano"): as suas partidas, o deck e as cores do ano e o seu rival em todos os grupos, com uma imagem para compartilhar.',
     en: 'Each person’s year in review ("Your year"): your games, the deck and colors of the year and your rival across all groups, with an image to share.',
   },

@@ -217,6 +217,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             ],
           },
           {
+            id: 'regras-da-carta',
+            question: 'Como tiro uma dúvida de regra de uma carta no meio da partida?',
+            intro: [
+              'No modo mesa, abra o menu da mesa e toque em "Regras de uma carta". Procure a carta pelo nome (em português ou inglês) ou toque num dos comandantes da mesa.',
+              'Aparece o texto da carta (em português, quando a carta teve impressão em português) e, em "Como ler", cada habilidade separada em condição (ou custo) e efeito: "Quando: sempre que outra criatura entrar · Efeito: você ganha 1 ponto de vida". As palavras-chave vêm explicadas pelo glossário.',
+              'Em "Decisões oficiais" ficam as decisões de regras publicadas pela Wizards of the Coast para a carta, só em inglês, com a data.',
+            ],
+          },
+          {
             id: 'outros-formatos',
             question: 'E outros formatos (Two-Headed Giant, Standard, Draft)?',
             intro: [
@@ -770,6 +779,15 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Balanced table: in Commander, if a chosen deck is 2 brackets or more above the rest of the table (e.g. a 4–5 with 1–2 decks), a warning shows before you start and, if that person has a deck closer to the table, a button to switch. It’s only a warning: you can play anyway. At the end, "Was the game balanced?" is optional and helps calibrate the deck analysis.',
               'Several tables at the same meetup? Each game in progress shows at the top of the meetup, with who is playing. Players in the game can resume it on any device with "Resume"; everyone else can only see it.',
               'In the app, during a game, the phone\u2019s back gesture does not close the table (players on the sides can swipe on their own area without leaving by accident). To leave, use "Leave" in the center button.',
+            ],
+          },
+          {
+            id: 'regras-da-carta',
+            question: 'How do I check a card’s rules in the middle of a game?',
+            intro: [
+              'In table mode, open the table menu and tap "Card rules". Look the card up by name (in English or Portuguese) or tap one of the commanders at the table.',
+              'You see the card’s text (in Portuguese when the card had a Portuguese printing) and, under "How to read it", each ability split into condition (or cost) and effect: "When: whenever another creature enters · Effect: you gain 1 life". Keywords come explained by the glossary.',
+              '"Official rulings" lists the rulings Wizards of the Coast published for the card, in English only, with the date.',
             ],
           },
           {

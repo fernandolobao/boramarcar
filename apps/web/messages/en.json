@@ -3634,6 +3634,32 @@
     "learnCallout": "Daily challenge: one question a day, with a streak and a monthly ranking.",
     "signIn": "Sign in to play the daily challenge"
   },
+  "cardRules": {
+    "title": "Card rules",
+    "open": "Card rules",
+    "search": "Look up a card’s rules",
+    "cardLabel": "Card (name in English or Portuguese)",
+    "see": "See the rules",
+    "loading": "Searching…",
+    "commanders": "Commanders at the table",
+    "error": "We couldn’t look up the card right now. Try again.",
+    "notFound": "We couldn’t find that card. Check the name.",
+    "englishText": "This card doesn’t have its Portuguese text here yet: below is the official English text.",
+    "howToRead": "How to read it",
+    "kind": {
+      "triggered": "Triggered ability (happens on its own)",
+      "activated": "Activated ability (you pay the cost whenever you want)",
+      "static": "Always applies"
+    },
+    "when": "When",
+    "cost": "Cost",
+    "effect": "Effect",
+    "keywords": "Keywords",
+    "rulings": "{count, plural, =0 {Official rulings} =1 {Official rulings (1)} other {Official rulings (#)}}",
+    "rulingsEnglish": "Official rulings are only published in English.",
+    "rulingsNone": "No official rulings for this card.",
+    "rulingsUnavailable": "We couldn’t fetch the rulings right now; try again in a moment."
+  },
   "elo": {
     "title": "Rating (ELO)",
     "intro": "A number that shows how each person (and each deck) has been doing against whoever was at the table: beating someone strong is worth more than beating someone just starting out.",

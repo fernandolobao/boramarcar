@@ -37,6 +37,7 @@ import { NumberField } from '@/components/ds/number-field';
 import { Icon } from '@/components/icons';
 import { Spotlight } from './spotlight';
 import { GlossarySearch } from '@/components/glossary';
+import { CardRules } from '@/components/table/card-rules';
 
 /** Soma das mudanças recentes ("−3"), que some 1,5 s depois da última (como no Lotus). */
 function useRecentDelta(value: number) {
@@ -575,6 +576,7 @@ function TableMenu({
   const colors = useColors();
   const [result, setResult] = useState('');
   const [glossary, setGlossary] = useState(false);
+  const [rules, setRules] = useState(false);
   const { winnerId } = tableResult(state);
   const winner = state.players.find((p) => p.userId === winnerId);
   return (
@@ -640,6 +642,16 @@ function TableMenu({
           onPress={() => setGlossary((g) => !g)}
         />
         {glossary && <GlossarySearch showLessons={false} />}
+        {/* Regras de uma carta (17.10), com os comandantes da mesa como atalho. */}
+        <Button
+          label={t('rulesTitle')}
+          variant={rules ? 'primary' : 'secondary'}
+          accessibilityState={{ expanded: rules }}
+          onPress={() => setRules((r) => !r)}
+        />
+        {rules && (
+          <CardRules commanders={[...new Set(state.players.flatMap((p) => p.commanders ?? []))]} />
+        )}
         <View style={{ gap: 8, paddingVertical: 4 }}>
           <AppText accessibilityRole="header" style={ui.sectionTitle}>
             {t('tableLayoutTitle')}

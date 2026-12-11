@@ -600,3 +600,22 @@ describe('cartas de duas faces na coleção do Scryfall', () => {
     expect(result.notFound).toEqual(['Carta Inventada // Outra Face']);
   });
 });
+
+describe('decisões de regras (17.10)', () => {
+  it('lê as decisões da carta e devolve lista vazia sem carta', async () => {
+    const { fetchScryfallRulings } = await import('./scryfall');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          data: [{ source: 'wotc', published_at: '2020-11-10', comment: 'Ruling text.' }],
+        }),
+      )
+      .mockResolvedValueOnce(new Response('', { status: 404 }));
+    expect(await fetchScryfallRulings('abc', { fetch: fetchMock })).toEqual([
+      { source: 'wotc', date: '2020-11-10', text: 'Ruling text.' },
+    ]);
+    expect(await fetchScryfallRulings('nada', { fetch: fetchMock })).toEqual([]);
+    expect(String(fetchMock.mock.calls[0]![0])).toBe('https://api.scryfall.com/cards/abc/rulings');
+  });
+});

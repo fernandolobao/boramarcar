@@ -571,6 +571,42 @@ export async function fetchScryfallCard(
   return mapScryfallCard(await response.json());
 }
 
+const rulingsSchema = z.object({
+  data: z.array(z.object({ source: z.string(), published_at: z.string(), comment: z.string() })),
+});
+
+/** Uma decisão oficial de regras (em inglês, como a Wizards publica). */
+export interface CardRuling {
+  /** "wotc" (Wizards of the Coast) ou "scryfall". */
+  source: string;
+  date: string;
+  text: string;
+}
+
+/**
+ * Decisões de regras da carta (`/cards/:id/rulings`): as da Wizards e as notas do Scryfall, da mais
+ * antiga à mais recente. Lista vazia quando a carta não tem nenhuma.
+ */
+export async function fetchScryfallRulings(
+  id: string,
+  {
+    fetch: fetchFn,
+    userAgent = 'ArcanaKin/0.1',
+  }: Pick<ScryfallClientOptions, 'fetch' | 'userAgent'>,
+): Promise<CardRuling[]> {
+  const response = await scryfallFetch(fetchFn)(
+    `${SCRYFALL_API}/cards/${encodeURIComponent(id)}/rulings`,
+    { headers: { Accept: 'application/json', 'User-Agent': userAgent } },
+  );
+  if (response.status === 404) return [];
+  if (!response.ok) {
+    throw new DomainError('upstream_error', `Scryfall respondeu ${response.status}`);
+  }
+  return rulingsSchema
+    .parse(await response.json())
+    .data.map((r) => ({ source: r.source, date: r.published_at, text: r.comment }));
+}
+
 /**
  * Carta pelo nome aproximado (`/cards/named?fuzzy=`), para a leitura pela câmera: tolera letras
  * trocadas. `null` quando o Scryfall não acha (ou acha várias e não decide).

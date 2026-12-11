@@ -3634,6 +3634,32 @@
     "learnCallout": "Desafio do dia: uma pergunta por dia, com sequência e ranking do mês.",
     "signIn": "Entre para jogar o desafio do dia"
   },
+  "cardRules": {
+    "title": "Regras de uma carta",
+    "open": "Regras de uma carta",
+    "search": "Procurar as regras de uma carta",
+    "cardLabel": "Carta (nome em português ou inglês)",
+    "see": "Ver as regras",
+    "loading": "Procurando…",
+    "commanders": "Comandantes na mesa",
+    "error": "Não deu para buscar a carta agora. Tente de novo.",
+    "notFound": "Não achamos essa carta. Confira o nome.",
+    "englishText": "Esta carta ainda não tem o texto em português aqui: abaixo, o texto oficial em inglês.",
+    "howToRead": "Como ler",
+    "kind": {
+      "triggered": "Habilidade desencadeada (acontece sozinha)",
+      "activated": "Habilidade ativada (você paga o custo quando quiser)",
+      "static": "Sempre vale"
+    },
+    "when": "Quando",
+    "cost": "Custo",
+    "effect": "Efeito",
+    "keywords": "Palavras-chave",
+    "rulings": "{count, plural, =0 {Decisões oficiais} =1 {Decisões oficiais (1)} other {Decisões oficiais (#)}}",
+    "rulingsEnglish": "As decisões oficiais são publicadas só em inglês.",
+    "rulingsNone": "Nenhuma decisão oficial para esta carta.",
+    "rulingsUnavailable": "Não deu para buscar as decisões agora; tente de novo daqui a pouco."
+  },
   "elo": {
     "title": "Rating (ELO)",
     "intro": "Um número que mostra como cada pessoa (e cada deck) vem jogando contra quem está na mesa: ganhar de quem está forte vale mais do que ganhar de quem está começando.",

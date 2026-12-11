@@ -1056,6 +1056,54 @@
         }
       }
     },
+    "/cards/rules": {
+      "get": {
+        "operationId": "getCardsRules",
+        "tags": [
+          "cards"
+        ],
+        "summary": "Regras da carta para o modo mesa (17.10): texto (em português quando houver), leitura por habilidade (condição/custo → efeito), palavras-chave do glossário e decisões oficiais (em inglês). `card: null` quando o nome não existe.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "pt-BR",
+              "type": "string",
+              "enum": [
+                "pt-BR",
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/cards/scan": {
       "post": {
         "operationId": "postCardsScan",

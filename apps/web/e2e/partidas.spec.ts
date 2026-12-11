@@ -100,6 +100,25 @@ test.describe('modo mesa', () => {
   });
 });
 
+test.describe('regras da carta no modo mesa (17.10)', () => {
+  test.use({ storageState: AUTH_STATE });
+  test('pelo menu da mesa: texto, como ler e as decisões oficiais recolhidas', async ({ page }) => {
+    test.skip(test.info().project.name !== 'chromium', 'abre o modo mesa: só no desktop');
+    await page.goto(`/eventos/${E2E_IDS.upcomingEvent}`);
+    await page.getByRole('link', { name: 'Começar uma partida' }).click();
+    await page.getByRole('button', { name: 'Começar' }).click();
+    await page.getByRole('button', { name: 'Menu da mesa' }).click();
+    await page.getByRole('button', { name: 'Regras de uma carta' }).click();
+    const rules = page.getByRole('dialog', { name: 'Regras de uma carta' });
+    // Sol Ring está no cache do E2E (decks semeados).
+    await rules.getByRole('combobox', { name: /^Carta/ }).fill('Sol Ring');
+    await rules.getByRole('button', { name: 'Ver as regras' }).click();
+    await expect(rules.getByRole('heading', { name: /Sol Ring/ })).toBeVisible();
+    await expect(rules.getByRole('heading', { name: 'Como ler' })).toBeVisible();
+    await expect(rules.getByText(/Decisões oficiais/)).toBeVisible();
+  });
+});
+
 test.describe('destaque do modo mesa no encontro', () => {
   test.skip(!process.env.E2E_DATABASE_URL, 'requer banco (E2E_DATABASE_URL)');
   test.use({ storageState: AUTH_STATE });

@@ -319,6 +319,12 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - **Sequência e ranking**: sequência = dias seguidos com resposta, certa ou errada (se hoje ainda não respondeu, conta até ontem). Ranking do mês = acertos no mês entre a pessoa e quem divide grupo com ela; zera todo mês. Entra na exportação de dados e some com a conta.
 - **Telas**: `/aprender/desafio-do-dia` (com login; a mesa usa `ChallengeArea`, com os nomes das cartas abrindo a carta), cartão no Painel e chamada em Aprender; no app, `aprender/desafio-do-dia`, `DailyCard` no Painel e o cartão em Aprender. API `GET /me/daily?locale=`, `POST /me/daily`.
 
+## Regras da carta no modo mesa (17.10)
+
+- `abilityParts` (`core/table/card-rules.ts`): o texto da carta linha por linha, sem lembrete entre parênteses; desencadeada ("Quando", "Sempre que", "No início…", "When", "Whenever", "At the beginning…") vira **condição → efeito** (corte na primeira vírgula); ativada ("custo: efeito", com o ":" fora de chaves e custo curto) vira **custo → efeito**; o resto é estática. Funciona no texto impresso em português e no Oracle; não traduz.
+- `cardRules` (`server/card-rules.ts`) e `GET /api/v1/cards/rules?name=&locale=`: a carta (cache; senão, Scryfall), o texto em português de `card_translations` quando houver, `abilityParts`, palavras-chave (`glossaryKeywordsIn`) e as decisões oficiais (`fetchScryfallRulings`, em `cachedExternal` por 7 dias, com orçamento de 4 s: sem resposta, `rulings: null`).
+- Telas: `CardRules` no menu do modo mesa (site, numa janela; app, como o Glossário), com os comandantes da mesa como atalho.
+
 ## Rating (ELO), só para análise
 
 - **O que é**: `computeElo` (`core/ranking/elo.ts`), a variante E0 da proposta `docs/propostas/2026-12-09-ranking-equilibrado.md`: início 1500; numa partida de _n_, pares vencedor × perdedor (empate meio a meio, dois perdedores não disputam) com K 32 ÷ (_n_ − 1), as variações calculadas com as forças de antes da partida; só partidas de encontros em que jogaram 3+ pessoas (`eloGames`); todo o histórico do grupo, em ordem de data; "provisória" com menos de 5 partidas. A mesma conta vale para decks (contra os decks da mesa).
