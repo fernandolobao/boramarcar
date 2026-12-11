@@ -1421,6 +1421,15 @@ const pt = {
   perfVsRecord: '{wins} de {games} ({rate})',
   perfNote:
     'Só partidas dos seus grupos. "Esperado" é a chance de vencer pelo número de pessoas em cada mesa (25% numa mesa de 4). Confrontos com menos de 2 partidas ficam de fora.',
+  gameMulligans: 'Mulligans',
+  gameMulligansHint:
+    'Quantos mulligans cada pessoa fez (opcional). Em branco, não entra na conta de "vitórias por mulligan" do deck.',
+  gameMulligansOf: 'Mulligans de {name}',
+  perfByMulligans: 'Vitórias por mulligan',
+  perfMulligan0: 'Sem mulligan',
+  perfMulligan1: '1 mulligan',
+  perfMulligan2: '2 ou mais',
+  perfMulliganRecord: '{rate} ({wins} de {games})',
   wantsTitle: 'Procuro / Tenho',
   wantsIntro:
     'O que você procura vem dos seus decks: as proxies dos decks prontos e, nos rascunhos, as cartas que você ainda não tem livres. Veja o que falta em cada deck e, na aba Decks, o resumo.',
@@ -2968,6 +2977,15 @@ const en: Messages = {
   perfVsRecord: '{wins} of {games} ({rate})',
   perfNote:
     'Only games from your groups. "Expected" is the chance of winning given how many people were at each table (25% at a table of 4). Matchups with fewer than 2 games are left out.',
+  gameMulligans: 'Mulligans',
+  gameMulligansHint:
+    'How many mulligans each person took (optional). Left blank, it doesn’t count toward the deck’s "wins by mulligan".',
+  gameMulligansOf: 'Mulligans for {name}',
+  perfByMulligans: 'Wins by mulligan',
+  perfMulligan0: 'No mulligan',
+  perfMulligan1: '1 mulligan',
+  perfMulligan2: '2 or more',
+  perfMulliganRecord: '{rate} ({wins} of {games})',
   wantsTitle: 'Wanted / Have',
   wantsIntro:
     'What you’re looking for comes from your decks: the proxies in finished decks and, in drafts, the cards you don’t have free yet. See what’s missing in each deck and the summary in the Decks tab.',

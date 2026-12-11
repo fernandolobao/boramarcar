@@ -43,7 +43,7 @@ describe('desempenho do deck (17.9)', () => {
       title: 'Noite',
       startsAt: new Date('2026-11-20T22:00:00Z'),
     });
-    const play = (winner: string, turn: number, first: string, at: string) =>
+    const play = (winner: string, turn: number, first: string, at: string, mulligans?: number) =>
       recordGame(db, {
         eventId: event.id,
         userId: ana.id,
@@ -52,13 +52,18 @@ describe('desempenho do deck (17.9)', () => {
         winningTurn: turn,
         playedAt: new Date(at),
         players: [
-          { userId: ana.id, result: winner === ana.id ? 'win' : 'loss', deckId: anaDeck.id },
+          {
+            userId: ana.id,
+            result: winner === ana.id ? 'win' : 'loss',
+            deckId: anaDeck.id,
+            mulligans: mulligans ?? null,
+          },
           { userId: bia!.id, result: winner === bia!.id ? 'win' : 'loss', deckId: biaDeck.id },
           { userId: caio!.id, result: winner === caio!.id ? 'win' : 'loss' },
         ],
       });
-    await play(ana.id, 8, ana.id, '2026-11-20T22:30:00Z');
-    await play(bia!.id, 10, bia!.id, '2026-11-20T23:30:00Z');
+    await play(ana.id, 8, ana.id, '2026-11-20T22:30:00Z', 0);
+    await play(bia!.id, 10, bia!.id, '2026-11-20T23:30:00Z', 2);
     await play(ana.id, 6, bia!.id, '2026-11-21T00:30:00Z');
 
     const p = await getDeckPerformance(db, { deckId: anaDeck.id, viewerId: ana.id });
@@ -68,6 +73,11 @@ describe('desempenho do deck (17.9)', () => {
     expect(p.onTheDraw).toMatchObject({ games: 2, wins: 1 });
     expect(p.best.map((m) => m.commander)).toEqual(['Atraxa, Praetors’ Voice']);
     expect(p.recent).toEqual(['win', 'loss', 'win']);
+    // Mulligans (17.9): a terceira partida não teve registro e fica de fora.
+    expect(p.byMulligans).toEqual([
+      { mulligans: 0, games: 1, wins: 1, winRate: 1 },
+      { mulligans: 2, games: 1, wins: 0, winRate: 0 },
+    ]);
     expect(caioDeck).toBeTruthy();
 
     // Deck privado de outra pessoa: não encontrado.

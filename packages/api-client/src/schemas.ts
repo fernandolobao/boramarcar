@@ -140,6 +140,8 @@ export const eventDetailSchema = z
                 deckId: z.string().nullish(),
                 seat: z.number().nullish(),
                 team: z.number().nullish(),
+                /** Mulligans (17.9); `null` = não registrado. */
+                mulligans: z.number().nullish(),
               })
               .loose(),
           ),
@@ -451,6 +453,8 @@ export interface GameInput {
     seat?: number | null;
     team?: number | null;
     eliminatedOrder?: number | null;
+    /** Mulligans (17.9): 0 a 7; ausente ou `null` = não registrado. */
+    mulligans?: number | null;
   }[];
 }
 
@@ -1079,6 +1083,11 @@ export const deckPerformanceSchema = recordLineSchema.extend({
   fastestWin: z.number().nullable(),
   onThePlay: recordLineSchema,
   onTheDraw: recordLineSchema,
+  byMulligans: z
+    .array(
+      recordLineSchema.extend({ mulligans: z.union([z.literal(0), z.literal(1), z.literal(2)]) }),
+    )
+    .default([]),
   best: z.array(matchupSchema),
   worst: z.array(matchupSchema),
   recent: z.array(z.enum(['win', 'loss', 'draw'])),

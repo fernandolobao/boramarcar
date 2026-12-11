@@ -5,6 +5,7 @@ import {
   type TableState,
 } from '@boramarcar/core/table';
 import { useState } from 'react';
+import { MulliganFields, parseMulligans } from '@/components/mulligan-fields';
 import { ScrollView, TextInput } from 'react-native';
 import { AppText, Button, Card, styles as ui } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -33,6 +34,8 @@ export function TableFinishScreen({
   const [winner, setWinner] = useState<string>(result.winnerId ?? '');
   const [first, setFirst] = useState(state.firstPlayerId ?? '');
   const [turn, setTurn] = useState('');
+  /** Mulligans de cada pessoa (17.9), opcional; em branco = não registrado. */
+  const [mulligans, setMulligans] = useState<Record<string, string>>({});
   /** Mesa equilibrada (17.4): a opinião da mesa, opcional (fora das mesas de torneio). */
   const [balance, setBalance] = useState<'balanced' | 'dominated' | null>(null);
   const [saving, setSaving] = useState(false);
@@ -61,7 +64,10 @@ export function TableFinishScreen({
           format: state.format,
           ...details,
           balance,
-          players: tableGamePlayers(state, winner === 'draw' ? null : winner),
+          players: tableGamePlayers(state, winner === 'draw' ? null : winner).map((p) => ({
+            ...p,
+            mulligans: parseMulligans(mulligans[p.userId]),
+          })),
         });
       }
       onSaved();
@@ -145,6 +151,16 @@ export function TableFinishScreen({
         />
         <AppText muted>{t('tableDuration', { minutes: tableDurationMinutes(state) })}</AppText>
       </Card>
+
+      {!tournament && (
+        <Card>
+          <MulliganFields
+            players={state.players}
+            values={mulligans}
+            onChange={(userId, v) => setMulligans((prev) => ({ ...prev, [userId]: v }))}
+          />
+        </Card>
+      )}
 
       {!tournament && (
         <Card style={{ gap: 6 }}>

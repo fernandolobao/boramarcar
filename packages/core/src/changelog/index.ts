@@ -418,6 +418,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'Mulligans na partida: registre quantos cada pessoa fez (opcional) e veja na página do deck as vitórias sem mulligan, com 1 e com 2 ou mais.',
+    en: 'Mulligans in games: record how many each person took (optional) and see the deck’s wins with no mulligan, 1, and 2 or more.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'Na análise do deck, "Melhore com o que você já tem" mostra, para cada função em falta, as cartas da sua coleção que cabem no deck e, se quiser, as mais baratas para comprar, em reais.',
     en: 'In the deck analysis, "Improve with what you already have" shows, for each missing role, the cards in your collection that fit the deck and, if you like, the cheapest ones to buy, priced in reais.',
   },

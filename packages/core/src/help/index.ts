@@ -330,6 +330,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Na página do deck, "Desempenho nas partidas" mostra as vitórias e, ao lado, o esperado pelo tamanho das mesas (numa mesa de 4, 25%): assim dá para saber se o deck está acima ou abaixo do normal.',
               'Também aparecem o turno médio e o mais rápido das vitórias (quando o turno é registrado), as vitórias começando ou não (quando quem começou é registrado), as últimas partidas e os comandantes contra quem o deck vai melhor ou pior (com pelo menos 2 partidas contra cada um).',
               'Só contam as partidas dos grupos de quem está vendo, e o comandante de um deck privado de outra pessoa fica de fora.',
+              'Para ver as vitórias por mulligan (sem mulligan, 1, 2 ou mais), registre quantos mulligans cada pessoa fez: no formulário da partida, em "mais detalhes", ou no fim do modo mesa. Em branco não conta como zero: a partida fica fora dessa conta.',
             ],
           },
           {
@@ -877,6 +878,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'On the deck page, "Game performance" shows the wins and, next to them, what table sizes predict (25% at a table of 4), so you can tell whether the deck is above or below normal.',
               'It also shows the average and fastest winning turn (when the turn is recorded), wins going first or not (when who went first is recorded), the last games and the commanders the deck does better or worse against (with at least 2 games against each).',
               'Only games from the viewer’s groups count, and the commander of someone else’s private deck is left out.',
+              'To see wins by mulligan (no mulligan, 1, 2 or more), record how many mulligans each person took: in the game form, under "more details", or at the end of table mode. Blank isn’t zero: that game is left out of this count.',
             ],
           },
           {
