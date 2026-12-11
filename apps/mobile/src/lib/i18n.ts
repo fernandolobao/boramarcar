@@ -1401,6 +1401,31 @@ const pt = {
   dailyHistoryWrong: 'errou',
   dailyHistoryGone: 'Pergunta que saiu do revezamento',
   dailyLearnCallout: 'Uma pergunta por dia, com sequência e ranking do mês.',
+  eloTitle: 'Força (ELO)',
+  eloIntro:
+    'Um número que mostra como cada pessoa (e cada deck) vem jogando contra quem está na mesa: ganhar de quem está forte vale mais do que ganhar de quem está começando.',
+  eloAnalysisOnly: 'Só para análise: a ordem do ranking continua pelos pontos.',
+  eloHowTitle: 'Como funciona',
+  eloHowStart: 'Todo mundo começa com {start}.',
+  eloHowWin:
+    'Quem vence ganha força de cada pessoa que perdeu na mesa, e quem perde cede. Ganhar de quem tem força alta rende mais; perder para quem tem força baixa custa mais. Num empate, a força de quem empatou se aproxima.',
+  eloHowPod:
+    'Numa mesa de 4, vencer vale o mesmo que vencer um 1×1: o ganho (até {k} pontos) é dividido entre os adversários. Assim, mesa cheia não vale três partidas.',
+  eloHowEvents:
+    'Só contam partidas de encontros com {min} ou mais pessoas, para que duas pessoas jogando sozinhas não inflem a força uma da outra.',
+  eloHowSeason:
+    'Não zera com a temporada: é o histórico todo do grupo, na ordem em que as partidas aconteceram. Com menos de {games} partidas, a força ainda é provisória (muda bastante a cada partida).',
+  eloHowDecks:
+    'A força de um deck é calculada do mesmo jeito, contra os decks que estavam na mesa. Mostra quais decks estão fortes (ou fracos) para o grupo; deck privado só aparece para o dono.',
+  eloHowExample:
+    'Exemplo: numa mesa de 4 com todo mundo em 1500, quem vence vai para 1516 e cada um dos outros cai para 1495.',
+  eloCounted: '{counted} partidas contam (de {total}).',
+  eloEmpty:
+    'Ainda não há partidas que contem para a força (de encontros com {min} ou mais pessoas).',
+  eloProvisional: 'provisória',
+  eloRow: '{name}: força {rating}, {games} partidas, última {last}',
+  eloDecksTitle: 'Força dos decks ({count})',
+  eloDeckRow: '{name}, de {owner}: força {rating}, {games} partidas',
   perfTitle: 'Desempenho nas partidas',
   perfIntro: 'Como este deck vem se saindo nas partidas registradas nos seus grupos.',
   perfWins: 'Vitórias',
@@ -2957,6 +2982,30 @@ const en: Messages = {
   dailyHistoryWrong: 'wrong',
   dailyHistoryGone: 'A question no longer in the rotation',
   dailyLearnCallout: 'One question a day, with a streak and a monthly ranking.',
+  eloTitle: 'Strength (ELO)',
+  eloIntro:
+    'A number that shows how each person (and each deck) has been doing against whoever was at the table: beating someone strong is worth more than beating someone just starting out.',
+  eloAnalysisOnly: 'For analysis only: the ranking is still ordered by points.',
+  eloHowTitle: 'How it works',
+  eloHowStart: 'Everyone starts at {start}.',
+  eloHowWin:
+    'Whoever wins gains strength from each person who lost at the table, and the losers give it up. Beating someone strong gains more; losing to someone weaker costs more. In a draw, the strengths of those who drew move closer.',
+  eloHowPod:
+    'At a table of 4, winning is worth the same as winning a 1v1: the gain (up to {k} points) is split among the opponents. So a full table isn’t worth three games.',
+  eloHowEvents:
+    'Only games from meetups with {min} or more people count, so two people playing alone can’t inflate each other’s strength.',
+  eloHowSeason:
+    'It doesn’t reset with the season: it’s the group’s whole history, in the order the games happened. With fewer than {games} games, the strength is still provisional (it moves a lot each game).',
+  eloHowDecks:
+    'A deck’s strength is calculated the same way, against the decks at the table. It shows which decks are strong (or weak) for the group; a private deck only shows up for its owner.',
+  eloHowExample:
+    'Example: at a table of 4 with everyone at 1500, the winner goes to 1516 and each of the others drops to 1495.',
+  eloCounted: '{counted} games count (out of {total}).',
+  eloEmpty: 'No games count toward strength yet (from meetups with {min} or more people).',
+  eloProvisional: 'provisional',
+  eloRow: '{name}: strength {rating}, {games} games, last {last}',
+  eloDecksTitle: 'Deck strength ({count})',
+  eloDeckRow: '{name}, by {owner}: strength {rating}, {games} games',
   perfTitle: 'Game performance',
   perfIntro: 'How this deck has been doing in the games recorded in your groups.',
   perfWins: 'Wins',

@@ -1299,6 +1299,24 @@ describe('cliente da API', () => {
     });
   });
 
+  it('força (ELO) do grupo', async () => {
+    const person = { rating: 1516, games: 1, wins: 1, last: 16, provisional: true };
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      json({
+        counted: 1,
+        total: 2,
+        people: [{ userId: 'u1', name: 'Ana', ...person }],
+        decks: [{ deckId: 'd1', name: 'Omnath', ownerId: 'u1', ownerName: 'Ana', ...person }],
+      }),
+    );
+    const api = createApiClient({
+      baseUrl: 'https://www.arcanakin.com.br',
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect((await api.ranking.elo('g1')).people[0]).toMatchObject({ name: 'Ana', rating: 1516 });
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://www.arcanakin.com.br/api/v1/groups/g1/elo');
+  });
+
   it('importar lista para a coleção', async () => {
     const fetchMock = vi
       .fn()

@@ -4631,6 +4631,39 @@
         }
       }
     },
+    "/groups/{groupId}/elo": {
+      "get": {
+        "operationId": "getGroupsGroupIdElo",
+        "tags": [
+          "groups"
+        ],
+        "summary": "Força (ELO) de cada pessoa e de cada deck do grupo, só para análise (o ranking continua pelos pontos). Todo o histórico do grupo; só contam partidas de encontros com 3+ pessoas. Deck privado só aparece para o dono.",
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON. O formato de cada resposta está no cliente tipado (`packages/api-client`)."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/groups/{groupId}/events": {
       "get": {
         "operationId": "getGroupsGroupIdEvents",
