@@ -187,4 +187,18 @@ describe('Duel Commander (e DC500)', () => {
     });
     expect(DC500_CAP_BRL).toBe(500);
   });
+
+  it('mulligans: de 0 a 7, opcionais (17.9)', () => {
+    const base = [
+      { userId: 'a', result: 'win' as const, mulligans: 1 },
+      { userId: 'b', result: 'loss' as const, mulligans: null },
+    ];
+    expect(() => validateGame({ format: 'commander', players: base })).not.toThrow();
+    expect(() =>
+      validateGame({ format: 'commander', players: [{ ...base[0]!, mulligans: 8 }, base[1]!] }),
+    ).toThrow();
+    expect(() =>
+      validateGame({ format: 'commander', players: [{ ...base[0]!, mulligans: -1 }, base[1]!] }),
+    ).toThrow();
+  });
 });

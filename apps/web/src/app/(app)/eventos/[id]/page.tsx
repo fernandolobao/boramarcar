@@ -325,6 +325,7 @@ export default async function EventPage({ params }: Props) {
                                 deckId: p.deckId,
                                 team: p.team,
                                 eliminatedOrder: p.eliminatedOrder,
+                                mulligans: p.mulligans,
                               })),
                             }}
                           />

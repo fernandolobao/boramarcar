@@ -329,7 +329,7 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 
 - `deckPerformance` (`core/stats/deck-performance.ts`): vitórias, empates e a **chance esperada pelo tamanho das mesas** (média de 1 ÷ pessoas), turno médio e mais rápido das vitórias (com turno registrado), começando ou não (`games.first_player_id`), últimos resultados e confrontos por comandante dos oponentes: acima ou abaixo do esperado, com pelo menos 2 partidas.
 - `getDeckPerformance` (`db/services/deck-performance.ts`): o deck precisa estar visível para quem vê (dono, público ou do grupo com grupo em comum; rascunho só o dono); só partidas dos grupos de quem vê; comandante de deck privado de outra pessoa fica de fora. API `GET /api/v1/decks/:id/performance`; telas `DeckPerformanceSection` (site) e `DeckPerformanceCard` (app), na página do deck quando há partidas.
-- Falta: registrar mulligans na partida, para "vitórias por mulligan".
+- **Mulligans** (`game_players.mulligans`, 0 a 7, `null` = não registrado; validados em `validateGame`): campo opcional por pessoa no formulário da partida (site, em "mais detalhes"; app, no formulário e no fim do modo mesa). `byMulligans` agrupa as partidas com registro em 0, 1 e 2+.
 
 ## Procuro / Tenho (17.5)
 

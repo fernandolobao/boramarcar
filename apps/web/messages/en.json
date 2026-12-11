@@ -291,6 +291,9 @@
     "winningTurn": "Turn it ended",
     "duration": "Duration (minutes)",
     "eliminatedOrder": "Elimination order",
+    "mulligans": "Mulligans",
+    "mulligansHint": "How many mulligans each person took. Left blank, it doesn’t count toward the deck’s \"wins by mulligan\".",
+    "mulligansCount": "{count, plural, =1 {1 mulligan} other {# mulligans}}",
     "eliminatedOrderOf": "Elimination order for {name}",
     "eliminatedPosition": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} out",
     "notEliminated": "—",
@@ -3682,6 +3685,11 @@
     "worst": "Does worse against",
     "none": "Nothing out of the ordinary yet.",
     "vsRecord": "{wins} of {games} ({rate})",
+    "byMulligans": "Wins by mulligan",
+    "mulligan0": "No mulligan",
+    "mulligan1": "1 mulligan",
+    "mulligan2": "2 or more",
+    "mulliganRecord": "{rate} ({wins} of {games})",
     "note": "Only games from your groups. \"Expected\" is the chance of winning given how many people were at each table (25% at a table of 4). Matchups with fewer than 2 games are left out."
   }
 }

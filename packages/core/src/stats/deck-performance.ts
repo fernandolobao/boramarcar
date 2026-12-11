@@ -11,6 +11,8 @@ export interface DeckGame {
   winningTurn: number | null;
   /** Começou jogando? `null` quando ninguém registrou quem começou. */
   onThePlay: boolean | null;
+  /** Mulligans de quem pilotou (17.9); `null` = não registrado. */
+  mulligans?: number | null;
   /** Comandantes dos oponentes ("Atraxa" ou "Thrasios & Tymna"); decks ocultos ficam de fora. */
   opponents: readonly string[];
 }
@@ -43,6 +45,11 @@ export interface DeckPerformance extends RecordLine {
   worst: VsCommander[];
   /** Os últimos resultados, do mais recente ao mais antigo. */
   recent: GameResult[];
+  /**
+   * Vitórias por número de mulligans (0, 1 e 2 ou mais), só nas partidas em que os mulligans
+   * foram registrados; faixas sem partida ficam de fora.
+   */
+  byMulligans: (RecordLine & { mulligans: 0 | 1 | 2 })[];
 }
 
 const line = (games: number, wins: number): RecordLine => ({
@@ -108,5 +115,18 @@ export function deckPerformance(
     best,
     worst,
     recent: sorted.slice(0, options.recent ?? 10).map((g) => g.result),
+    byMulligans: ([0, 1, 2] as const).flatMap((m) => {
+      const bucket = sorted.filter(
+        (g) => g.mulligans != null && (m === 2 ? g.mulligans >= 2 : g.mulligans === m),
+      );
+      return bucket.length
+        ? [
+            {
+              mulligans: m,
+              ...line(bucket.length, bucket.filter((g) => g.result === 'win').length),
+            },
+          ]
+        : [];
+    }),
   };
 }

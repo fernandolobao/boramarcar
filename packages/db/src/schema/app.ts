@@ -495,6 +495,8 @@ export const gamePlayers = pgTable(
     team: integer('team'),
     /** 1 = primeiro a ser eliminado. */
     eliminatedOrder: integer('eliminated_order'),
+    /** Quantos mulligans a pessoa fez nesta partida (17.9); `null` = não registrado. */
+    mulligans: integer('mulligans'),
   },
   (t) => [
     primaryKey({ columns: [t.gameId, t.userId] }),

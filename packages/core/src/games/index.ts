@@ -127,7 +127,12 @@ export interface GamePlayerInput extends GamePlayerResult {
   team?: number | null;
   /** Ordem de eliminação: 1 = primeiro a sair. Vencedores não têm. */
   eliminatedOrder?: number | null;
+  /** Mulligans feitos (0 a 7); `null` ou ausente = não registrado (17.9). */
+  mulligans?: number | null;
 }
+
+/** Mais mulligans que isso não cabe (com 7, a mão fica sem cartas). */
+export const MAX_MULLIGANS = 7;
 
 export interface GameDetailsInput {
   format: GameFormat;
@@ -182,6 +187,15 @@ export function validateGame(input: GameDetailsInput): void {
   }
   if (players.some((p) => p.result === 'win' && p.eliminatedOrder != null)) {
     throw new DomainError('invalid_input', 'Quem venceu não foi eliminado');
+  }
+  if (
+    players.some(
+      (p) =>
+        p.mulligans != null &&
+        (!Number.isInteger(p.mulligans) || p.mulligans < 0 || p.mulligans > MAX_MULLIGANS),
+    )
+  ) {
+    throw new DomainError('invalid_input', 'Número de mulligans inválido');
   }
 }
 

@@ -38,6 +38,8 @@ export interface GameInitial {
     deckId: string | null;
     team: number | null;
     eliminatedOrder: number | null;
+    /** Mulligans (17.9); `null` = não registrado. Partidas antigas não têm. */
+    mulligans?: number | null;
   }[];
 }
 
@@ -105,6 +107,9 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
       initial?.players.map((p) => [p.userId, p.eliminatedOrder?.toString() ?? '']) ?? [],
     ),
   );
+  const [mulligansBy, setMulligansBy] = useState<Record<string, number | null>>(() =>
+    Object.fromEntries(initial?.players.map((p) => [p.userId, p.mulligans ?? null]) ?? []),
+  );
   const [firstPlayerId, setFirstPlayerId] = useState(initial?.firstPlayerId ?? '');
   const [winningTurn, setWinningTurn] = useState<number | null>(initial?.winningTurn ?? null);
   const [duration, setDuration] = useState<number | null>(initial?.durationMinutes ?? null);
@@ -145,6 +150,7 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
           // Rascunho escolhido e depois troca para outro tipo de jogo: não vai junto.
           deckId: deckAllowed(players, format, userId, deckBy[userId]) ? deckBy[userId]! : null,
           eliminatedOrder: result === 'win' ? null : toNumber(eliminatedBy[userId] ?? ''),
+          mulligans: mulligansBy[userId] ?? null,
         };
       }),
     }),
@@ -162,6 +168,7 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
       winner,
       deckBy,
       eliminatedBy,
+      mulligansBy,
       players,
     ],
   );
@@ -415,6 +422,25 @@ export function GameForm({ players, defaultFormat, eventId, gameId, initial, onS
             </div>
           </fieldset>
         )}
+        {/* Mulligans (17.9): opcional; em branco = não registrado (não conta como zero). */}
+        <fieldset className="mt-4">
+          <legend className="label">{t('mulligans')}</legend>
+          <p className="muted mb-2 text-sm">{t('mulligansHint')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {ordered.map((p) => (
+              <div key={p.userId}>
+                <NumberField
+                  id={`${id}-mull-${p.userId}`}
+                  label={p.name}
+                  value={mulligansBy[p.userId] ?? null}
+                  onChange={(v) => setMulligansBy((prev) => ({ ...prev, [p.userId]: v }))}
+                  min={0}
+                  max={7}
+                />
+              </div>
+            ))}
+          </div>
+        </fieldset>
       </details>
 
       <div>
