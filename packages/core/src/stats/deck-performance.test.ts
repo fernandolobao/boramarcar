@@ -79,4 +79,18 @@ describe('desempenho do deck (17.9)', () => {
     ]);
     expect(p.recent).toEqual(['win', 'loss']);
   });
+
+  it('vitórias por mulligan (0, 1, 2+), só com mulligans registrados', () => {
+    const p = deckPerformance([
+      game({ result: 'win', mulligans: 0 }),
+      game({ result: 'loss', mulligans: 0 }),
+      game({ result: 'win', mulligans: 2 }),
+      game({ result: 'loss', mulligans: 3 }),
+      game({ result: 'win' }),
+    ]);
+    expect(p.byMulligans).toEqual([
+      { mulligans: 0, games: 2, wins: 1, winRate: 0.5 },
+      { mulligans: 2, games: 2, wins: 1, winRate: 0.5 },
+    ]);
+  });
 });

@@ -51,6 +51,10 @@ describe('GameForm', () => {
     fireEvent.change(screen.getByLabelText('Turno em que acabou'), { target: { value: '9' } });
     fireEvent.blur(screen.getByLabelText('Turno em que acabou'));
     pick('Caio', '1º a sair');
+    // Mulligans (17.9): a Ana fez 1; os outros ficam em branco (não registrado).
+    const mulligans = screen.getByRole('group', { name: 'Mulligans' });
+    fireEvent.change(within(mulligans).getByLabelText('Ana'), { target: { value: '1' } });
+    fireEvent.blur(within(mulligans).getByLabelText('Ana'));
     fireEvent.click(submit);
 
     await waitFor(() => expect(lastCall().url).toBe('/api/v1/events/e1/games'));
@@ -65,10 +69,17 @@ describe('GameForm', () => {
         result: 'win',
         deckId: 'omnath',
         eliminatedOrder: null,
+        mulligans: 1,
       },
-      { userId: 'bia', seat: 2, team: null, result: 'loss', deckId: null, eliminatedOrder: null },
-      { userId: 'caio', seat: 3, team: null, result: 'loss', deckId: null, eliminatedOrder: 1 },
-      { userId: 'dani', seat: 4, team: null, result: 'loss', deckId: null, eliminatedOrder: null },
+      ...(['bia', 'caio', 'dani'] as const).map((userId, i) => ({
+        userId,
+        seat: i + 2,
+        team: null,
+        result: 'loss',
+        deckId: null,
+        eliminatedOrder: userId === 'caio' ? 1 : null,
+        mulligans: null,
+      })),
     ]);
     expect(await screen.findByRole('status')).toHaveTextContent('Partida salva.');
   });

@@ -75,6 +75,24 @@ export async function DeckPerformanceSection({ performance: p }: { performance: 
           }
         />
       </dl>
+      {/* Vitórias por mulligan (17.9): só partidas com os mulligans registrados. */}
+      {p.byMulligans.length > 0 && (
+        <div className="space-y-1.5">
+          <h3 className="font-semibold">{t('byMulligans')}</h3>
+          <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            {p.byMulligans.map((m) => (
+              <li key={m.mulligans}>
+                <span className="font-medium">{t(`mulligan${m.mulligans}`)}: </span>
+                {t('mulliganRecord', {
+                  rate: percent(m.winRate),
+                  wins: m.wins,
+                  games: m.games,
+                })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {p.recent.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <h3 className="font-semibold">{t('recent')}</h3>

@@ -10,6 +10,8 @@ export interface GamePlayerView {
   result: 'win' | 'loss' | 'draw';
   team: number | null;
   eliminatedOrder: number | null;
+  /** Mulligans (17.9); `null` = não registrado. */
+  mulligans?: number | null;
   deckName: string | null;
   deck: {
     artUri: string | null;
@@ -86,6 +88,9 @@ export function GamePlayers({
                         · {t(`result.${p.result}`)}
                         {p.eliminatedOrder != null &&
                           ` · ${t('eliminatedPosition', { position: p.eliminatedOrder })}`}
+                        {p.mulligans != null &&
+                          p.mulligans > 0 &&
+                          ` · ${t('mulligansCount', { count: p.mulligans })}`}
                       </span>
                     </p>
                     {p.deckName && (

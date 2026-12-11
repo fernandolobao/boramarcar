@@ -27,6 +27,8 @@ export const gameSchema = z.object({
         seat: z.number().int().min(1).max(8).nullish(),
         team: z.number().int().min(1).max(4).nullish(),
         eliminatedOrder: z.number().int().min(1).max(8).nullish(),
+        /** Mulligans feitos (17.9); ausente = não registrado. */
+        mulligans: z.number().int().min(0).max(7).nullish(),
       }),
     )
     .min(2)
