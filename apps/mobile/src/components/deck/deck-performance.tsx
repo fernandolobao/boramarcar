@@ -98,6 +98,33 @@ export function DeckPerformanceCard({ deckId }: { deckId: string }) {
             }
           />
         </View>
+        {/* Vitórias por mulligan (17.9): só partidas com os mulligans registrados. */}
+        {p.byMulligans.length > 0 && (
+          <View style={{ gap: 4 }}>
+            <AppText accessibilityRole="header" style={{ fontWeight: '700' }}>
+              {t('perfByMulligans')}
+            </AppText>
+            {p.byMulligans.map((m) => (
+              <AppText key={m.mulligans}>
+                <AppText style={{ fontWeight: '600' }}>
+                  {t(
+                    m.mulligans === 0
+                      ? 'perfMulligan0'
+                      : m.mulligans === 1
+                        ? 'perfMulligan1'
+                        : 'perfMulligan2',
+                  )}
+                  :{' '}
+                </AppText>
+                {t('perfMulliganRecord', {
+                  rate: formatPercent(m.winRate),
+                  wins: m.wins,
+                  games: m.games,
+                })}
+              </AppText>
+            ))}
+          </View>
+        )}
         {(p.best.length > 0 || p.worst.length > 0) && (
           <View style={{ gap: 10 }}>
             <View style={{ gap: 4 }}>

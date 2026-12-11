@@ -330,6 +330,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'Na página do deck, "Desempenho nas partidas" mostra as vitórias e, ao lado, o esperado pelo tamanho das mesas (numa mesa de 4, 25%): assim dá para saber se o deck está acima ou abaixo do normal.',
               'Também aparecem o turno médio e o mais rápido das vitórias (quando o turno é registrado), as vitórias começando ou não (quando quem começou é registrado), as últimas partidas e os comandantes contra quem o deck vai melhor ou pior (com pelo menos 2 partidas contra cada um).',
               'Só contam as partidas dos grupos de quem está vendo, e o comandante de um deck privado de outra pessoa fica de fora.',
+              'Para ver as vitórias por mulligan (sem mulligan, 1, 2 ou mais), registre quantos mulligans cada pessoa fez: no formulário da partida, em "mais detalhes", ou no fim do modo mesa. Em branco não conta como zero: a partida fica fora dessa conta.',
             ],
           },
           {
@@ -415,10 +416,10 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'navegar-cartas',
             question: 'Como passo de uma carta para a outra no deck?',
             intro: [
-              'Abra uma carta do deck: as setas dos lados da janela (no celular, a barra embaixo) passam para a anterior e a próxima; também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular. A ordem é a da página, escolhida em "Ordem": número de coleção (padrão), nome ou valor de mana. Na coleção é igual, na ordem e nos filtros escolhidos.',
+              'Abra uma carta do deck: as setas dos lados da janela (no celular, a barra embaixo) passam para a anterior e a próxima; também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular. A ordem é a da página, escolhida em "Ordenar por": número de coleção (padrão), nome ou valor de mana. Na coleção é igual, na ordem e nos filtros escolhidos.',
             ],
             notes: [
-              'No app, deslize a carta para o lado ou toque em Anterior/Próxima embaixo (no deck e na coleção); no deck, a ordem se escolhe em "Ordem".',
+              'No app, deslize a carta para o lado ou toque em Anterior/Próxima embaixo (no deck e na coleção); no deck, a ordem se escolhe em "Ordenar por".',
             ],
           },
         ],
@@ -436,11 +437,11 @@ export const HELP: Record<HelpLocale, HelpContent> = {
           },
           {
             id: 'forca-elo',
-            question: 'O que é a força (ELO) no Ranking?',
+            question: 'O que é o rating (ELO) no Ranking?',
             intro: [
               'É um número que mostra como cada pessoa (e cada deck) vem jogando contra quem estava na mesa. Por enquanto é só para análise: a ordem do ranking continua pelos pontos.',
-              'Todo mundo começa com 1500. Quem vence ganha força de cada pessoa que perdeu na mesa, e quem perde cede; ganhar de quem tem força alta rende mais. Numa mesa de 4, vencer vale o mesmo que vencer um 1×1 (o ganho é dividido entre os adversários).',
-              'Só contam partidas de encontros com 3 ou mais pessoas, e a força não zera com a temporada. Com menos de 5 partidas, ela aparece como provisória. A força dos decks é calculada do mesmo jeito, contra os decks da mesa (deck privado só aparece para o dono). Em "Como funciona", no próprio Ranking, está a explicação com um exemplo.',
+              'Todo mundo começa com 1500. Quem vence ganha pontos de rating de cada pessoa que perdeu na mesa, e quem perde cede; ganhar de quem tem rating alto rende mais. Numa mesa de 4, vencer vale o mesmo que vencer um 1×1 (o ganho é dividido entre os adversários).',
+              'Só contam partidas de encontros com 3 ou mais pessoas, e o rating não zera com a temporada. Com menos de 5 partidas, ele aparece como provisório. O rating dos decks é calculado do mesmo jeito, contra os decks da mesa (deck privado só aparece para o dono). Em "Como funciona", no próprio Ranking, está a explicação com um exemplo.',
             ],
           },
           {
@@ -886,6 +887,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
               'On the deck page, "Game performance" shows the wins and, next to them, what table sizes predict (25% at a table of 4), so you can tell whether the deck is above or below normal.',
               'It also shows the average and fastest winning turn (when the turn is recorded), wins going first or not (when who went first is recorded), the last games and the commanders the deck does better or worse against (with at least 2 games against each).',
               'Only games from the viewer’s groups count, and the commander of someone else’s private deck is left out.',
+              'To see wins by mulligan (no mulligan, 1, 2 or more), record how many mulligans each person took: in the game form, under "more details", or at the end of table mode. Blank isn’t zero: that game is left out of this count.',
             ],
           },
           {
@@ -971,10 +973,10 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'navegar-cartas',
             question: 'How do I move from one card to the next in a deck?',
             intro: [
-              'Open a deck card: the arrows beside the window (on a phone, the bar at the bottom) go to the previous and next card; also with the ← → keys, or by swiping the card sideways on a phone. The order is the page order, chosen in "Order": collector number (default), name or mana value. The collection works the same way, in the chosen order and filters.',
+              'Open a deck card: the arrows beside the window (on a phone, the bar at the bottom) go to the previous and next card; also with the ← → keys, or by swiping the card sideways on a phone. The order is the page order, chosen in "Sort by": collector number (default), name or mana value. The collection works the same way, in the chosen order and filters.',
             ],
             notes: [
-              'In the app, swipe the card sideways or tap Previous/Next at the bottom (in the deck and the collection); in the deck, the order is chosen in "Order".',
+              'In the app, swipe the card sideways or tap Previous/Next at the bottom (in the deck and the collection); in the deck, the order is chosen in "Sort by".',
             ],
           },
         ],
@@ -992,11 +994,11 @@ export const HELP: Record<HelpLocale, HelpContent> = {
           },
           {
             id: 'forca-elo',
-            question: 'What is strength (ELO) in the Ranking?',
+            question: 'What is the rating (ELO) in the Ranking?',
             intro: [
               'It’s a number that shows how each person (and each deck) has been doing against whoever was at the table. For now it’s for analysis only: the ranking is still ordered by points.',
-              'Everyone starts at 1500. Whoever wins gains strength from each person who lost at the table, and the losers give it up; beating someone strong gains more. At a table of 4, winning is worth the same as winning a 1v1 (the gain is split among the opponents).',
-              'Only games from meetups with 3 or more people count, and strength doesn’t reset with the season. With fewer than 5 games, it shows as provisional. Deck strength is calculated the same way, against the decks at the table (a private deck only shows up for its owner). "How it works", in the Ranking itself, has the explanation with an example.',
+              'Everyone starts at 1500. Whoever wins gains rating points from each person who lost at the table, and the losers give it up; beating someone rated high gains more. At a table of 4, winning is worth the same as winning a 1v1 (the gain is split among the opponents).',
+              'Only games from meetups with 3 or more people count, and the rating doesn’t reset with the season. With fewer than 5 games, it shows as provisional. Deck rating is calculated the same way, against the decks at the table (a private deck only shows up for its owner). "How it works", in the Ranking itself, has the explanation with an example.',
             ],
           },
           {

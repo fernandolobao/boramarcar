@@ -45,6 +45,7 @@ export async function getDeckPerformance(
       firstPlayerId: games.firstPlayerId,
       pilotId: gamePlayers.userId,
       result: gamePlayers.result,
+      mulligans: gamePlayers.mulligans,
     })
     .from(gamePlayers)
     .innerJoin(games, eq(games.id, gamePlayers.gameId))
@@ -82,6 +83,7 @@ export async function getDeckPerformance(
       players: table.length,
       winningTurn: g.winningTurn,
       onThePlay: g.firstPlayerId ? g.firstPlayerId === g.pilotId : null,
+      mulligans: g.mulligans,
       opponents: table
         .filter((p) => p.userId !== g.pilotId)
         .flatMap((p) => {

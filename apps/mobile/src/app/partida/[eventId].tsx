@@ -12,6 +12,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { TextField } from '@/components/fields';
+import { MulliganFields, parseMulligans } from '@/components/mulligan-fields';
 import { formatLabel } from '@/components/table/labels';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -78,6 +79,8 @@ export default function RecordGameScreen() {
   const [turn, setTurn] = useState('');
   const [duration, setDuration] = useState('');
   const [notes, setNotes] = useState('');
+  /** Mulligans de cada pessoa (17.9), opcional; em branco = não registrado. */
+  const [mulligans, setMulligans] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [filled, setFilled] = useState(false);
@@ -94,6 +97,11 @@ export default function RecordGameScreen() {
     setTurn(game.winningTurn ? String(game.winningTurn) : '');
     setDuration(game.durationMinutes ? String(game.durationMinutes) : '');
     setNotes(game.notes ?? '');
+    setMulligans(
+      Object.fromEntries(
+        ordered.map((p) => [p.userId, p.mulligans == null ? '' : String(p.mulligans)]),
+      ),
+    );
   }, [existing.data, gameId, filled]);
 
   if (setup.loading || (gameId && existing.loading)) return <Loading />;
@@ -158,10 +166,18 @@ export default function RecordGameScreen() {
       notes,
     });
     if (!built.ok) return setError(errorMessage(built.error));
+    // Mulligans (17.9): opcionais, por pessoa (em branco = não registrado).
+    const game = {
+      ...built.game,
+      players: built.game.players.map((p) => ({
+        ...p,
+        mulligans: parseMulligans(mulligans[p.userId]),
+      })),
+    };
     setSaving(true);
     try {
-      if (gameId) await api.games.update(gameId, built.game);
-      else await api.games.record(eventId, built.game);
+      if (gameId) await api.games.update(gameId, game);
+      else await api.games.record(eventId, game);
       // A tela do encontro recarrega ao voltar a ter o foco e mostra a partida nova.
       router.back();
     } catch (e) {
@@ -286,6 +302,11 @@ export default function RecordGameScreen() {
           multiline
           value={notes}
           onChangeText={setNotes}
+        />
+        <MulliganFields
+          players={players.map((userId) => ({ userId, name: nameOf(userId) }))}
+          values={mulligans}
+          onChange={(userId, v) => setMulligans((prev) => ({ ...prev, [userId]: v }))}
         />
       </Section>
 

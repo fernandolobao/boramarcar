@@ -249,6 +249,7 @@ export async function getEventDetail(db: Database, input: { eventId: string; use
           seat: gamePlayers.seat,
           team: gamePlayers.team,
           eliminatedOrder: gamePlayers.eliminatedOrder,
+          mulligans: gamePlayers.mulligans,
           deckId: gamePlayers.deckId,
           deckName: decks.name,
         })
@@ -389,6 +390,7 @@ async function prepareGame(db: Database, groupId: string, defaultFormat: string,
       seat: p.seat ?? null,
       team: p.team,
       eliminatedOrder: p.eliminatedOrder ?? null,
+      mulligans: p.mulligans ?? null,
     })),
   };
 }
