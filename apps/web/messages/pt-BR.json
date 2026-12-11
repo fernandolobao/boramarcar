@@ -446,7 +446,7 @@
     "cardsTitle": "Cartas",
     "view": "Modo de exibição",
     "views": {
-      "visual": "Visual",
+      "visual": "Galeria",
       "list": "Lista"
     },
     "types": {
@@ -578,7 +578,7 @@
     "carouselNextNone": "Próxima carta (esta é a última)",
     "carouselPosition": "{index} de {total}",
     "carouselHint": "Também pelas setas ← → do teclado ou deslizando a carta para o lado",
-    "sortLabel": "Ordem",
+    "sortLabel": "Ordenar por",
     "sort": { "number": "Número de coleção", "name": "Nome", "mana": "Valor de mana" },
     "showEnglish": "Ver em inglês (Oracle)",
     "showPortuguese": "Ver em português",

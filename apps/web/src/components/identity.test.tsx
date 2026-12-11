@@ -2,7 +2,7 @@
 import axe from 'axe-core';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import messages from '../../messages/pt-BR.json';
 import { DeckCards, type DeckLineView } from './deck-cards';
 import { IdentityFix } from './identity-fix';
@@ -50,6 +50,17 @@ const stubApi = () => {
   return calls;
 };
 
+beforeAll(() => {
+  // jsdom ainda não implementa <dialog> modal ("Adicionar carta" abre numa janela).
+  HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  };
+});
+
 describe('identidade de cor no editor (11.5)', () => {
   const lines = [
     line('Omnath, Locus of Mana', 'commander', ['G']),
@@ -84,6 +95,8 @@ describe('identidade de cor no editor (11.5)', () => {
         commanderLabel="Omnath, Locus of Mana"
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar carta' }));
+    const form = screen.getByRole('form', { name: 'Adicionar carta' });
     const filter = screen.getByRole('checkbox', {
       name: 'Só cartas da identidade de Omnath, Locus of Mana',
     });
@@ -98,7 +111,7 @@ describe('identidade de cor no editor (11.5)', () => {
     // Tentar adicionar uma carta vermelha: avisa e não adiciona ainda.
     fireEvent.change(input, { target: { value: 'Lightning Bolt' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Adicionar carta' }));
+      fireEvent.click(within(form).getByRole('button', { name: 'Adicionar carta' }));
     });
     expect(await screen.findByText(/está fora da identidade de Omnath/)).toBeInTheDocument();
     expect(calls.some((c) => c.url === '/api/v1/decks/d1/lines')).toBe(false);

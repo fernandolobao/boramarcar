@@ -203,6 +203,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'Cartas do deck mais arrumadas: "Adicionar carta" abre numa janela e a ordem e o modo de ver ficam numa barra, como na Coleção.',
+    en: 'A tidier deck card list: "Add card" opens in a window, and sort and view sit in one bar, like in Collection.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'Cartas em português com imagem em português: a edição em português aparece para escolher, e quem importa ou adiciona pelo nome em português já recebe essa edição.',
     en: 'Portuguese cards with Portuguese images: Portuguese printings can be chosen, and cards imported or added by their Portuguese name already come in that printing.',
   },
