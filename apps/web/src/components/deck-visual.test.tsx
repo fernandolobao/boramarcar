@@ -92,10 +92,9 @@ const audit = async (container: HTMLElement) =>
 describe('DeckCards', () => {
   it('modo visual agrupa por tipo, amplia a carta em diálogo e devolve o foco', async () => {
     const { container } = wrap(<DeckCards deckId="d" lines={lines} isOwner usdBrl={5.4} />);
-    expect(screen.getByRole('button', { name: 'Visual' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Galeria' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      // O dono adiciona cartas no topo; editar uma carta é pelo diálogo dela.
-      'Adicionar carta',
+      // O dono adiciona cartas pelo botão do título (numa janela); editar é pelo diálogo da carta.
       'Comandante (1)',
       'Criaturas (1)',
       'Terrenos (30)',
@@ -248,7 +247,10 @@ describe('editor de deck', () => {
   it('adiciona carta pela busca com autocompletar e teclado, somando ao que já existe', async () => {
     const calls = stubApi();
     const { container } = wrap(<DeckCards deckId="d1" lines={lines} isOwner />);
-    const input = screen.getByRole('combobox', { name: 'Carta' });
+    // "Adicionar carta" abre a janela com o formulário (como na Coleção).
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar carta' }));
+    const form = screen.getByRole('form', { name: 'Adicionar carta' });
+    const input = within(form).getByRole('combobox', { name: 'Carta' });
     fireEvent.change(input, { target: { value: 'sol' } });
     const listbox = await screen.findByRole('listbox', {}, { timeout: 2000 });
     expect(input).toHaveAttribute('aria-expanded', 'true');
@@ -269,7 +271,7 @@ describe('editor de deck', () => {
     fireEvent.change(screen.getByLabelText('Cópias'), { target: { value: '2' } });
     fireEvent.blur(screen.getByLabelText('Cópias'));
     fireEvent.click(screen.getByLabelText('Como proxy'));
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar carta' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar carta' }));
     await screen.findByText('Sol Ring adicionada.');
     // Só os POST: a busca do autocompletar pode terminar depois (CI lento) e virar a última chamada.
     const lastPost = () => calls.filter((c) => c.method === 'POST').at(-1);
@@ -282,7 +284,7 @@ describe('editor de deck', () => {
     // Carta que já está no deck: manda só as cópias novas; o servidor decide a pilha (a da edição
     // padrão), sem somar numa edição que a pessoa trocou.
     fireEvent.change(input, { target: { value: 'Forest' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar carta' }));
+    fireEvent.click(within(form).getByRole('button', { name: 'Adicionar carta' }));
     await vi.waitFor(() =>
       expect(lastPost()).toEqual({
         url: '/api/v1/decks/d1/lines',
@@ -696,9 +698,9 @@ describe('carrossel na janela da carta', () => {
           .replace(/ \(.*$/, ''),
       );
     expect(names()).toEqual(['Craterhoof Behemoth', 'Birds of Paradise', 'Avenger of Zendikar']);
-    pick('Ordem', 'Nome');
+    pick('Ordenar por', 'Nome');
     expect(names()).toEqual(['Avenger of Zendikar', 'Birds of Paradise', 'Craterhoof Behemoth']);
-    pick('Ordem', 'Valor de mana');
+    pick('Ordenar por', 'Valor de mana');
     expect(names()).toEqual(['Birds of Paradise', 'Avenger of Zendikar', 'Craterhoof Behemoth']);
   });
 });

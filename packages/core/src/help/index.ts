@@ -415,10 +415,10 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'navegar-cartas',
             question: 'Como passo de uma carta para a outra no deck?',
             intro: [
-              'Abra uma carta do deck: as setas dos lados da janela (no celular, a barra embaixo) passam para a anterior e a próxima; também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular. A ordem é a da página, escolhida em "Ordem": número de coleção (padrão), nome ou valor de mana. Na coleção é igual, na ordem e nos filtros escolhidos.',
+              'Abra uma carta do deck: as setas dos lados da janela (no celular, a barra embaixo) passam para a anterior e a próxima; também pelas setas ← → do teclado, ou deslizando a carta para o lado no celular. A ordem é a da página, escolhida em "Ordenar por": número de coleção (padrão), nome ou valor de mana. Na coleção é igual, na ordem e nos filtros escolhidos.',
             ],
             notes: [
-              'No app, deslize a carta para o lado ou toque em Anterior/Próxima embaixo (no deck e na coleção); no deck, a ordem se escolhe em "Ordem".',
+              'No app, deslize a carta para o lado ou toque em Anterior/Próxima embaixo (no deck e na coleção); no deck, a ordem se escolhe em "Ordenar por".',
             ],
           },
         ],
@@ -971,10 +971,10 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'navegar-cartas',
             question: 'How do I move from one card to the next in a deck?',
             intro: [
-              'Open a deck card: the arrows beside the window (on a phone, the bar at the bottom) go to the previous and next card; also with the ← → keys, or by swiping the card sideways on a phone. The order is the page order, chosen in "Order": collector number (default), name or mana value. The collection works the same way, in the chosen order and filters.',
+              'Open a deck card: the arrows beside the window (on a phone, the bar at the bottom) go to the previous and next card; also with the ← → keys, or by swiping the card sideways on a phone. The order is the page order, chosen in "Sort by": collector number (default), name or mana value. The collection works the same way, in the chosen order and filters.',
             ],
             notes: [
-              'In the app, swipe the card sideways or tap Previous/Next at the bottom (in the deck and the collection); in the deck, the order is chosen in "Order".',
+              'In the app, swipe the card sideways or tap Previous/Next at the bottom (in the deck and the collection); in the deck, the order is chosen in "Sort by".',
             ],
           },
         ],

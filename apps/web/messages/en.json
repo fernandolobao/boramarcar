@@ -446,7 +446,7 @@
     "cardsTitle": "Cards",
     "view": "View mode",
     "views": {
-      "visual": "Visual",
+      "visual": "Gallery",
       "list": "List"
     },
     "types": {
@@ -578,7 +578,7 @@
     "carouselNextNone": "Next card (this is the last)",
     "carouselPosition": "{index} of {total}",
     "carouselHint": "Also with the ← → keys or by swiping the card sideways",
-    "sortLabel": "Order",
+    "sortLabel": "Sort by",
     "sort": { "number": "Collector number", "name": "Name", "mana": "Mana value" },
     "showEnglish": "Show in English (Oracle)",
     "showPortuguese": "Show in Portuguese",
