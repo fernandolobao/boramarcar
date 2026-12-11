@@ -303,7 +303,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'importar-colecao',
             question: 'Como trago a minha coleção inteira de uma vez?',
             steps: [
-              'Na Coleção, abra "Importar lista".',
+              'Na Coleção, abra "Importar lista" (no app, cole a lista no campo; arquivo, só no site).',
               'Escolha um arquivo (planilha CSV ou texto) ou cole a lista no campo. O arquivo é lido no seu navegador e aparece no campo para você conferir.',
               'Planilha: a primeira linha precisa ter os nomes das colunas. São reconhecidas quantidade, nome, edição (código), número, foil e o id do Scryfall, em português ou inglês; as outras colunas são ignoradas.',
               'Texto: uma carta por linha, como na importação de deck ("2 Sol Ring (CMM) 400", "*F*" para foil). Proxies ficam de fora.',
@@ -860,7 +860,7 @@ export const HELP: Record<HelpLocale, HelpContent> = {
             id: 'importar-colecao',
             question: 'How do I bring my whole collection at once?',
             steps: [
-              'In Collection, open "Import a list".',
+              'In Collection, open "Import a list" (in the app, paste the list into the field; files only on the website).',
               'Pick a file (CSV spreadsheet or text) or paste the list into the field. The file is read in your browser and shows up in the field so you can check it.',
               'Spreadsheet: the first row must have the column names. Quantity, name, set (code), number, foil and Scryfall id are recognized, in English or Portuguese; other columns are ignored.',
               'Text: one card per line, like the deck import ("2 Sol Ring (CMM) 400", "*F*" for foil). Proxies are left out.',
