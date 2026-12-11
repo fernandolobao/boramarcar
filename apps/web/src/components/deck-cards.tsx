@@ -24,6 +24,7 @@ import { CardDialog } from './card-dialog';
 import { CardSearch } from './card-search';
 import { CardScanButton } from './card-scanner';
 import { flipCard } from './card-flip';
+import { ModalButton } from './modal-button';
 import { Icon } from './icons';
 import { ManaCost, ManaText } from './mana';
 import { printLabel, PrintPicker } from './print-picker';
@@ -242,17 +243,32 @@ export function DeckCards({
 
   return (
     <section className="card space-y-5" aria-labelledby="deck-cards-title">
+      {/* Como na Coleção: o título com "Adicionar carta" (numa janela) e, embaixo, a barra com a
+          ordem e o modo de ver. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="deck-cards-title" className="section-title mb-0">
           {t('cardsTitle')}
         </h2>
+        {isOwner && (
+          <ModalButton label={t('addCard')} icon="add" variant="primary">
+            <AddCardForm
+              deckId={deckId}
+              identity={identity}
+              commanderLabel={commanderLabel}
+              canScan={canScan}
+              lines={lines}
+            />
+          </ModalButton>
+        )}
+      </div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Select
+          label={t('sortLabel')}
+          value={order}
+          onChange={(v) => setOrder(v)}
+          options={CARD_ORDERS.map((o) => ({ value: o, label: t(`sort.${o}`) }))}
+        />
         <div className="flex flex-wrap items-end gap-2">
-          <Select
-            label={t('sortLabel')}
-            value={order}
-            onChange={(v) => setOrder(v)}
-            options={CARD_ORDERS.map((o) => ({ value: o, label: t(`sort.${o}`) }))}
-          />
           <div role="group" aria-label={t('view')} className="flex flex-wrap gap-2">
             {views.map((v) => (
               <button
@@ -269,16 +285,6 @@ export function DeckCards({
           </div>
         </div>
       </div>
-
-      {isOwner && (
-        <AddCardForm
-          deckId={deckId}
-          identity={identity}
-          commanderLabel={commanderLabel}
-          canScan={canScan}
-          lines={lines}
-        />
-      )}
 
       {groups.map((group) => (
         <section key={group.key} aria-labelledby={`${titleId}-${group.key}`}>
@@ -904,8 +910,8 @@ function AddCardForm({
 
   return (
     <form
-      className="grid gap-3 rounded-xl bg-ink-50 p-4 sm:grid-cols-[2fr_1fr_auto] lg:grid-cols-[2fr_1fr_auto_auto_auto] lg:items-end dark:bg-ink-800/60"
-      aria-labelledby={`${id}-title`}
+      className="space-y-4"
+      aria-label={t('addCard')}
       onSubmit={async (e) => {
         e.preventDefault();
         if (!name.trim()) return;
@@ -917,11 +923,8 @@ function AddCardForm({
         add(board);
       }}
     >
-      <h3 id={`${id}-title`} className="font-semibold sm:col-span-3 lg:col-span-5">
-        {t('addCard')}
-      </h3>
       {canScan && (
-        <div className="sm:col-span-3 lg:col-span-5">
+        <div>
           <CardScanButton
             onAdd={async (cards) => {
               if (!(await confirmUnlink())) return;
@@ -963,7 +966,7 @@ function AddCardForm({
       )}
       {/* Antes da busca: o filtro muda as sugestões (ordem de leitura e de foco). */}
       {identity && (
-        <div className="sm:col-span-3 lg:col-span-5">
+        <div>
           <Checkbox
             label={ti('onlyIdentity', { commander: commanderLabel })}
             checked={onlyIdentity}
@@ -987,7 +990,7 @@ function AddCardForm({
         }}
         identity={identity && onlyIdentity ? identity.join('') || 'C' : undefined}
       />
-      <div>
+      <div className="grid gap-3 sm:grid-cols-2">
         <Select
           label={t('board')}
           id={`${id}-board`}
@@ -995,8 +998,6 @@ function AddCardForm({
           onChange={(v) => setBoard(v as DeckBoard)}
           options={[...DECK_BOARDS.map((b) => ({ value: String(b), label: t(`boards.${b}`) }))]}
         />
-      </div>
-      <div>
         <NumberField
           id={`${id}-qty`}
           label={t('copies')}
@@ -1007,11 +1008,11 @@ function AddCardForm({
         />
       </div>
       <Checkbox label={t('addAsProxy')} checked={proxy} onChange={setProxy} />
-      <button className="btn-primary" disabled={pending || !name.trim()}>
+      <button className="btn-primary w-full sm:w-auto" disabled={pending || !name.trim()}>
         <Icon name="add" />
         {warning && playing ? ti('addAnyway') : t('addCard')}
       </button>
-      <div className="space-y-2 sm:col-span-3 lg:col-span-5" aria-live="polite">
+      <div className="space-y-2" aria-live="polite">
         {warning && playing && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line-strong bg-surface p-3 text-sm">
             <Icon name="warning" className="size-4 shrink-0 text-danger" />

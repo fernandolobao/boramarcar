@@ -44,7 +44,7 @@ function Disclosure({
 }
 
 /**
- * Força (ELO) no Ranking do app, como no site: só para análise (a ordem do ranking continua pelos
+ * Rating (ELO) no Ranking do app, como no site: só para análise (a ordem do ranking continua pelos
  * pontos), com a explicação à vista e "Como funciona" recolhido; decks também recolhidos.
  */
 export function EloCard({ groupId }: { groupId: string }) {
@@ -103,10 +103,15 @@ export function EloCard({ groupId }: { groupId: string }) {
               }}
             >
               <AppText style={{ flex: 1, fontWeight: '600' }}>{p.name}</AppText>
-              <AppText style={{ fontVariant: ['tabular-nums'] }}>
-                {p.rating}
-                {p.provisional ? ` ${t('eloProvisional')}` : ''}
-              </AppText>
+              {/* "provisório" embaixo do número: os números ficam alinhados. */}
+              <View style={{ alignItems: 'flex-end' }}>
+                <AppText style={{ fontVariant: ['tabular-nums'] }}>{p.rating}</AppText>
+                {p.provisional ? (
+                  <AppText muted style={{ fontSize: 12 }}>
+                    {t('eloProvisional')}
+                  </AppText>
+                ) : null}
+              </View>
               <AppText muted style={{ width: 40, textAlign: 'right' }}>
                 {signed(p.last)}
               </AppText>
@@ -139,10 +144,14 @@ export function EloCard({ groupId }: { groupId: string }) {
                   <AppText style={{ fontWeight: '600' }}>{d.name}</AppText>
                   <AppText muted>{d.ownerName}</AppText>
                 </View>
-                <AppText style={{ fontVariant: ['tabular-nums'] }}>
-                  {d.rating}
-                  {d.provisional ? ` ${t('eloProvisional')}` : ''}
-                </AppText>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <AppText style={{ fontVariant: ['tabular-nums'] }}>{d.rating}</AppText>
+                  {d.provisional ? (
+                    <AppText muted style={{ fontSize: 12 }}>
+                      {t('eloProvisional')}
+                    </AppText>
+                  ) : null}
+                </View>
               </Pressable>
             ))}
         </>

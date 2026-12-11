@@ -325,7 +325,7 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - `cardRules` (`server/card-rules.ts`) e `GET /api/v1/cards/rules?name=&locale=`: a carta (cache; senão, Scryfall), o texto em português de `card_translations` quando houver, `abilityParts`, palavras-chave (`glossaryKeywordsIn`) e as decisões oficiais (`fetchScryfallRulings`, em `cachedExternal` por 7 dias, com orçamento de 4 s: sem resposta, `rulings: null`).
 - Telas: `CardRules` no menu do modo mesa (site, numa janela; app, como o Glossário), com os comandantes da mesa como atalho.
 
-## Força (ELO), só para análise
+## Rating (ELO), só para análise
 
 - **O que é**: `computeElo` (`core/ranking/elo.ts`), a variante E0 da proposta `docs/propostas/2026-12-09-ranking-equilibrado.md`: início 1500; numa partida de _n_, pares vencedor × perdedor (empate meio a meio, dois perdedores não disputam) com K 32 ÷ (_n_ − 1), as variações calculadas com as forças de antes da partida; só partidas de encontros em que jogaram 3+ pessoas (`eloGames`); todo o histórico do grupo, em ordem de data; "provisória" com menos de 5 partidas. A mesma conta vale para decks (contra os decks da mesa).
 - **Só análise**: a ordem do ranking continua pelos pontos (`computeStandings`). A troca para a proposta D0 fica para quando o dono pedir.

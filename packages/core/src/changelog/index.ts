@@ -203,6 +203,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   },
   {
     date: '2026-12-10',
+    pt: 'Cartas do deck mais arrumadas: "Adicionar carta" abre numa janela e a ordem e o modo de ver ficam numa barra, como na Coleção.',
+    en: 'A tidier deck card list: "Add card" opens in a window, and sort and view sit in one bar, like in Collection.',
+  },
+  {
+    date: '2026-12-10',
     pt: 'Cartas em português com imagem em português: a edição em português aparece para escolher, e quem importa ou adiciona pelo nome em português já recebe essa edição.',
     en: 'Portuguese cards with Portuguese images: Portuguese printings can be chosen, and cards imported or added by their Portuguese name already come in that printing.',
   },
@@ -340,11 +345,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-19',
     pt: 'Eventos de loja: a loja publica torneios e noites livres com vagas, premiação e regras; você se inscreve pelo site ou pelo código do balcão, e a lista de espera anda sozinha.',
     en: 'Store events: stores post tournaments and open-play nights with spots, prizes and rules; sign up on the site or with the counter code, and the waitlist moves on its own.',
-  },
-  {
-    date: '2026-12-10',
-    pt: 'Força (ELO) no Ranking: um número para cada pessoa e cada deck que mostra como vêm jogando contra quem estava na mesa, com a explicação na tela. A ordem do ranking continua pelos pontos.',
-    en: 'Strength (ELO) in the Ranking: a number for each person and deck showing how they’ve been doing against whoever was at the table, explained on screen. The ranking is still ordered by points.',
   },
   {
     date: '2026-11-25',
@@ -775,6 +775,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-11-26',
     pt: 'Ranking explicado: o botão ⓘ ao lado do título mostra como os pontos são contados e como funciona o desempate (site e app).',
     en: 'The ranking explained: the ⓘ button next to the title shows how points are counted and how ties are broken (site and app).',
+  },
+  {
+    date: '2026-12-10',
+    pt: 'Rating (ELO) no Ranking: um número para cada pessoa e cada deck que mostra como vêm jogando contra quem estava na mesa, com a explicação na tela. A ordem do ranking continua pelos pontos.',
+    en: 'Rating (ELO) in the Ranking: a number for each person and deck showing how they’ve been doing against whoever was at the table, explained on screen. The ranking is still ordered by points.',
   },
   {
     date: '2026-11-19',
