@@ -1446,6 +1446,16 @@ const pt = {
   perfVsRecord: '{wins} de {games} ({rate})',
   perfNote:
     'Só partidas dos seus grupos. "Esperado" é a chance de vencer pelo número de pessoas em cada mesa (25% numa mesa de 4). Confrontos com menos de 2 partidas ficam de fora.',
+  importTitle: 'Importar lista',
+  importIntro:
+    'Cole a lista para trazer muitas cartas de uma vez: uma por linha, como na importação de deck ("2 Sol Ring (CMM) 400", "*F*" para foil), ou o conteúdo de uma planilha CSV com cabeçalho (quantidade, nome, edição, número, foil). Proxies ficam de fora; as cópias somam com as que você já tem.',
+  importText: 'Lista',
+  importSubmit: 'Importar para a coleção',
+  importing: 'Importando…',
+  importAddedOne: '1 cópia entrou na coleção ({lines} carta).',
+  importAddedMany: '{copies} cópias entraram na coleção ({lines} cartas).',
+  importNotFound: 'Não achamos: {names}. Confira os nomes e importe só essas de novo.',
+  importError: 'Não deu para importar a lista. Confira o texto e tente de novo.',
   wantsTitle: 'Procuro / Tenho',
   wantsIntro:
     'O que você procura vem dos seus decks: as proxies dos decks prontos e, nos rascunhos, as cartas que você ainda não tem livres. Veja o que falta em cada deck e, na aba Decks, o resumo.',
@@ -3017,6 +3027,16 @@ const en: Messages = {
   perfVsRecord: '{wins} of {games} ({rate})',
   perfNote:
     'Only games from your groups. "Expected" is the chance of winning given how many people were at each table (25% at a table of 4). Matchups with fewer than 2 games are left out.',
+  importTitle: 'Import a list',
+  importIntro:
+    'Paste the list to bring many cards at once: one per line, like the deck import ("2 Sol Ring (CMM) 400", "*F*" for foil), or the contents of a CSV spreadsheet with a header row (quantity, name, set, number, foil). Proxies are left out; copies add to the ones you already have.',
+  importText: 'List',
+  importSubmit: 'Import to collection',
+  importing: 'Importing…',
+  importAddedOne: '1 copy was added to your collection ({lines} card).',
+  importAddedMany: '{copies} copies were added to your collection ({lines} cards).',
+  importNotFound: 'We couldn’t find: {names}. Check the names and import just those again.',
+  importError: 'We couldn’t import the list. Check the text and try again.',
   wantsTitle: 'Wanted / Have',
   wantsIntro:
     'What you’re looking for comes from your decks: the proxies in finished decks and, in drafts, the cards you don’t have free yet. See what’s missing in each deck and the summary in the Decks tab.',

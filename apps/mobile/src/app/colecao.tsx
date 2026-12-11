@@ -19,6 +19,7 @@ import { ConfirmButton } from '@/components/confirm-button';
 import { TextField } from '@/components/fields';
 import { Tip } from '@/components/tip';
 import { WantsPanel } from '@/components/wants-panel';
+import { CollectionImport } from '@/components/collection-import';
 import { ManaText } from '@/components/mana';
 import { AppText, Button, Card, ErrorState, Loading, styles } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -415,6 +416,8 @@ export default function CollectionScreen() {
                 void collection.refresh();
               }}
             />
+            {/* A lista inteira de uma vez (como no site), recolhida. */}
+            <CollectionImport onImported={() => void collection.refresh()} />
             {/* Procuro / Tenho (17.5), como no site. */}
             <WantsPanel />
             <Card style={{ gap: 12 }}>
