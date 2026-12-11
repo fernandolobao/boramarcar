@@ -21,7 +21,7 @@ export interface EloView {
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
 /**
- * Força (ELO) no Ranking, só para análise: a ordem da tabela de cima continua pelos pontos. A
+ * Rating (ELO) no Ranking, só para análise: a ordem da tabela de cima continua pelos pontos. A
  * explicação fica à vista (o que é) e em "Como funciona" (as regras); a lista de decks, recolhida.
  */
 export async function EloSection({ view, viewerId }: { view: EloView; viewerId: string }) {
@@ -90,10 +90,11 @@ export async function EloSection({ view, viewerId }: { view: EloView; viewerId: 
                         {p.name}
                       </Link>
                     </th>
-                    <td className="py-2 pr-2 text-right">
+                    {/* "provisório" embaixo do número: a coluna fica alinhada. */}
+                    <td className="py-2 pr-2 text-right align-top">
                       {p.rating}
                       {p.provisional && (
-                        <span className="muted ms-1 text-xs font-normal">{t('provisional')}</span>
+                        <span className="muted block text-xs font-normal">{t('provisional')}</span>
                       )}
                     </td>
                     <td className="py-2 pr-2 text-right">{p.games}</td>
@@ -142,7 +143,7 @@ export async function EloSection({ view, viewerId }: { view: EloView; viewerId: 
                     <td className="py-2 pr-2 text-right">
                       {d.rating}
                       {d.provisional && (
-                        <span className="muted ms-1 text-xs">{t('provisional')}</span>
+                        <span className="muted block text-xs">{t('provisional')}</span>
                       )}
                     </td>
                     <td className="py-2 text-right">{d.games}</td>

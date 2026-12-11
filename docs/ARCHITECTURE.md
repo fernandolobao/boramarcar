@@ -319,7 +319,7 @@ Toda página fora da navegação principal (deck, encontro, jogador, perfil, con
 - **Sequência e ranking**: sequência = dias seguidos com resposta, certa ou errada (se hoje ainda não respondeu, conta até ontem). Ranking do mês = acertos no mês entre a pessoa e quem divide grupo com ela; zera todo mês. Entra na exportação de dados e some com a conta.
 - **Telas**: `/aprender/desafio-do-dia` (com login; a mesa usa `ChallengeArea`, com os nomes das cartas abrindo a carta), cartão no Painel e chamada em Aprender; no app, `aprender/desafio-do-dia`, `DailyCard` no Painel e o cartão em Aprender. API `GET /me/daily?locale=`, `POST /me/daily`.
 
-## Força (ELO), só para análise
+## Rating (ELO), só para análise
 
 - **O que é**: `computeElo` (`core/ranking/elo.ts`), a variante E0 da proposta `docs/propostas/2026-12-09-ranking-equilibrado.md`: início 1500; numa partida de _n_, pares vencedor × perdedor (empate meio a meio, dois perdedores não disputam) com K 32 ÷ (_n_ − 1), as variações calculadas com as forças de antes da partida; só partidas de encontros em que jogaram 3+ pessoas (`eloGames`); todo o histórico do grupo, em ordem de data; "provisória" com menos de 5 partidas. A mesma conta vale para decks (contra os decks da mesa).
 - **Só análise**: a ordem do ranking continua pelos pontos (`computeStandings`). A troca para a proposta D0 fica para quando o dono pedir.

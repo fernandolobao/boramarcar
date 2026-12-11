@@ -3,9 +3,9 @@ import { AUTH_STATE } from './support/global-setup';
 
 test.use({ storageState: AUTH_STATE });
 
-test('Ranking mostra a força (ELO), só para análise, com a explicação', async ({ page }) => {
+test('Ranking mostra o rating (ELO), só para análise, com a explicação', async ({ page }) => {
   await page.goto('/ranking');
-  const section = page.getByRole('region', { name: 'Força (ELO)' });
+  const section = page.getByRole('region', { name: 'Rating (ELO)' });
   await expect(section).toBeVisible();
   await expect(section.getByText(/a ordem do ranking acima continua pelos pontos/)).toBeVisible();
   // A explicação abre em "Como funciona".
@@ -14,7 +14,7 @@ test('Ranking mostra a força (ELO), só para análise, com a explicação', asy
   // A tabela de pessoas (o encontro semeado tem 3+ pessoas) ou o aviso de que nada conta ainda.
   await expect(
     section
-      .getByRole('table', { name: 'Força (ELO) de cada pessoa do grupo' })
+      .getByRole('table', { name: 'Rating (ELO) de cada pessoa do grupo' })
       .or(section.getByText(/Ainda não há partidas que contem/)),
   ).toBeVisible();
 });
